@@ -94,4 +94,37 @@ inline CPoint polar (const CPoint& c, double radius, double degrees)
 	return CPoint (c.x + radius * std::cos (rad), c.y + radius * std::sin (rad));
 }
 
+// Warning icon: filled rounded triangle with a cut-out "!" (shape after Tabler Icons
+// "alert-triangle" filled, MIT, docs/assets/icons/). VSTGUI cannot draw SVG, so it is redrawn here.
+// r = square icon box (Tabler 24-unit grid), `hole` = color of the "!" (usually the background).
+inline void warningIcon (CDrawContext* ctx, const CRect& r, const CColor& color, const CColor& hole)
+{
+	const double u = r.getWidth () / 24.0;
+	auto at = [&] (double x, double y) { return CPoint (r.left + x * u, r.top + y * u); };
+	// Triangle: corners slightly inside the box, then a thick round-join stroke = rounded corners.
+	auto p = path (ctx);
+	p->beginSubpath (at (12, 3.2));
+	p->addLine (at (21.6, 19.6));
+	p->addLine (at (2.4, 19.6));
+	p->closeSubpath ();
+	ctx->setFillColor (color);
+	ctx->setFrameColor (color);
+	ctx->setLineWidth (2.6 * u);
+	ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapRound, CLineStyle::kLineJoinRound));
+	ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
+	ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+	// "!" bar (y 8..13) + dot (y 16)
+	auto bar = path (ctx);
+	bar->beginSubpath (at (12, 8.6));
+	bar->addLine (at (12, 12.8));
+	ctx->setFrameColor (hole);
+	ctx->setLineWidth (2.0 * u);
+	ctx->drawGraphicsPath (bar, CDrawContext::kPathStroked);
+	auto dot = path (ctx);
+	const CPoint d = at (12, 16.2);
+	dot->addEllipse (CRect (d.x - 1.15 * u, d.y - 1.15 * u, d.x + 1.15 * u, d.y + 1.15 * u));
+	ctx->setFillColor (hole);
+	ctx->drawGraphicsPath (dot, CDrawContext::kPathFilled);
+}
+
 } // namespace UptempoKick::Draw

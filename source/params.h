@@ -22,9 +22,14 @@ enum ParamIds : uint32_t
 	// MOD tab - LFOs (order inside a block: target, rate, shape, depth, fade)
 	kLfo1Target, kLfo1Rate, kLfo1Shape, kLfo1Depth, kLfo1Fade,
 	kLfo2Target, kLfo2Rate, kLfo2Shape, kLfo2Depth, kLfo2Fade,
+	// Bottom strip toggles (docs/SANATORIUM_SPEC.md). Appended -> old projects still load.
+	kSssmash, kHysteria,
 
 	kNumParams
 };
+
+// Params 0 .. kNumKickParams-1 = the KICK + MOD sound (what RESET and kick presets set).
+inline constexpr uint32_t kNumKickParams = kSssmash;
 
 enum class Scale { Lin, Log, List };
 
@@ -56,6 +61,7 @@ namespace Options {
 	inline constexpr const char* lfoRates[] = {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64"};
 	inline constexpr double lfoRateBeats[] = {1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 0.0625};
 	inline constexpr const char* lfoShapes[] = {"Sine", "Triangle", "Saw Up", "Saw Down"};
+	inline constexpr const char* onOff[] = {"Off", "On"};
 } // namespace Options
 
 enum LfoTarget { kTgtOff, kTgtDrive, kTgtTok, kTgtTone, kTgtSub, kTgtCrunch, kTgtDensity, kTgtWidth, kNumTargets };
@@ -108,6 +114,9 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 	{kLfo2Shape,  "LFO2 Shape",  "SHAPE",  "", "", UK_LISTRANGE (Options::lfoShapes), 0,  UK_LIST (Options::lfoShapes)},
 	{kLfo2Depth,  "LFO2 Depth",  "DEPTH",  "Amount",        "%", 0, 100, 30, Scale::Lin, 0, nullptr, 0},
 	{kLfo2Fade,   "LFO2 Fade",   "FADE IN","% of kick",     "%", 0, 100, 40, Scale::Lin, 0, nullptr, 0},
+
+	{kSssmash,    "SSSMASH!",    "SSSMASH!", "OTT x3 + limiter", "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
+	{kHysteria,   "HYSTERIA",    "HYSTERIA", "2nd engine",       "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
 };
 // clang-format on
 #undef UK_LIST

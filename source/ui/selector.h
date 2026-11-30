@@ -37,12 +37,13 @@ private:
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> labelFont, valueFont;
 };
 
-// Tab bar in the header ("KICK" | "MOD"). Not a plugin parameter, just UI state.
+// Tab bar in the header ("KICK" | "MOD" | ...). Not a plugin parameter, just UI state.
+// `widths` (optional) = width of each tab; empty = equal widths.
 class TabBar : public VSTGUI::CControl
 {
 public:
 	TabBar (const VSTGUI::CRect& size, VSTGUI::IControlListener* listener, int32_t tag,
-	        std::vector<std::string> tabs);
+	        std::vector<std::string> tabs, std::vector<VSTGUI::CCoord> widths = {});
 
 	void draw (VSTGUI::CDrawContext* context) override;
 	void onMouseDownEvent (VSTGUI::MouseDownEvent& event) override;
@@ -51,7 +52,10 @@ public:
 	CLASS_METHODS (TabBar, CControl)
 
 private:
+	VSTGUI::CRect segment (int i) const; // full-height rect of tab i
+
 	std::vector<std::string> tabs;
+	std::vector<VSTGUI::CCoord> widths;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> font;
 };
 
@@ -77,6 +81,30 @@ private:
 	bool hovered = false;
 	VSTGUI::SharedPointer<VSTGUI::CVSTGUITimer> timer;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> font;
+};
+
+// On/off button (bottom strip): optional warning icon, label, ON/OFF text.
+// Square = stacked content; wide (w > 1.5 h) = icon left, text right.
+// Spec: UI_STYLE.md §6.11. Value 0 = off, 1 = on. Click = toggle.
+class SquareToggle : public VSTGUI::CControl
+{
+public:
+	SquareToggle (const VSTGUI::CRect& size, VSTGUI::IControlListener* listener, int32_t tag, std::string label,
+	              Theme::Accent accent, bool warningIcon);
+
+	void draw (VSTGUI::CDrawContext* context) override;
+	void onMouseDownEvent (VSTGUI::MouseDownEvent& event) override;
+	void onMouseEnterEvent (VSTGUI::MouseEnterEvent& event) override;
+	void onMouseExitEvent (VSTGUI::MouseExitEvent& event) override;
+
+	CLASS_METHODS (SquareToggle, CControl)
+
+private:
+	std::string label;
+	Theme::Accent accent;
+	bool icon;
+	bool hovered = false;
+	VSTGUI::SharedPointer<VSTGUI::CFontDesc> labelFont, stateFont;
 };
 
 } // namespace UptempoKick

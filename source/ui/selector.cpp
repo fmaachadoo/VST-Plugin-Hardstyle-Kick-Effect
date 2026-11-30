@@ -142,8 +142,9 @@ void SelectorView::onMouseExitEvent (MouseExitEvent& event)
 }
 
 // ---------------------------------------------------------------------------------------------
-TabBar::TabBar (const CRect& size, IControlListener* listener, int32_t tag, std::vector<std::string> tabs_)
-: CControl (size, listener, tag), tabs (std::move (tabs_))
+TabBar::TabBar (const CRect& size, IControlListener* listener, int32_t tag, std::vector<std::string> tabs_,
+                std::vector<CCoord> widths_)
+: CControl (size, listener, tag), tabs (std::move (tabs_)), widths (std::move (widths_))
 {
 	font = Theme::Font::make (Theme::Font::Role::Tab);
 	setWantsFocus (false);
@@ -153,6 +154,21 @@ int TabBar::index () const
 {
 	const int n = static_cast<int> (tabs.size ());
 	return n <= 1 ? 0 : std::clamp (static_cast<int> (std::floor (getValueNormalized () * (n - 1) + 0.5)), 0, n - 1);
+}
+
+CRect TabBar::segment (int i) const
+{
+	const CRect& r = getViewSize ();
+	const int n = static_cast<int> (tabs.size ());
+	if (static_cast<int> (widths.size ()) != n)
+	{
+		const CCoord w = r.getWidth () / n;
+		return CRect (r.left + w * i, r.top, r.left + w * (i + 1), r.bottom);
+	}
+	CCoord x = r.left;
+	for (int k = 0; k < i; ++k)
+		x += widths[k];
+	return CRect (x, r.top, x + widths[i], r.bottom);
 }
 
 void TabBar::draw (CDrawContext* ctx)
@@ -166,10 +182,9 @@ void TabBar::draw (CDrawContext* ctx)
 	Draw::strokeRoundRect (ctx, b, rad, C::border);
 
 	const int n = static_cast<int> (tabs.size ());
-	const CCoord w = r.getWidth () / n;
 	for (int i = 0; i < n; ++i)
 	{
-		CRect seg (r.left + w * i, r.top, r.left + w * (i + 1), r.bottom);
+		CRect seg = segment (i);
 		seg.inset (3, 3);
 		const bool on = i == index ();
 		if (on)
@@ -195,9 +210,14 @@ void TabBar::onMouseDownEvent (MouseDownEvent& event)
 {
 	if (!event.buttonState.isLeft ())
 		return;
-	const CRect& r = getViewSize ();
 	const int n = static_cast<int> (tabs.size ());
-	const int i = std::clamp (static_cast<int> ((event.mousePosition.x - r.left) / (r.getWidth () / n)), 0, n - 1);
+	int i = n - 1;
+	for (int k = 0; k < n; ++k)
+		if (event.mousePosition.x < segment (k).right)
+		{
+			i = k;
+			break;
+		}
 	if (i != index ())
 	{
 		setValueNormalized (n <= 1 ? 0.f : static_cast<float> (i) / static_cast<float> (n - 1));
@@ -301,6 +321,130 @@ void ResetButton::onMouseEnterEvent (MouseEnterEvent& event)
 }
 
 void ResetButton::onMouseExitEvent (MouseExitEvent& event)
+{
+	hovered = false;
+	invalid ();
+	event.consumed = true;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The view is bigger than the button by kPad on each side, so the glow / shadow is not clipped.
+static constexpr CCoord kPad = 8;
+static CRect padded (CRect r) { return r.extend (kPad, kPad); }
+
+SquareToggle::SquareToggle (const CRect& size, IControlListener* listener, int32_t tag, std::string label_,
+                            Theme::Accent accent_, bool warningIcon)
+: CControl (padded (size), listener, tag), label (std::move (label_)), accent (accent_), icon (warningIcon)
+{
+	labelFont = Theme::Font::make (Theme::Font::Role::Button);
+	stateFont = Theme::Font::make (Theme::Font::Role::Pill);
+	setWantsFocus (false);
+}
+
+void SquareToggle::draw (CDrawContext* ctx)
+{
+	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
+	CRect r = getViewSize ();
+	r.inset (kPad, kPad); // the visible button
+	const bool on = getValueNormalized () > 0.5f;
+	const CCoord rad = S::cardRadius;
+
+	// Glow when on: a few wider, very transparent strokes around the button.
+	if (on)
+		for (int i = 3; i >= 1; --i)
+		{
+			CRect g = r;
+			g.extend (i * 2.0, i * 2.0);
+			Draw::strokeRoundRect (ctx, g, rad + i * 2.0, Theme::withAlpha (accent.start, 0.06 * (4 - i)), 2);
+		}
+	else
+		Draw::softShadow (ctx, r, rad);
+
+	{
+		auto p = Draw::path (ctx);
+		p->addRoundRect (r, rad);
+		if (on)
+		{
+			ctx->setFillColor (C::surface);
+			ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
+			ctx->setFillColor (Theme::withAlpha (accent.start, 0.18));
+			ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
+		}
+		else
+		{
+			auto g = Draw::gradient2 (C::surfaceHi, C::surface);
+			ctx->fillLinearGradient (p, *g, CPoint (0, r.top), CPoint (0, r.bottom));
+		}
+	}
+	CRect b = r;
+	b.inset (0.5, 0.5);
+	Draw::strokeRoundRect (ctx, b, rad, on ? accent.start : hovered ? C::textMuted : C::border, on ? 1.5 : 1);
+
+	const CCoord labelH = 16, stateH = 14;
+	const CColor labelColor = on || hovered ? C::textPrimary : C::textSecondary;
+	const CColor stateColor = on ? accent.start : C::textMuted;
+
+	// Wide button: [icon] [label / ON-OFF] side by side, centered as one block.
+	if (r.getWidth () > r.getHeight () * 1.5)
+	{
+		const CCoord gap = 12;
+		const CCoord textW = 84;
+		const CCoord iconW = icon ? S::squareIcon + gap : 0;
+		CCoord x = r.getCenter ().x - (iconW + textW) / 2;
+		const CCoord cy = r.getCenter ().y;
+		if (icon)
+		{
+			Draw::warningIcon (ctx, CRect (x, cy - S::squareIcon / 2, x + S::squareIcon, cy + S::squareIcon / 2),
+			                   Theme::Color::smash, C::surface);
+			x += iconW;
+		}
+		const CCoord ty = cy - (labelH + stateH) / 2;
+		Draw::text (ctx, label, CRect (x, ty, x + textW, ty + labelH), labelFont, labelColor, kLeftText);
+		Draw::text (ctx, on ? "ON" : "OFF", CRect (x, ty + labelH, x + textW, ty + labelH + stateH), stateFont,
+		            stateColor, kLeftText);
+		setDirty (false);
+		return;
+	}
+
+	// Square button: [icon] + label + ON/OFF stacked, centered as one block.
+	const CCoord iconH = icon ? S::squareIcon + 4 : 0;
+	CCoord y = r.getCenter ().y - (iconH + labelH + stateH) / 2;
+	if (icon)
+	{
+		const CCoord cx = r.getCenter ().x;
+		const CRect ir (cx - S::squareIcon / 2, y, cx + S::squareIcon / 2, y + S::squareIcon);
+		Draw::warningIcon (ctx, ir, Theme::Color::smash, C::surface);
+		y += iconH;
+	}
+	Draw::text (ctx, label, CRect (r.left, y, r.right, y + labelH), labelFont, labelColor);
+	y += labelH;
+	Draw::text (ctx, on ? "ON" : "OFF", CRect (r.left, y, r.right, y + stateH), stateFont, stateColor);
+	setDirty (false);
+}
+
+void SquareToggle::onMouseDownEvent (MouseDownEvent& event)
+{
+	CRect r = getViewSize ();
+	r.inset (kPad, kPad);
+	if (!event.buttonState.isLeft () || !r.pointInside (event.mousePosition))
+		return;
+	beginEdit ();
+	setValueNormalized (getValueNormalized () > 0.5f ? 0.f : 1.f);
+	valueChanged ();
+	endEdit ();
+	invalid ();
+	event.consumed = true;
+	event.ignoreFollowUpMoveAndUpEvents (true);
+}
+
+void SquareToggle::onMouseEnterEvent (MouseEnterEvent& event)
+{
+	hovered = true;
+	invalid ();
+	event.consumed = true;
+}
+
+void SquareToggle::onMouseExitEvent (MouseExitEvent& event)
 {
 	hovered = false;
 	invalid ();

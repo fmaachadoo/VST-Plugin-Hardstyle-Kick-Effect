@@ -17,9 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DLL = ROOT / "build/VST3/Release/UptempoKick.vst3/Contents/x86_64-win/UptempoKick.vst3"
 OUT = ROOT / "lab/out/editor.png"
 OUT_MOD = ROOT / "lab/out/editor_mod.png"
-MOD_TAB_XY = (528, 28)  # center of the "MOD" tab in plugin coords
+MOD_TAB_XY = (456, 28)  # center of the "MOD" tab in plugin coords
 OUT_240 = ROOT / "lab/out/editor_240.png"
-BPM240_XY = (880, 175)  # "240 BPM" toggle in the PREVIEW card
+BPM240_XY = (928, 175)  # "240 BPM" toggle in the PREVIEW card
+SAN_TAB_XY = (584, 28)  # "SANATORIUM SETTINGS" tab
+SMASH_XY = (112, 720)  # SSSMASH! toggle (wide, bottom strip)
+OUT_SAN = ROOT / "lab/out/editor_sanatorium.png"
 user32 = ctypes.windll.user32
 
 
@@ -103,6 +106,11 @@ def grab():
             img = capture(hwnd)
             img.save(OUT_MOD)
             print("saved", OUT_MOD, img.size)
+            click(child, *SAN_TAB_XY)
+            click(child, *SMASH_XY)  # SSSMASH! on -> shows the "on" look
+            time.sleep(0.8)
+            capture(hwnd).save(OUT_SAN)
+            print("saved", OUT_SAN, "sssmash =", plugin.parameters["sssmash"].raw_value)
     else:
         print("window not found")
     close.set()

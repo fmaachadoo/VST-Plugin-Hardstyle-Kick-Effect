@@ -1,5 +1,6 @@
 #pragma once
-// The plugin window: header + 2 tabs (KICK = sound knobs, MOD = envelopes/LFOs).
+// The plugin window: header + 3 tabs (KICK = sound knobs, MOD = envelopes/LFOs,
+// SANATORIUM SETTINGS = SSSMASH! / HYSTERIA settings) + bottom strip (square toggles).
 // Builds the views and links controls <-> parameters.
 
 #include "../params.h"
@@ -38,6 +39,7 @@ public:
 private:
 	void buildKickTab (VSTGUI::CViewContainer* tab);
 	void buildModTab (VSTGUI::CViewContainer* tab);
+	void buildSanatoriumTab (VSTGUI::CViewContainer* tab);
 	void addKnob (VSTGUI::CViewContainer* tab, ParamIds id, const VSTGUI::CRect& cell, int accent, bool small);
 	void addSelector (VSTGUI::CViewContainer* tab, ParamIds id, const VSTGUI::CRect& cell, int accent);
 	void showTab (int index);
@@ -46,7 +48,8 @@ private:
 
 	Controller* ctrl;
 	std::array<VSTGUI::CControl*, kNumParams> controls {};
-	VSTGUI::CViewContainer* tabs[2] {};
+	static constexpr int kNumTabs = 3;
+	VSTGUI::CViewContainer* tabs[kNumTabs] {};
 	TabBar* tabBar = nullptr;
 	TabBar* bpmToggle = nullptr;
 	KickPreview* preview = nullptr;

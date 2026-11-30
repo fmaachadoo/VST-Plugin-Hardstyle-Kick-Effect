@@ -109,7 +109,7 @@ void Controller::editParam (ParamID id, ParamValue norm)
 
 void Controller::resetAll ()
 {
-	for (uint32_t id = 0; id < kNumParams; ++id)
+	for (uint32_t id = 0; id < kNumKickParams; ++id) // sound only: SSSMASH! / HYSTERIA stay as they are
 		editParam (id, defaultNorm (id));
 }
 

@@ -22,6 +22,7 @@ LFO_TARGETS = ["Off", "Drive", "Tok", "Tone", "Sub", "Crunch", "Density", "Width
 LFO_RATES = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64"]
 LFO_RATE_BEATS = [1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 0.0625]
 LFO_SHAPES = ["Sine", "Triangle", "Saw Up", "Saw Down"]
+ON_OFF = ["Off", "On"]
 
 ZONE_SHARE = 0.6  # part of the knob travel given to the expert zone
 
@@ -84,6 +85,9 @@ PARAMS = [
     S("lfo2_shape", "LFO2 Shape", LFO_SHAPES, 0),
     L("lfo2_depth", "LFO2 Depth", "%", 0, 100, 30),
     L("lfo2_fade", "LFO2 Fade", "%", 0, 100, 40),
+    # --- Bottom strip toggles (docs/SANATORIUM_SPEC.md). No DSP yet (Part 1).
+    S("sssmash", "SSSMASH!", ON_OFF, 0),
+    S("hysteria", "HYSTERIA", ON_OFF, 0),
 ]
 
 INDEX = {p[0]: i for i, p in enumerate(PARAMS)}

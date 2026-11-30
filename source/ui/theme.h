@@ -53,6 +53,8 @@ namespace Color {
 	inline const CColor ok = rgb (0x3D, 0xDC, 0x97);
 	inline const CColor warn = rgb (0xFF, 0xB0, 0x20);
 	inline const CColor clip = rgb (0xFF, 0x4D, 0x4D);
+
+	inline const CColor smash = rgb (0xFF, 0xD6, 0x0A); // SSSMASH! button: warning icon + "on" state
 } // namespace Color
 
 struct Accent
@@ -66,6 +68,7 @@ namespace Accents {
 	inline const Accent hot {rgb (0xFF, 0x6A, 0x2B), rgb (0xFF, 0x2E, 0x7E)};  // dirty / energy
 	inline const Accent cool {rgb (0x2E, 0xE6, 0xFF), rgb (0x7B, 0x61, 0xFF)}; // clean / body / utility
 	inline const Accent amber {rgb (0xFF, 0xB0, 0x20), rgb (0xFF, 0x6A, 0x2B)}; // LFO 2 only
+	inline const Accent smash {Color::smash, rgb (0xFF, 0xB0, 0x20)};             // SSSMASH! button only
 } // namespace Accents
 
 // Curve colors in the MOD graph (UI_STYLE.md §6.7)
@@ -86,7 +89,7 @@ namespace Font {
 	{
 		Title, Subtitle, Section, Pill, Tab,
 		KnobLabelM, KnobValueM, KnobLabelS, KnobValueS, Tech,
-		SelectorLabel, SelectorValue, Caption
+		SelectorLabel, SelectorValue, Caption, Button
 	};
 
 	inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> make (Role role)
@@ -109,6 +112,7 @@ namespace Font {
 			case Role::SelectorLabel: return f (10, kBoldFace);
 			case Role::SelectorValue: return f (12, kBoldFace);
 			case Role::Caption: return f (11, kNormalFace);
+			case Role::Button: return f (12, kBoldFace);
 		}
 		return f (12, kNormalFace);
 	}
@@ -127,8 +131,13 @@ namespace Size {
 	inline constexpr CCoord selectorHeight = 30;
 	inline constexpr CCoord selectorLabel = 16;
 	inline constexpr CCoord selectorWidth = 128;
-	inline constexpr CCoord tabWidth = 96;
+	inline constexpr CCoord tabWidth = 80;      // KICK, MOD
+	inline constexpr CCoord tabWidthWide = 176; // SANATORIUM SETTINGS
 	inline constexpr CCoord tabHeight = 32;
+	inline constexpr CCoord squareButton = 80;  // HYSTERIA toggle (square) + strip height
+	inline constexpr CCoord squareGap = 16;
+	inline constexpr CCoord smashWidth = 2 * squareButton + squareGap; // SSSMASH! = wide (176)
+	inline constexpr CCoord squareIcon = 28;
 	inline constexpr CCoord versionPillWidth = 80;
 	inline constexpr CCoord resetWidth = 104;
 } // namespace Size
@@ -176,21 +185,29 @@ namespace Knob {
 
 // ---- Window layout (UI_STYLE.md §5) --------------------------------------------------------
 namespace Layout {
-	inline constexpr CCoord width = 960;
-	inline constexpr CCoord height = 680;
+	// 1008 wide: content 960 = 6 x 160 (KICK) = 10 x 96 (MOD) -> columns stay on whole pixels.
+	inline constexpr CCoord width = 1008;
+	inline constexpr CCoord height = 784;
 	inline constexpr CCoord headerHeight = 56;
 	inline constexpr CCoord left = Size::margin;
 	inline constexpr CCoord right = width - Size::margin;
-	inline constexpr CCoord contentWidth = right - left; // 912
+	inline constexpr CCoord contentWidth = right - left; // 960
 
 	inline const CRect header {0, 0, width, headerHeight};
-	inline const CRect tabs {width / 2 - Size::tabWidth, (headerHeight - Size::tabHeight) / 2,
-	                         width / 2 + Size::tabWidth, (headerHeight + Size::tabHeight) / 2};
+	inline constexpr CCoord tabsWidth = 2 * Size::tabWidth + Size::tabWidthWide;
+	inline const CRect tabs {width / 2 - tabsWidth / 2, (headerHeight - Size::tabHeight) / 2,
+	                         width / 2 + tabsWidth / 2, (headerHeight + Size::tabHeight) / 2};
 
-	inline const CRect versionPill {right - Size::versionPillWidth, (headerHeight - Size::pillHeight) / 2, right,
+	inline const CRect resetButton {right - Size::resetWidth, (headerHeight - Size::pillHeight) / 2, right,
 	                                (headerHeight + Size::pillHeight) / 2};
-	inline const CRect resetButton {versionPill.left - 8 - Size::resetWidth, versionPill.top, versionPill.left - 8,
-	                                versionPill.bottom};
+
+	// Bottom strip (all tabs): square toggles on the left, version pill on the right.
+	inline constexpr CCoord stripTop = 680, stripBottom = stripTop + Size::squareButton; // 760
+	inline const CRect smashButton {left, stripTop, left + Size::smashWidth, stripBottom};
+	inline const CRect hysteriaButton {smashButton.right + Size::squareGap, stripTop,
+	                                   smashButton.right + Size::squareGap + Size::squareButton, stripBottom};
+	inline const CRect versionPill {right - Size::versionPillWidth, (stripTop + stripBottom - Size::pillHeight) / 2,
+	                                right, (stripTop + stripBottom + Size::pillHeight) / 2};
 
 	// KICK tab
 	inline const CRect kickSwitches {left, 72, right, 144};
@@ -203,6 +220,10 @@ namespace Layout {
 	inline constexpr CCoord modRow1Top = 272, modRow1Bottom = 440;
 	inline constexpr CCoord modRow2Top = 456, modRow2Bottom = 656;
 	inline constexpr int modColumns = 10;
+
+	// SANATORIUM SETTINGS tab (cards only for now; content comes in later parts)
+	inline const CRect sanSmash {left, 72, right, 472};
+	inline const CRect sanHysteria {left, 488, left + contentWidth / 2 - Size::cardGap / 2, 656};
 
 	// Column grid helpers: equal columns across the content width.
 	inline CCoord colWidth (int columns) { return contentWidth / columns; }

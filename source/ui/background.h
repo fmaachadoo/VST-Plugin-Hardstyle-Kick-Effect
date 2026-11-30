@@ -24,6 +24,7 @@ struct Card
 {
 	VSTGUI::CRect rect;
 	std::string label;
+	std::string hint = {}; // optional muted text in the middle (placeholder cards)
 };
 
 class PanelView : public VSTGUI::CView
@@ -34,7 +35,7 @@ public:
 
 private:
 	std::vector<Card> cards;
-	VSTGUI::SharedPointer<VSTGUI::CFontDesc> sectionFont;
+	VSTGUI::SharedPointer<VSTGUI::CFontDesc> sectionFont, hintFont;
 };
 
 } // namespace UptempoKick

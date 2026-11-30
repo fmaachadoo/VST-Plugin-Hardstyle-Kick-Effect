@@ -200,6 +200,14 @@ void Editor::buildModTab (CViewContainer* tab)
 	addKnob (tab, kTrigSens, L::knobCell (9, N, knobTop, ks), kCool, true);
 }
 
+// ---- SANATORIUM SETTINGS tab: placeholder cards (content: SANATORIUM_SPEC.md Parts 5 + 6) ------------
+void Editor::buildSanatoriumTab (CViewContainer* tab)
+{
+	tab->addView (new PanelView (CRect (0, 0, L::width, L::height),
+	                             {{L::sanSmash, "SSSMASH!  ·  OTT x3 + LIMITER", "OTT settings: coming soon"},
+	                              {L::sanHysteria, "HYSTERIA", "Hysteria preset: coming soon"}}));
+}
+
 bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 {
 	if (frame)
@@ -210,7 +218,7 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 	frame->setBackgroundColor (Theme::Color::bgBottom);
 	frame->addView (new BackgroundView (size));
 
-	for (int i = 0; i < 2; ++i)
+	for (int i = 0; i < kNumTabs; ++i)
 	{
 		tabs[i] = new CViewContainer (size);
 		tabs[i]->setTransparency (true);
@@ -218,11 +226,23 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 	}
 	buildKickTab (tabs[0]);
 	buildModTab (tabs[1]);
+	buildSanatoriumTab (tabs[2]);
 
-	tabBar = new TabBar (L::tabs, this, kTabTag, {"KICK", "MOD"});
+	tabBar = new TabBar (L::tabs, this, kTabTag, {"KICK", "MOD", "SANATORIUM SETTINGS"},
+	                     {S::tabWidth, S::tabWidth, S::tabWidthWide});
 	frame->addView (tabBar);
 	frame->addView (new ResetButton (L::resetButton, this, kResetTag));
-	tabBar->setValueNormalized (static_cast<float> (lastTab));
+
+	// Bottom strip (visible on every tab): square toggles.
+	auto addToggle = [this] (ParamIds id, const CRect& r, const Theme::Accent& a, bool icon) {
+		auto* t = new SquareToggle (r, this, static_cast<int32_t> (id), spec (id).label, a, icon);
+		t->setValueNormalized (static_cast<float> (param (id)));
+		frame->addView (t);
+		controls[id] = t;
+	};
+	addToggle (kSssmash, L::smashButton, Theme::Accents::smash, true);
+	addToggle (kHysteria, L::hysteriaButton, Theme::Accents::hot, false);
+	tabBar->setValueNormalized (static_cast<float> (lastTab) / (kNumTabs - 1));
 	showTab (lastTab);
 	bpmToggle->setValueNormalized (static_cast<float> (lastBpm));
 	setPreviewBpm (lastBpm);
@@ -248,7 +268,8 @@ void PLUGIN_API Editor::close ()
 		pulseTimer = nullptr;
 	}
 	controls.fill (nullptr);
-	tabs[0] = tabs[1] = nullptr;
+	for (auto& t : tabs)
+		t = nullptr;
 	tabBar = nullptr;
 	bpmToggle = nullptr;
 	preview = nullptr;
@@ -263,7 +284,7 @@ void PLUGIN_API Editor::close ()
 void Editor::showTab (int index)
 {
 	lastTab = index;
-	for (int i = 0; i < 2; ++i)
+	for (int i = 0; i < kNumTabs; ++i)
 		if (tabs[i])
 			tabs[i]->setVisible (i == index);
 	if (frame)

@@ -55,7 +55,7 @@ void BackgroundView::drawHeader (CDrawContext* ctx)
 	Draw::text (ctx, "R1  ·  staged distortion", CRect (tx, cy + 3, L::tabs.left - 8, cy + 17), subtitleFont,
 	            C::textMuted, kLeftText);
 
-	// Version pill (right).
+	// Version pill (bottom strip, right).
 	const std::string pill = "V" VERSION_STR;
 	const CRect pr = L::versionPill;
 	const CCoord ph = pr.getHeight ();
@@ -64,7 +64,7 @@ void BackgroundView::drawHeader (CDrawContext* ctx)
 	pb.inset (0.5, 0.5);
 	Draw::strokeRoundRect (ctx, pb, ph / 2, C::border);
 	{
-		const CPoint dc (pr.left + 12, cy);
+		const CPoint dc (pr.left + 12, pr.getCenter ().y);
 		auto p = Draw::path (ctx);
 		p->addEllipse (CRect (dc.x - 3, dc.y - 3, dc.x + 3, dc.y + 3));
 		ctx->setFillColor (C::ok);
@@ -104,6 +104,7 @@ void BackgroundView::draw (CDrawContext* ctx)
 PanelView::PanelView (const CRect& size, std::vector<Card> cards_) : CView (size), cards (std::move (cards_))
 {
 	sectionFont = Theme::Font::make (Role::Section);
+	hintFont = Theme::Font::make (Role::Caption);
 	setMouseEnabled (false);
 }
 
@@ -111,7 +112,11 @@ void PanelView::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	for (const auto& c : cards)
+	{
 		Draw::card (ctx, c.rect, c.label, sectionFont);
+		if (!c.hint.empty ())
+			Draw::text (ctx, c.hint, c.rect, hintFont, C::textMuted);
+	}
 	setDirty (false);
 }
 
