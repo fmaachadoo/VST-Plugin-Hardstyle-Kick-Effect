@@ -1,0 +1,233 @@
+# UI Style Guide — "Forge" dark theme
+
+> The single source of truth for how the plugin looks.
+> Read this **before any UI work**. Do not search the web for styling — decide here.
+> Code mirror: `source/ui/theme.h` (all colors, sizes, fonts). **Doc and theme.h must match.**
+
+## 1. Mood
+
+| Idea | How |
+|---|---|
+| Dark, calm base | Near-black graphite, low contrast surfaces |
+| **Heat** = distortion | Hot accent gradient: orange → pink |
+| **Cool** = clean / blend | Cool accent gradient: cyan → violet |
+| Modern, "glassy" depth | Soft glows, gentle gradients, thin light borders, soft shadows |
+| Calm layout | 8 px grid, big margins, few colors, lots of empty space |
+
+Rule: **color means something.** Hot = adds dirt/energy. Cool = clean/mix/utility. Everything else is grey.
+
+## 2. Color tokens
+
+### Base
+
+| Token | Hex | Use |
+|---|---|---|
+| `bgTop` | `#14161C` | Window gradient, top |
+| `bgBottom` | `#0A0B0F` | Window gradient, bottom |
+| `surface` | `#161920` | Cards / panels |
+| `surfaceHi` | `#1D212A` | Raised parts (knob body top, pills) |
+| `border` | `#272C37` | 1 px card border |
+| `borderHi` | `#FFFFFF` @ 6 % | Top "light edge" of cards |
+| `track` | `#252A35` | Empty knob arc, meter background |
+| `grid` | `#1F232C` | Display grid lines |
+| `shadow` | `#000000` @ 35 % | Drop shadows |
+
+### Text
+
+| Token | Hex | Use |
+|---|---|---|
+| `textPrimary` | `#ECEEF3` | Values, title |
+| `textSecondary` | `#9AA3B5` | Knob labels |
+| `textMuted` | `#5D6678` | Tech names, hints, footer |
+
+### Accents (always used as gradients)
+
+| Token | Start → End | Use |
+|---|---|---|
+| `hot` | `#FF6A2B` → `#FF2E7E` | Drive, distortion, anything "dirty" |
+| `cool` | `#2EE6FF` → `#7B61FF` | Mix, clean, utility |
+
+### Status (for later: meters, clip lights)
+
+| Token | Hex |
+|---|---|
+| `ok` | `#3DDC97` |
+| `warn` | `#FFB020` |
+| `clip` | `#FF4D4D` |
+
+## 3. Typography
+
+Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
+
+| Role | Size | Weight | Color | Case |
+|---|---|---|---|---|
+| Title (logo) | 18 | Bold | `textPrimary` | UPPERCASE, line 1 of the header |
+| Subtitle | 11 | Regular | `textMuted` | Normal, line 2 under the title |
+| Section label | 11 | Bold | `textMuted` | UPPERCASE |
+| Knob label (sound name) | 14 | Bold | `textSecondary` | UPPERCASE |
+| Knob value | 18 | Bold | `textPrimary` | e.g. `+18.0 dB` |
+| Tech name | 11 | Regular | `textMuted` | Normal |
+| Pill / badge | 11 | Bold | `textSecondary` | UPPERCASE |
+
+- Max **2 sizes per element**. Never more than 4 sizes on screen at once (besides title).
+- Units always with a space: `18.0 dB`, `100 %`.
+
+## 4. Spacing & shape
+
+| Token | Value |
+|---|---|
+| Grid unit | **8 px** (all positions/sizes are multiples of 8, small details may use 4) |
+| Window margin | 24 px |
+| Gap between cards | 24 px |
+| Card padding | 16 px (section label at top-left, 16 px in) |
+| Card corner radius | 12 px |
+| Pill corner radius | fully round (height / 2) |
+| Border width | 1 px |
+
+## 5. Window layout (960 × 680, two tabs)
+
+```
+  0 ┌──────────────────────────────────────────────────────────────────────┐
+    │ ● PESADO'S HARDSTYLE KICK [ KICK | MOD ]       [↺ RESET] [● V0.3] │ header 56
+ 56 ├──────────────────────────────────────────────────────────────────────┤
+    │ KICK tab                          │ MOD tab                          │
+ 72 │ switches card (6 selectors)  72   │ ENVELOPES graph card       184   │
+160 │ PREVIEW card                152   │                                  │
+272 │                                   │ PUNCH env│ SUB env│ DENSITY env  │ 168
+328 │ SOUND card: 2 rows × 6 knobs 328  │                                  │
+456 │                                   │ LFO 1   │ LFO 2   │ TAIL·TRIG   │ 200
+656 └──────────────────────────────────────────────────────────────────────┘
+```
+
+- Content width 912 (960 − 2 × 24).
+- **Equal-column grids**: KICK = 6 columns, MOD = 10 columns. Every knob/selector is centered on a column → equal spacing everywhere.
+- Cards in one row span whole columns, with a 12 px gap between them (`Layout::cardSpan`).
+- Card label strip = 28 px at the top of each card.
+- Display panels: caption strip 22 px on top, plot area below (8 px side/bottom padding).
+
+## 6. Components
+
+### 6.1 Background
+
+- Vertical gradient `bgTop` → `bgBottom`.
+- One soft **radial glow** behind the header center: `hot` start color at 7 % alpha, fades to 0.
+- Header bottom: 1 px line `border`.
+
+### 6.2 Card
+
+1. Soft shadow: 3 stacked rounded rects, offset y +2/+4/+6, `shadow` alpha 12 % each.
+2. Fill `surface`, 1 px `border`.
+3. Top light edge: 1 px line `borderHi`, inset by the corner radius.
+4. Section label top-left (11 Bold, `textMuted`).
+
+### 6.3 Knob (main control)
+
+```
+          DRIVE            ← label (14 Bold, textSecondary)
+        ╭───────╮
+      ╱  ╭───╮   ╲         ← arc ring: 270°, gap at bottom
+     │   │ ● │    │        ← body: round, radial gradient, pointer dot
+      ╲  ╰───╯   ╱
+        ╰─   ─╯
+        +18.0 dB           ← value (18 Bold, textPrimary)
+        Pre-Gain           ← tech name (11, textMuted)
+```
+
+| Part | Spec |
+|---|---|
+| Size | **Medium** (KICK tab): ring 80, arc radius 34, stroke 5, cell 140 × 138 · **Small** (MOD tab): ring 64, arc radius 27, stroke 4, cell 88 × 116 |
+| Arc range | 270°, from 135° to 405° (screen angles, 0° = right) |
+| Track | stroke = arc width, `track`, round caps |
+| Value arc | **sweep gradient** along the arc (accent start → end), round caps |
+| Glow | value arc drawn 2× under itself (wide @ 10 % and wider @ 5 % alpha) |
+| Body | diameter 62 % of ring. Radial gradient `surfaceHi` (top-left) → `surface`. 1 px `border` |
+| Pointer | dot (5 / 4 px), `textPrimary`, at 70 % of body radius, + small accent glow |
+| Hover | glow alpha × 1.8, fades in over 150 ms |
+| Drag | same look as hover |
+
+Interaction (same for every knob):
+
+| Action | Result |
+|---|---|
+| Drag up/down | Change value (200 px = full range) |
+| Shift + drag | Fine (10× slower) |
+| Double-click / Ctrl+click | Reset to default |
+| Mouse wheel | Small step (Shift = finer) |
+
+### 6.4 Display (curve / scope)
+
+- Inside a card. Background slightly darker than `surface` (`bgBottom` @ 60 %), radius 8.
+- Grid: `grid` 1 px lines, 4 × 4 divisions. Center axes 1 px `border`.
+- Reference line (e.g. clean signal): 1 px `textMuted` dashed.
+- Main curve: 2.5 px stroke in accent, with glow (8 px @ 12 %).
+- Fill under curve: accent gradient from 22 % alpha to 0 %.
+
+### 6.5 Pill / badge
+
+- Height 24, fully round, fill `surfaceHi`, 1 px `border`, text 11 Bold `textSecondary`.
+
+### 6.6 Selector (switch)
+
+- Small label on top (10 Bold, `textMuted`, UPPERCASE), pill below: height 30, fully round.
+- Pill fill `surfaceHi` → `surface` gradient, 1 px `border` (accent on hover).
+- Left: 6 px accent dot (grey when disabled). Center: value (12 Bold). Right: `›` chevron.
+- Click right 70 % = next, left 30 % = previous (wraps). Wheel = step.
+
+### 6.7 Tab bar (header center)
+
+- Pill 192 × 32, fill `bgBottom` @ 70 %, 1 px `border`.
+- Active tab: raised inner pill + **hot gradient underline** (20 × 2 px). Inactive text `textMuted`.
+
+### 6.8 Graphs
+
+| Graph | Look |
+|---|---|
+| KICK preview | Min/max waveform band per pixel. Dry = `textMuted` @ 30 %. Processed = hot gradient band + thin glow line. Dashed line = kick end. Caption left, PEAK right. **200 / 240 BPM toggle** (small tab bar, 160 × 22) on the right of the card label strip. |
+| MOD envelopes | One line per curve, 2 px + glow. LFOs dashed 1.5 px, centered on 50 %. Legend top-right (dot + name). |
+
+Curve colors (one meaning each, `Theme::Curve`):
+
+| Curve | Color |
+|---|---|
+| Punch | `hot` start (orange) |
+| Sub | `cool` start (cyan) |
+| Density | `cool` end (violet) |
+| Tail | `textSecondary` |
+| LFO 1 | `hot` end (pink) |
+| LFO 2 | `warn` (amber) — LFO 2 controls use the `amber` accent |
+
+### 6.9 Reset button (header)
+
+- Pill 104 × 24 left of the version pill (8 px gap). Circular-arrow icon + "RESET" (11 Bold).
+- Click 1 = **armed**: fill `hot` @ 18 %, border + text `hot` start, text "CONFIRM?". Disarms after 3 s.
+- Click 2 while armed = reset every parameter to the recipe default.
+
+### 6.10 Accent per control
+
+| Accent | Controls |
+|---|---|
+| `hot` | Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, LFO 1 |
+| `cool` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub/Density env, Tail, Trigger |
+| `amber` | LFO 2 only |
+
+## 7. Do / Don't
+
+| ✅ Do | ❌ Don't |
+|---|---|
+| Use tokens from `theme.h` | Hard-code colors in a view |
+| Keep every position on the 8 px grid | Use random offsets |
+| One accent per control | Mix hot + cool on one control |
+| Glow only on active/value parts | Glow on static text or borders |
+| Anti-aliased drawing everywhere | Pixel-snapped thick lines |
+
+## 8. Code map
+
+| File | What |
+|---|---|
+| `source/ui/theme.h` | All tokens above (colors, fonts, sizes, knob styles, layout grid) |
+| `source/ui/drawing.h` | Shared drawing helpers (card, shadow, text, paths) |
+| `source/ui/background.*` | Window background + header (`BackgroundView`), cards of a tab (`PanelView`) |
+| `source/ui/knob.*` | Knob control (medium / small via `KnobStyle`) |
+| `source/ui/selector.*` | Selector (switch) + tab bar |
+| `source/ui/kickpreview.*` | KICK preview (runs the real engine) + MOD envelope graph |
+| `source/ui/editor.*` | Builds both tabs, places views, links controls ↔ parameters |
