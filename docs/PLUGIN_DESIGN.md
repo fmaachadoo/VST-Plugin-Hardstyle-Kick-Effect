@@ -29,7 +29,7 @@ The user thinks in **kick words**, not in EQ bands.
 | Header | Always visible | Tabs, **kick preset selector** (Default · Type Alpha · Type Beta: loads all KICK + MOD params, dot = edited, not automatable), **RESET** (= preset Default, click twice to confirm; SSSMASH! / HYSTERIA stay) |
 | **MOD** | Technical, "set and forget" | Envelope graph, envelope knobs, 2 LFOs, tail + trigger |
 | **SANATORIUM SETTINGS** | SSSMASH! / HYSTERIA setup | Placeholder cards for now (v0.5.0). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
-| Bottom strip | Always visible | **SSSMASH!** and **HYSTERIA** square toggles (params exist, no sound change yet), version |
+| Bottom strip | Always visible | **SSSMASH!** (OTT ×3 → limiter, works since v0.7.0) and **HYSTERIA** (no sound change yet) toggles, version |
 
 ## 3. KICK tab
 
@@ -232,7 +232,7 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 | Draft idea | Built | Why |
 |---|---|---|
 | "Mono sub" switch | **Always mono core** | A kick's core must be mono. Width adds side **only above 200 Hz**, so mono is always safe. |
-| Clip + limiter | **Soft clip only** (−0.3 dBFS) | Limiter eats the attack. The clipper already guarantees the ceiling. |
+| Clip + limiter | **Soft clip only** (−0.3 dBFS) | Limiter eats the attack. The clipper already guarantees the ceiling. Exception: **SSSMASH!** (user choice) ends with a look-ahead limiter. |
 | Envelope knobs on the main page | Moved to **MOD tab** | User wants KICK tab = sound, MOD tab = technical |
 | — | **2 LFOs** added | User request: movement without automation clips |
 | EQ only before the distortion (v0.2/0.3) | **Headroom + post-EQ bells** (v0.4) | Measured: every stage clips to a square wave, so Tok / Tone / Punch / Crunch changed the sound by < 0.5 dB from min to max. Gain staging (KICK_RECIPES R1.5) fixed it. |
@@ -240,8 +240,9 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 
 ## 6. Latency
 
-- Oversampling filters add delay → the plugin reports a **constant 82 samples** (≈ 1.9 ms @ 44.1 kHz) in every Quality mode.
-- FL Studio compensates it automatically (PDC). Changing Quality never shifts the timing.
+- Oversampling filters add delay → the engine has a **constant 82 samples** in every Quality mode.
+- v0.7.0+: the plugin reports **236 samples @ 44.1 kHz** (≈ 5.4 ms) = engine 82 + SSSMASH! (OTT ×3 = 6, limiter 1.5 ms = 66) + HYSTERIA slot 82. Constant, whatever is switched on ([`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) §4.4). 48 kHz: 242 · 96 kHz: 314.
+- FL Studio compensates it automatically (PDC). Changing Quality or toggling SSSMASH! / HYSTERIA never shifts the timing.
 
 ## 7. UI layout
 
@@ -259,7 +260,7 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
  │  PUNCH ENV (3)   │ SUB ENV (3)   │ DENSITY ENV (4)                          │
  │  LFO 1 (3 sw + 2)│ LFO 2 (3 sw + 2)│ TAIL · TRIGGER (2)                     │
  │ SANATORIUM tab: SSSMASH! card · HYSTERIA card (placeholders)                │
- │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.6.0] │
+ │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.7.0] │
  └────────────────────────────────────────────────────────────────────────────┘
 ```
 

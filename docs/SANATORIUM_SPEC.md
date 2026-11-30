@@ -1,6 +1,6 @@
 # SANATORIUM Spec — Presets · SSSMASH! · HYSTERIA
 
-> Spec only. **No code here.** Status: ✅ **Part 1 (v0.5.0)** · ✅ **Part 2 (v0.6.0)** · Parts 3–6 open (2026-11-30).
+> Spec only. **No code here.** Status: ✅ **Part 1 (v0.5.0)** · ✅ **Part 2 (v0.6.0)** · ✅ **Part 3 (OTT study)** · ✅ **Part 4 (v0.7.0)** · Parts 5–6 open (2026-11-30).
 > Work in **parts**. One part per request → user verifies → next part. Never one-shot.
 > Related: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) (current plugin), [`UI_STYLE.md`](UI_STYLE.md) (look).
 
@@ -145,10 +145,10 @@ lfo1_rate 1.0 · lfo1_depth 1.0 · lfo1_fade 0.365 · lfo2_target 0.285714 · lf
 | Item | Spec |
 |---|---|
 | Param | **SSSMASH** on/off, automatable, default **off** |
-| OTT | **Our own OTT-style 3-band compressor** (we cannot ship Xfer's OTT). Same 12 controls as OTT, same value curves. Matched to the real `OTT.vst3` by tests (Part 3). |
+| OTT | **Our own OTT-style 3-band compressor** (we cannot ship Xfer's OTT). Same 12 controls as OTT, same value curves. ✅ Model: `lab/kicklab/ott.py`, findings `lab/ott/README.md` (matches the real `OTT.vst3` within 0.001 dB on sines, ≤ 0.06 dB on kicks). |
 | OTT controls per stage | Depth, Time, In Gain, Out Gain, Thresh L/M/H, Gain L/M/H, Upward, Downward (band bypasses + clean xover: fixed off, not shown) |
 | Limiter | Look-ahead brickwall. Ceiling **−0.3 dBFS**, look-ahead **1.5 ms**, release **60 ms** (fixed, tune by ear later) |
-| Toggle | 10 ms crossfade → no click when switching during playback |
+| Toggle | 10 ms crossfade → no click when switching during playback. The OTT chain + limiter **always run** (also when off): a fresh chain needs ~100 ms to settle → starting it on demand gave 10–14 dB level jumps. Cost ≈ 1 % of one CPU core. |
 | Note | `PLUGIN_DESIGN.md` §5.3 said "no limiter, it eats the attack". SSSMASH! is the user's explicit choice → limiter **only here**. |
 
 ### 4.3 HYSTERIA (2nd engine)
@@ -166,10 +166,10 @@ lfo1_rate 1.0 · lfo1_depth 1.0 · lfo1_fade 0.365 · lfo2_target 0.285714 · lf
 
 | Option | Result |
 |---|---|
-| ✅ **Constant** (chosen) | Always report A + Limiter + B = 82 + 66 + 82 = **230 samples @ 44.1 kHz** (~5.2 ms). Unused parts = plain delay. Toggling never shifts timing. |
+| ✅ **Constant** (chosen) | Always report A + OTT×3 + Limiter + B = 82 + 6 + 66 + 82 = **236 samples @ 44.1 kHz** (~5.4 ms). Unused parts = plain delay. Toggling never shifts timing. |
 | ❌ Changing | Report only what is on. FL must re-sync on every toggle → clicks / timing jumps. |
 
-Limiter look-ahead in samples depends on the sample rate (1.5 ms). The OTT has no latency.
+Limiter look-ahead in samples depends on the sample rate (1.5 ms). Each OTT has a **2-sample look-ahead** (fixed, any sample rate, like the real OTT) → OTT×3 = 6 samples.
 
 ### 4.5 New parameters (appended → old FL projects still load)
 
@@ -256,8 +256,8 @@ Each part ends with: build ✅ · validator ✅ · all existing tests ✅ · doc
 |---|---|---|---|
 | ✅ **1. UI skeleton** | Bigger window, 3-tab bar, empty SANATORIUM tab, bottom strip with both square toggles + icon. New params SSSMASH, HYSTERIA exist but do nothing yet. | Screenshot OK, toggles save/load with the project | Look + feel of layout and buttons |
 | ✅ **2. Kick presets** | Header selector, Default / Type Alpha / Type Beta, edited dot, Python mirror | Choosing Type Alpha = same knobs as §3.3 (auto check) | Switch presets in FL, sound changes |
-| **3. OTT study (Python only)** | Measure real `OTT.vst3` (value curves, static curves per band, attack/release) → Python OTT prototype → compare test | Prototype vs real OTT on test kicks: level envelope within ~1 dB, band spectrum within ~1.5 dB | Listen: real OTT×3 vs our OTT×3 WAVs |
-| **4. SSSMASH! DSP** | C++ port of OTT + limiter, fixed §3.1 values, toggle works, constant latency (§4.4), crossfade | Plugin vs prototype test PASS, peak ≤ −0.3 dBFS, no click on toggle | Compare in FL vs old project chain |
+| ✅ **3. OTT study (Python only)** | Measure real `OTT.vst3` (value curves, static curves per band, attack/release) → Python OTT prototype → compare test | Prototype vs real OTT on test kicks: level envelope within ~1 dB, band spectrum within ~1.5 dB | Listen: real OTT×3 vs our OTT×3 WAVs |
+| ✅ **4. SSSMASH! DSP** | C++ port of OTT + limiter, fixed §3.1 values, toggle works, constant latency (§4.4), crossfade | Plugin vs prototype test PASS, peak ≤ −0.3 dBFS, no click on toggle | Compare in FL vs old project chain |
 | **5. SANATORIUM: OTT settings** | 36 OTT params, OTT preset selector, OTT stage switch, knobs | Knobs move the sound, defaults = §3.1 | Tweak OTT knobs in FL |
 | **6. HYSTERIA** | Engine B, Hysteria Preset selector (Sanatorium), trigger check on crushed signal, CPU check | Trigger / stop tests PASS on the chained signal, CPU OK at 8x | Full chain sounds like the old FL chain |
 
@@ -323,11 +323,64 @@ Notes:
 - Clicking the selector always **steps** (next / previous). To reload the same preset after edits: step away and back.
 - Edited dot only checks sound params (IDs 0 … 38), not SSSMASH! / HYSTERIA.
 
-### ➡️ Next: Part 3 — OTT study (Python only)
+### ✅ Part 3 — OTT study (Python only)
 
-- Spec: §3.1 (OTT values), §4.2, §6 row 3. Load the real `OTT.vst3` in pedalboard (it is in the VST3 install folder).
-- Measure: value curves per control, static curves per band, attack/release → Python OTT prototype in `lab/kicklab/`.
-- New test `lab/test_ott_vs_real.py` (§6). No C++ in this part.
+| Done | Where |
+|---|---|
+| Real OTT measured: crossover, static curves of every control, detector, stereo link, Depth, sample rates | `lab/ott/README.md` (findings + method) |
+| Python OTT model (numba), 12 controls as OTT's own normalized values, §3.1 preset as `SSSMASH_DEFAULT` | `lab/kicklab/ott.py` |
+| Test vs real OTT: crossover (sample-exact), stereo link, 63 static settings × 9 levels, 16 kick cases (4 OTT settings × 4 inputs), 48/96 kHz | `lab/test_ott_vs_real.py` |
+| Listening WAVs (real vs ours, same gain, peak −1 dBFS, float) | `lab/out/ott/*_real.wav`, `*_ours.wav` |
+
+Result: sines ≤ 0.001 dB · kicks: level p95 ≤ 0.03 dB, spectrum ≤ 0.36 dB · 48/96 kHz ≤ 0.003 dB. Target was 1 / 1.5 dB.
+
+Key findings (details in `lab/ott/README.md`):
+- OTT = Ableton's "OTT" Multiband Dynamics preset + a +3.64 dB pre gain. LR4 crossover 88.3 / 2500 Hz.
+- Detector: power (L² + R², linked) → 10 ms RMS → peak hold with free decay (release 35.25 / 35.25 / 16.5 ms × Time).
+- Depth is **not** a dry/wet mix: curve × d, fixed gains blended linearly in amplitude.
+- Quirks copied: **2-sample look-ahead** (→ latency, §4.4) and release counted per sample at 44.1 kHz.
+
+### ✅ Part 4 — SSSMASH! DSP (v0.7.0)
+
+| Done | Where |
+|---|---|
+| Limiter Python prototype: stereo-linked, sliding minimum (W = D + 1) → release one-pole (60 ms) → box average (W) → hard clip at −0.3 dBFS. Look-ahead D = round(1.5 ms × fs) = 66 @ 44.1 kHz. Never overshoots (box values are all ≤ the current sample's need). | `lab/kicklab/limiter.py` |
+| Chain prototype: OTT ×3 (§3.1) → limiter = wet · dry delayed 72 · 10 ms linear crossfade (SSSMASH param, no fade after reset) · HYSTERIA slot = plain 82-sample delay (Part 6 puts engine B there) | `lab/kicklab/sanatorium.py` |
+| C++ mirrors (header-only) | `source/dsp/ott.h`, `limiter.h`, `sanatorium.h` |
+| Processor: engine → sanatorium, latency = 82 + sanatorium (constant, §4.4), FTZ/DAZ on in `process` (denormals in silence) | `processor.*` |
+| OTT gain: `pow(10, dB/20)` → `exp(dB · ln10/20)` (same value, faster) in both mirrors; real-OTT test still PASS | `ott.py`, `ott.h` |
+| Test: 3 SSSMASH cases, peak ≤ −0.3 dBFS, toggle during playback (chunked) + click check, latency = `sanatorium.latency()` | `lab/test_plugin_vs_proto.py` |
+| CPU bench: SSSMASH off / on | `lab/bench_cpu.py` |
+| Listening renders: off / ours / real OTT.vst3 ×3 → limiter | `lab/render_sssmash.py` → `lab/out/sssmash/` |
+
+Checks at the end of Part 4: validator 47/47 · plugin vs proto PASS (worst 6e-7) · trigger 87/87 · stop 96/96 ·
+presets PASS · reset UI check PASS · OTT vs real PASS. Ours vs real OTT chain (Default, Type Alpha): level diff p95 **0.00 dB**, same peak/RMS.
+
+CPU (3 stages): Quality Off 1.8 % · 8x 3.8 % of one core (v0.6.0: 0.8 % · 2.9 %). SSSMASH on/off = same cost.
+
+Notes:
+- Limiter output with SSSMASH on is quieter in RMS than off (default kick: −9.3 vs −5.7 dBFS RMS): OTT×3 peaks at +24 dBFS,
+  the limiter takes it all (user decision: no trim).
+- pedalboard chunked processing: `reset=False` for **every** chunk (also the 1st, after `plugin.reset()`), else it flushes extra zeros.
+
+### ➡️ Next: Part 5 — SANATORIUM: OTT settings
+
+- 36 OTT params + OTT Preset + OTT Stage (§4.5, append after `kPreset`). Feed them to `Dsp::Ott::setParams` (now fixed `kSmashDefault` in `sanatorium.h`).
+  Call `setParams` only when an OTT param changes (it computes `exp`/`log10`/biquad coefs), not per sample.
+- Python: `sanatorium.process(..., ott_raws=...)` already takes the 3 × 12 values.
+
+<details><summary>Old Part 4 handoff notes (kept for history)</summary>
+
+
+- Port `lab/kicklab/ott.py` to C++ (e.g. `source/dsp/ott.h/.cpp`), **line-by-line mirror** (same as engine.py ↔ kickengine.cpp).
+  Real-time rules: precompute `coefs()` when params change, not per sample; no allocation in `process`.
+- Limiter (§4.2): needs a **Python prototype first** (CLAUDE.md rule), then C++, then the plugin-vs-proto test.
+- ⚠️ Gain staging: the engine output (≈ 0 dBFS) after OTT×3 peaks at **+21 … +23 dBFS** (also in the real chain).
+  ✅ **Decided (user): keep as is** (like the FL chain) → the limiter takes the full ~23 dB. No trim.
+- Constant latency: 82 + 6 + 66 + 82 = 236 samples @ 44.1 kHz (§4.4). The limiter look-ahead depends on the sample rate.
+- 10 ms crossfade on toggle; `lab/test_plugin_vs_proto.py` + `lab/bench_cpu.py` get SSSMASH cases (§6).
+
+</details>
 
 <details><summary>Old Part 2 handoff notes (kept for history)</summary>
 
