@@ -1,0 +1,40 @@
+#pragma once
+// Static drawing: window background + header (BackgroundView), and cards of one tab (PanelView).
+// Spec: docs/UI_STYLE.md §6.1, §6.2, §6.5
+
+#include "vstgui/lib/cview.h"
+
+#include <string>
+#include <vector>
+
+namespace UptempoKick {
+
+class BackgroundView : public VSTGUI::CView
+{
+public:
+	explicit BackgroundView (const VSTGUI::CRect& size);
+	void draw (VSTGUI::CDrawContext* context) override;
+
+private:
+	void drawHeader (VSTGUI::CDrawContext* ctx);
+	VSTGUI::SharedPointer<VSTGUI::CFontDesc> titleFont, subtitleFont, pillFont;
+};
+
+struct Card
+{
+	VSTGUI::CRect rect;
+	std::string label;
+};
+
+class PanelView : public VSTGUI::CView
+{
+public:
+	PanelView (const VSTGUI::CRect& size, std::vector<Card> cards);
+	void draw (VSTGUI::CDrawContext* context) override;
+
+private:
+	std::vector<Card> cards;
+	VSTGUI::SharedPointer<VSTGUI::CFontDesc> sectionFont;
+};
+
+} // namespace UptempoKick

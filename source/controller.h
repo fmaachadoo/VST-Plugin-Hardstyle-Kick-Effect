@@ -1,0 +1,39 @@
+#pragma once
+#include "public.sdk/source/vst/vsteditcontroller.h"
+
+namespace UptempoKick {
+
+class Editor;
+
+// Parameters + UI. Runs on the UI thread (not real-time).
+class Controller : public Steinberg::Vst::EditController
+{
+public:
+	static Steinberg::FUnknown* createInstance (void*)
+	{
+		return static_cast<Steinberg::Vst::IEditController*> (new Controller);
+	}
+
+	Steinberg::tresult PLUGIN_API initialize (Steinberg::FUnknown* context) override;
+	Steinberg::tresult PLUGIN_API setComponentState (Steinberg::IBStream* state) override;
+	Steinberg::IPlugView* PLUGIN_API createView (Steinberg::FIDString name) override;
+
+	// Host -> UI: called when FL changes a value (automation, preset load...).
+	Steinberg::tresult PLUGIN_API setParamNormalized (Steinberg::Vst::ParamID tag,
+	                                                  Steinberg::Vst::ParamValue value) override;
+
+	void editorAttached (Steinberg::Vst::EditorView* view) override;
+	void editorRemoved (Steinberg::Vst::EditorView* view) override;
+
+	// UI action: "Env Style" switch loads its envelope preset into the MOD-tab params.
+	void applyStyle (int styleIndex);
+	// UI action: "Reset" button -> every parameter back to the recipe default.
+	void resetAll ();
+	// UI action: set one param as a full user edit (begin/perform/end).
+	void editParam (Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue norm);
+
+private:
+	Editor* openEditor = nullptr;
+};
+
+} // namespace UptempoKick

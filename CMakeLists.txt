@@ -1,0 +1,58 @@
+cmake_minimum_required(VERSION 3.25.0)
+
+# --- VST3 SDK location (default: ../sdks/vst3sdk next to this project) ---------------------
+set(vst3sdk_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../sdks/vst3sdk" CACHE PATH "Path to the VST3 SDK")
+if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "VST3 SDK not found at ${vst3sdk_SOURCE_DIR}")
+endif()
+
+option(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES "" OFF)
+option(SMTG_ENABLE_VST3_HOSTING_EXAMPLES "" OFF)
+option(SMTG_CREATE_PLUGIN_LINK "" OFF)   # we install with scripts/install.ps1 instead
+option(SMTG_USE_STATIC_CRT "" ON)        # no VC++ runtime needed on the user's PC
+
+project(UptempoKick VERSION 0.1.0 DESCRIPTION "Uptempo Kick VST3")
+
+set(SMTG_VSTGUI_ROOT "${vst3sdk_SOURCE_DIR}")
+add_subdirectory(${vst3sdk_SOURCE_DIR} ${PROJECT_BINARY_DIR}/vst3sdk)
+smtg_enable_vst3_sdk()
+
+smtg_add_vst3plugin(UptempoKick
+    source/version.h
+    source/plugids.h
+    source/params.h
+    source/state.h
+    source/entry.cpp
+    source/processor.h
+    source/processor.cpp
+    source/controller.h
+    source/controller.cpp
+    source/ui/theme.h
+    source/ui/drawing.h
+    source/ui/background.h
+    source/ui/background.cpp
+    source/ui/knob.h
+    source/ui/knob.cpp
+    source/ui/selector.h
+    source/ui/selector.cpp
+    source/ui/kickpreview.h
+    source/ui/kickpreview.cpp
+    source/dsp/halfband_coefs.h
+    source/dsp/biquad.h
+    source/dsp/envelopes.h
+    source/dsp/kickengine.h
+    source/dsp/kickengine.cpp
+    source/ui/editor.h
+    source/ui/editor.cpp
+)
+
+target_link_libraries(UptempoKick PRIVATE sdk vstgui_support)
+target_compile_features(UptempoKick PRIVATE cxx_std_17)
+
+if(MSVC)
+    target_compile_options(UptempoKick PRIVATE /utf-8 /W3)
+endif()
+
+if(SMTG_WIN)
+    target_sources(UptempoKick PRIVATE resource/win32resource.rc)
+endif()
