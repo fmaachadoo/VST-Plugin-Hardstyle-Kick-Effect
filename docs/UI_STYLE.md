@@ -64,6 +64,12 @@ Rule: **color means something.** Hot = adds dirt/energy. Cool = clean/mix/utilit
 | `warn` | `#FFB020` |
 | `clip` | `#FF4D4D` |
 
+### SSSMASH!
+
+| Token | Hex | Use |
+|---|---|---|
+| `smash` | `#FFD60A` | Bright yellow: warning icon + "on" state of the SSSMASH! button (`Accents::smash`) |
+
 ## 3. Typography
 
 Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
@@ -93,22 +99,28 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 | Pill corner radius | fully round (height / 2) |
 | Border width | 1 px |
 
-## 5. Window layout (960 × 680, two tabs)
+## 5. Window layout (1008 × 784, three tabs + bottom strip) — v0.5
 
 ```
-  0 ┌──────────────────────────────────────────────────────────────────────┐
-    │ ● PESADO'S HARDSTYLE KICK [ KICK | MOD ]       [↺ RESET] [● V0.4] │ header 56
- 56 ├──────────────────────────────────────────────────────────────────────┤
-    │ KICK tab                          │ MOD tab                          │
- 72 │ switches card (6 selectors)  72   │ ENVELOPES graph card       184   │
-160 │ PREVIEW card                152   │                                  │
-272 │                                   │ PUNCH env│ SUB env│ DENSITY env  │ 168
-328 │ SOUND card: 2 rows × 6 knobs 328  │                                  │
-456 │                                   │ LFO 1   │ LFO 2   │ TAIL·TRIG   │ 200
-656 └──────────────────────────────────────────────────────────────────────┘
+  0 ┌────────────────────────────────────────────────────────────────────────────────┐
+    │ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM SETTINGS ]      [↺ RESET] │ header 56
+ 56 ├────────────────────────────────────────────────────────────────────────────────┤
+    │ KICK tab                       │ MOD tab                   │ SANATORIUM tab     │
+ 72 │ switches card (6 selectors) 72 │ ENVELOPES graph card 184  │ SSSMASH! card 400  │
+160 │ PREVIEW card             152   │                           │                    │
+272 │                                │ PUNCH│ SUB│ DENSITY   168 │                    │
+328 │ SOUND card: 2 × 6 knobs  328   │                           │                    │
+456 │                                │ LFO 1│ LFO 2│ TAIL·TRIG 200│                   │
+488 │                                │                           │ HYSTERIA card 168  │
+656 │                                                                                │
+680 │ [SSSMASH!] [HYSTERIA]   bottom strip, ALL tabs                     [● V0.5.0]  │ 80
+760 └────────────────────────────────────────────────────────────────────────────────┘ 784
 ```
 
-- Content width 912 (960 − 2 × 24).
+- Content width **960** (1008 − 2 × 24) = 6 × 160 (KICK) = 10 × 96 (MOD) → columns on whole pixels.
+- Header right: RESET only. The version pill moved to the bottom strip (right). The free header space is for the
+  preset selector (SANATORIUM_SPEC Part 2).
+- Bottom strip: 24 px under the tab content, 80 high. SSSMASH! **176 × 80** (wide), HYSTERIA 80 × 80, 16 px apart, from the left margin.
 - **Equal-column grids**: KICK = 6 columns, MOD = 10 columns. Every knob/selector is centered on a column → equal spacing everywhere.
 - Cards in one row span whole columns, with a 12 px gap between them (`Layout::cardSpan`).
 - Card label strip = 28 px at the top of each card.
@@ -185,7 +197,7 @@ Interaction (same for every knob):
 
 ### 6.7 Tab bar (header center)
 
-- Pill 192 × 32, fill `bgBottom` @ 70 %, 1 px `border`.
+- Pill 336 × 32 (tabs 80 · 80 · 176, wide one = SANATORIUM SETTINGS), centered. Fill `bgBottom` @ 70 %, 1 px `border`.
 - Active tab: raised inner pill + **hot gradient underline** (20 × 2 px). Inactive text `textMuted`.
 
 ### 6.8 Graphs
@@ -212,6 +224,29 @@ Curve colors (one meaning each, `Theme::Curve`):
 - Click 1 = **armed**: fill `hot` @ 18 %, border + text `hot` start, text "CONFIRM?". Disarms after 3 s.
 - Click 2 while armed = reset every parameter to the recipe default.
 
+### 6.11 Toggle buttons (bottom strip: SSSMASH!, HYSTERIA)
+
+```
+ ┌──────────────────┐ ┌────────┐
+ │  ⚠   SSSMASH!    │ │HYSTERIA│   label 12 Bold
+ │      OFF         │ │  OFF   │   state 11 Bold
+ └──────────────────┘ └────────┘
+   176 × 80 (wide)      80 × 80 (square), radius 12
+```
+
+- Wide (w > 1.5 × h): icon left, label + state right, centered as one block. Square: stacked.
+- Icon 28 px (SSSMASH! only), always bright `smash`.
+
+| State | Look |
+|---|---|
+| Off | Card gradient (`surfaceHi` → `surface`), 1 px `border` (hover: `textMuted`), soft shadow. Label `textSecondary`, state `textMuted`. |
+| On | `surface` + accent @ 18 %, 1.5 px accent border, 3-ring glow (accent @ 6/12/18 %). Label `textPrimary`, state in accent. |
+| Accent | SSSMASH! = `smash` · HYSTERIA = `hot` |
+| Click | Toggle. The view has an 8 px invisible margin so the glow is not cut. |
+
+Icon: Tabler Icons `alert-triangle` (filled), **MIT** — `docs/assets/icons/`. VSTGUI cannot draw SVG, so the shape is
+redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
+
 ### 6.10 Accent per control
 
 | Accent | Controls |
@@ -219,6 +254,7 @@ Curve colors (one meaning each, `Theme::Curve`):
 | `hot` | Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, LFO 1 |
 | `cool` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub/Density env, Tail, Trigger |
 | `amber` | LFO 2 only |
+| `smash` | SSSMASH! button only |
 
 ## 7. Do / Don't
 
@@ -238,6 +274,6 @@ Curve colors (one meaning each, `Theme::Curve`):
 | `source/ui/drawing.h` | Shared drawing helpers (card, shadow, text, paths) |
 | `source/ui/background.*` | Window background + header (`BackgroundView`), cards of a tab (`PanelView`) |
 | `source/ui/knob.*` | Knob control (medium / small via `KnobStyle`) |
-| `source/ui/selector.*` | Selector (switch) + tab bar |
+| `source/ui/selector.*` | Selector (switch), tab bar, reset button, square toggle |
 | `source/ui/kickpreview.*` | KICK preview (runs the real engine) + MOD envelope graph |
 | `source/ui/editor.*` | Builds both tabs, places views, links controls ↔ parameters |

@@ -21,13 +21,15 @@ The user thinks in **kick words**, not in EQ bands.
 - **Defaults already sound like an uptempo kick.** Knobs are for taste.
 - **No automation clips needed**: every "move" a producer would automate is an envelope or LFO inside.
 
-## 2. Two tabs (Serum-style)
+## 2. Three tabs (Serum-style) + bottom strip
 
 | Tab | For | Contains |
 |---|---|---|
 | **KICK** | Playing / sound design | Switches, live preview (200 or 240 BPM, view-only toggle), 12 sound knobs |
-| Header | Always visible | Tabs, **RESET** (everything back to the R1 recipe defaults, click twice to confirm), version |
+| Header | Always visible | Tabs, **RESET** (all KICK + MOD sound params back to the R1 defaults, click twice to confirm; SSSMASH! / HYSTERIA stay) |
 | **MOD** | Technical, "set and forget" | Envelope graph, envelope knobs, 2 LFOs, tail + trigger |
+| **SANATORIUM SETTINGS** | SSSMASH! / HYSTERIA setup | Placeholder cards for now (v0.5.0). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
+| Bottom strip | Always visible | **SSSMASH!** and **HYSTERIA** square toggles (params exist, no sound change yet), version |
 
 ## 3. KICK tab
 
@@ -243,10 +245,10 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 
 ## 7. UI layout
 
-960 × 680. Details in [`UI_STYLE.md`](UI_STYLE.md) §5.
+1008 × 784 (v0.5). Details in [`UI_STYLE.md`](UI_STYLE.md) §5.
 
 ```
- ┌─ ● PESADO'S HARDSTYLE KICK   [ KICK | MOD ]          [↺ RESET] [V0.4.0] ─┐
+ ┌─ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM SETTINGS ]  [↺ RESET] ─┐
  │ KICK tab                                                                   │
  │  [Recipe] [Dist type] [Stages] [Root] [Env style] [Quality]                │
  │  PREVIEW  real engine on a test 808 in key        [200 BPM | 240 BPM]      │
@@ -256,6 +258,8 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
  │  ENVELOPES graph (all curves + LFOs)                                        │
  │  PUNCH ENV (3)   │ SUB ENV (3)   │ DENSITY ENV (4)                          │
  │  LFO 1 (3 sw + 2)│ LFO 2 (3 sw + 2)│ TAIL · TRIGGER (2)                     │
+ │ SANATORIUM tab: SSSMASH! card · HYSTERIA card (placeholders)                │
+ │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.5.0] │
  └────────────────────────────────────────────────────────────────────────────┘
 ```
 
