@@ -74,7 +74,7 @@ Idea: **freedom + guidance.** Ranges are wide, the expert range is shown on the 
 ```
         ╭── thin arc = expert zone
      ╱ ▓▓▓▓▓▓▓▓ ╲         lighter track inside the zone
-    │    (●)     │        value text turns amber outside the zone
+    │    (●)     │        inside: arc glows green + pulses · outside: muted arc, amber value text
 ```
 
 | Rule | Value |

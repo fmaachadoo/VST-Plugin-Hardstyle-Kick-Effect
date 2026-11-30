@@ -52,7 +52,8 @@ Rule: **color means something.** Hot = adds dirt/energy. Cool = clean/mix/utilit
 | Token | Hex | Use |
 |---|---|---|
 | `zoneTrack` | `#343A48` | Track part inside the expert zone (a bit lighter than `track`) |
-| `zoneMark` | `#9AA3B5` @ 60 % | Thin arc just outside the ring, over the zone |
+| `zoneMark` | `#9AA3B5` @ 60 % | Thin arc just outside the ring, over the zone (value **outside** the zone) |
+| `zoneActive` | `#3DDC97` (= `ok`) | Same arc while the value is **inside** the zone: green + pulsing glow |
 | `zoneOutside` | `#FFB020` (= `warn`) | Value text when the value is outside the zone |
 
 ### Status (for later: meters, clip lights)
@@ -150,7 +151,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 | Glow | value arc drawn 2× under itself (wide @ 10 % and wider @ 5 % alpha) |
 | Body | diameter 62 % of ring. Radial gradient `surfaceHi` (top-left) → `surface`. 1 px `border` |
 | Pointer | dot (5 / 4 px), `textPrimary`, at 70 % of body radius, + small accent glow |
-| Expert zone | Thin arc outside the ring (Medium: 2 px, gap 2.5 · Small: 1.5 px, gap 2), `zoneMark`, round caps. Track inside the zone = `zoneTrack`. Value text = `zoneOutside` when outside. Knobs without zone: no arc. See PLUGIN_DESIGN §3.3 |
+| Expert zone | Thin arc outside the ring (Medium: 3 px, gap 2.5 · Small: 2.5 px, gap 2), round caps. Track inside the zone = `zoneTrack`. **Value inside:** arc `zoneActive` (alpha 70→100 %) + glow 3× wider (alpha 10→35 %), pulsing every 1.6 s, all knobs in sync (one timer, 25 fps, only in-zone knobs redraw). **Value outside:** arc `zoneMark`, value text `zoneOutside`. Knobs without zone: no arc. See PLUGIN_DESIGN §3.3 |
 | Hover | glow alpha × 1.8, fades in over 150 ms |
 | Drag | same look as hover |
 
