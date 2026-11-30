@@ -234,6 +234,9 @@ namespace Layout {
 	inline constexpr CCoord sanPillTop = sanCtrlTop + Size::selectorLabel;       // 124: pill / switch top
 	inline constexpr CCoord sanKnobTop = 170;                        // knob row 1 (row 2 = + cell + 14 = 322)
 	inline const CRect sanHysteria {left, 488, left + contentWidth / 2 - Size::cardGap / 2, 656};
+	// HYSTERIA card: Hysteria Preset selector on column 0 + chain hint (columns 1-2), same rows as the OTT card.
+	inline constexpr CCoord sanHystCtrlTop = 488 + Size::cardLabelStrip + Size::grid; // 524: selector label top
+	inline constexpr CCoord sanHystPillTop = sanHystCtrlTop + Size::selectorLabel;    // 540: pill top
 
 	// Column grid helpers: equal columns across the content width.
 	inline CCoord colWidth (int columns) { return contentWidth / columns; }

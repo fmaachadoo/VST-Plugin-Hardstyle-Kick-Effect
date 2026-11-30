@@ -6,6 +6,8 @@
    does NOT re-apply the preset (saved knobs win).
 4. OTT (Part 5): Python OTT preset = spec §3.1 = param defaults. Real editor: SANATORIUM tab, OTT stage switch,
    host-changed OTT knob survives RESET, OTT preset click restores all 36 OTT values.
+5. HYSTERIA (Part 6): Hysteria Preset selector (SANATORIUM tab) steps Type Beta -> Default (wrap) -> Type Beta,
+   never touches the kick sound / HYSTERIA toggle, and RESET keeps it.
 
 Run (Windows Python):
   uv run --no-project --python 3.12 --with pedalboard --with pillow --with numba --with numpy python lab/test_presets.py
@@ -192,6 +194,54 @@ else:
     check(ott_preset_matches("Default", rl), "OTT PRESET click -> all 36 OTT values = Default")
     check(abs(rl[I_OTT_PRESET]) < TOL and abs(rl[I_OTT_STAGE] - 0.5) < TOL, "OTT Preset = Default, stage kept")
     check(not diff_kick(rl, rs), "OTT preset does not touch the kick sound params")
+
+# ---- 5. Hysteria Preset selector (Part 6) ------------------------------------------------------
+print("5. Hysteria Preset (SANATORIUM tab, HYSTERIA card)")
+I_HP, I_HYST = spec.INDEX["hysteria_preset"], spec.INDEX["hysteria"]
+HYST_PRESET_RIGHT_XY = (140, 555)  # pill right part = next
+HYST_PRESET_LEFT_XY = (52, 555)    # left 30 % = previous
+params[I_HP].raw_value = float(spec.defaults_norm()[I_HP])
+close3 = threading.Event()
+snaps3 = {}
+
+
+def hyst_steps():
+    time.sleep(2.5)
+    win = se.find_window()
+    child = se.find_plugin_child(win)
+    se.click(child, *SAN_TAB_XY)
+    time.sleep(0.4)
+    snaps3["start"] = values()
+    se.click(child, *HYST_PRESET_RIGHT_XY)
+    time.sleep(0.6)
+    snaps3["next"] = values()
+    se.capture(win).save(se.ROOT / "lab/out/editor_hysteria_preset.png")
+    se.click(child, *HYST_PRESET_LEFT_XY)
+    time.sleep(0.6)
+    snaps3["prev"] = values()
+    se.click(child, *HYST_PRESET_RIGHT_XY)  # -> Default again, then RESET must keep it
+    time.sleep(0.4)
+    se.click(child, *RESET_XY)
+    time.sleep(0.4)
+    se.click(child, *RESET_XY)
+    time.sleep(0.6)
+    snaps3["reset"] = values()
+    close3.set()
+
+
+threading.Thread(target=hyst_steps, daemon=True).start()
+plugin.show_editor(close3)
+hp = lambda name: spec.to_norm(I_HP, spec.PRESETS.index(name))  # noqa: E731
+st, nx, pv, rs3 = (snaps3.get(k) for k in ("start", "next", "prev", "reset"))
+if None in (st, nx, pv, rs3):
+    check(False, "Hysteria steps: no values captured (editor/click failed)")
+else:
+    check(abs(st[I_HP] - hp("Type Beta")) < TOL, "start: Hysteria Preset = Type Beta (default)")
+    check(abs(nx[I_HP] - hp("Default")) < TOL, "click next -> Default (wraps; see lab/out/editor_hysteria_preset.png)")
+    check(abs(pv[I_HP] - hp("Type Beta")) < TOL, "click prev -> Type Beta")
+    check(not diff_kick(nx, st) and not diff_kick(pv, st), "Hysteria Preset does not touch the kick sound params")
+    check(nx[I_HYST] == st[I_HYST] and nx[I_PRESET] == st[I_PRESET], "HYSTERIA toggle + kick Preset unchanged")
+    check(abs(rs3[I_HP] - hp("Default")) < TOL, "RESET keeps the Hysteria Preset")
 
 print("RESULT:", "PASS" if not fails else f"FAIL ({len(fails)})")
 sys.exit(0 if not fails else 1)

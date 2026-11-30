@@ -125,9 +125,21 @@ void KickEngine::reset ()
 	candMax = 0;
 	lastHit = prevHit = -1;
 	sampleIndex = 0;
+	extHead = extCount = numNew = 0;
 	for (double& e : ottEnv)
 		e = 0;
 	K = -1; // forces setQuality() on the next control update
+}
+
+void KickEngine::queueHit (int64_t at)
+{
+	if (extCount == kMaxHits) // full: drop the oldest (never happens at sane tempos)
+	{
+		extHead = (extHead + 1) % kMaxHits;
+		--extCount;
+	}
+	extQ[(extHead + extCount) % kMaxHits] = at;
+	++extCount;
 }
 
 void KickEngine::setQuality (int k)
@@ -270,6 +282,8 @@ void KickEngine::process (const double* in, double* outL, double* outR, int numS
 	const double thr = std::pow (10.0, -40.0 / 20.0);
 	const double confThr = std::pow (10.0, -30.0 / 20.0);
 	double buf[8], tmp[8];
+	const int64_t start = sampleIndex;
+	numNew = 0;
 
 	for (int i = 0; i < numSamples; ++i)
 	{
@@ -278,46 +292,65 @@ void KickEngine::process (const double* in, double* outL, double* outR, int numS
 
 		// ---- trigger (raw input). Mirror of engine.py.
 		const double xin = in[i];
-		const double aIn = std::abs (xin);
-		lvl = aIn + (aIn > lvl ? cla : clr) * (lvl - aIn);
-		if (lastHit < 0 || double (sampleIndex - lastHit) > settle) // ignore the attack itself
-			lvlMin = std::min (lvlMin, lvl);
-		double det[3];
-		det[0] = bq[kTrigHp].process (xin);
-		det[1] = bq[kTrigMidB].process (bq[kTrigMidA].process (xin));
-		det[2] = bq[kTrigHighB].process (bq[kTrigHighA].process (xin));
-		bool onset = false;
-		for (int b = 0; b < 3; ++b)
+		if (extTrigger)
 		{
-			const double d = std::abs (det[b]);
-			fast[b] = d + (d > fast[b] ? cfa : cfr) * (fast[b] - d);
-			slow[b] = d + (d > slow[b] ? csa : csr) * (slow[b] - d);
-			if (fast[b] > thr && fast[b] > slow[b] * ratio)
-				onset = true;
-		}
-		// Backup: full-band level jumps +6 dB above its lowest point since the last hit.
-		// A ringing / fading tail never does this, a new note does.
-		if (lvl > confThr && lvl > 2.0 * lvlMin)
-			onset = true;
-		if (cand >= 0)
-		{
-			// Confirm: real hits have sound right after them; a cut-off click does not.
-			candMax = std::max (candMax, aIn);
-			if (sampleIndex - cand >= confLen)
+			// External hits (engine B): onsets in this engine's own frame, confirmed after 1 ms like a
+			// detected hit -> B reacts exactly like A would.
+			while (extCount > 0 && sampleIndex - extQ[extHead] >= confLen)
 			{
-				if (candMax > confThr)
-				{
-					prevHit = lastHit;
-					lastHit = cand;
-					lvlMin = 1e9;
-				}
-				cand = -1;
+				prevHit = lastHit;
+				lastHit = extQ[extHead];
+				if (numNew < kMaxHits)
+					newHits[numNew++] = lastHit - start;
+				extHead = (extHead + 1) % kMaxHits;
+				--extCount;
 			}
 		}
-		else if (onset && (lastHit < 0 || double (sampleIndex - lastHit) > guard))
+		else
 		{
-			cand = sampleIndex;
-			candMax = aIn;
+			const double aIn = std::abs (xin);
+			lvl = aIn + (aIn > lvl ? cla : clr) * (lvl - aIn);
+			if (lastHit < 0 || double (sampleIndex - lastHit) > settle) // ignore the attack itself
+				lvlMin = std::min (lvlMin, lvl);
+			double det[3];
+			det[0] = bq[kTrigHp].process (xin);
+			det[1] = bq[kTrigMidB].process (bq[kTrigMidA].process (xin));
+			det[2] = bq[kTrigHighB].process (bq[kTrigHighA].process (xin));
+			bool onset = false;
+			for (int b = 0; b < 3; ++b)
+			{
+				const double d = std::abs (det[b]);
+				fast[b] = d + (d > fast[b] ? cfa : cfr) * (fast[b] - d);
+				slow[b] = d + (d > slow[b] ? csa : csr) * (slow[b] - d);
+				if (fast[b] > thr && fast[b] > slow[b] * ratio)
+					onset = true;
+			}
+			// Backup: full-band level jumps +6 dB above its lowest point since the last hit.
+			// A ringing / fading tail never does this, a new note does.
+			if (lvl > confThr && lvl > 2.0 * lvlMin)
+				onset = true;
+			if (cand >= 0)
+			{
+				// Confirm: real hits have sound right after them; a cut-off click does not.
+				candMax = std::max (candMax, aIn);
+				if (sampleIndex - cand >= confLen)
+				{
+					if (candMax > confThr)
+					{
+						prevHit = lastHit;
+						lastHit = cand;
+						lvlMin = 1e9;
+						if (numNew < kMaxHits)
+							newHits[numNew++] = cand - start;
+					}
+					cand = -1;
+				}
+			}
+			else if (onset && (lastHit < 0 || double (sampleIndex - lastHit) > guard))
+			{
+				cand = sampleIndex;
+				candMax = aIn;
+			}
 		}
 
 		// ---- pad delay (constant total latency for every quality)

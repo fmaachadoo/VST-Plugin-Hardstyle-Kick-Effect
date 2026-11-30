@@ -71,7 +71,7 @@ tresult PLUGIN_API Controller::initialize (FUnknown* context)
 		toTChar (s.name, title);
 		toTChar (s.unit, units);
 		// Loaders (style, presets) + view settings (OTT stage): not something to automate.
-		// Hysteria Preset: not automatable for now (Part 6 decides).
+		// Hysteria Preset: not automatable (Part 6: switching it mid-song changes the whole engine B sound at once).
 		const bool loader = i == kStyle || i == kPreset || i == kHysteriaPreset || i == kOttPreset || i == kOttStage;
 		const int32 flags = loader ? 0 : ParameterInfo::kCanAutomate;
 

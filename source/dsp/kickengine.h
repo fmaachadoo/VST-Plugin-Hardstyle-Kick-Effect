@@ -34,6 +34,17 @@ public:
 	// For the UI (hit LED etc.): samples since the last detected hit (-1 = none yet).
 	int64_t samplesSinceHit () const { return lastHit < 0 ? -1 : sampleIndex - lastHit; }
 
+	// Hits confirmed during the last process() call (engine A -> HYSTERIA engine B). Value = onset offset
+	// from that call's first sample (negative = onset in the previous call, confirmed 1 ms later in this one).
+	int numNewHits () const { return numNew; }
+	int64_t newHit (int i) const { return newHits[i]; }
+
+	// HYSTERIA engine B (SANATORIUM_SPEC §4.3): no own hit detection, the hits come from engine A.
+	void setExternalTrigger (bool on) { extTrigger = on; }
+	// External onset at sample `at` of this engine's own frame (0 = first sample after reset()).
+	// Call in time order. Counts after the same 1 ms confirmation as a detected hit. No allocation.
+	void queueHit (int64_t at);
+
 private:
 	enum Bq
 	{
@@ -85,6 +96,14 @@ private:
 	int64_t lastHit = -1, prevHit = -1;
 	int64_t sampleIndex = 0;
 	double guard = 0, ratio = 1, settle = 0;
+
+	// External hits (engine B) + hit log (engine A). Fixed size: at most 1 hit per half beat.
+	static constexpr int kMaxHits = 16;
+	bool extTrigger = false;
+	int64_t extQ[kMaxHits] {};
+	int extHead = 0, extCount = 0;
+	int64_t newHits[kMaxHits] {};
+	int numNew = 0;
 
 	// OTT
 	double ottEnv[3] {};

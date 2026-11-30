@@ -283,7 +283,7 @@ def region_time(n, last, prev, off, fs):
 
 # --------------------------------------------------------------------------- render
 @njit(cache=True)
-def _render(x, pn, fs, bpm, out_l, out_r, hits):
+def _render(x, pn, fs, bpm, out_l, out_r, hits, ext, use_ext):
     K = int(plain(pn, I_QUAL))
     F = 1 << K
     fso = fs * F
@@ -342,6 +342,7 @@ def _render(x, pn, fs, bpm, out_l, out_r, hits):
     csr = math.exp(-1.0 / (0.150 * fs))
     last = -1
     prev = -1
+    ext_pos = 0  # next external hit (use_ext: HYSTERIA engine B takes engine A's hits)
 
     # OTT
     ott_env = np.zeros(3)
@@ -427,37 +428,46 @@ def _render(x, pn, fs, bpm, out_l, out_r, hits):
 
         # ---------------- trigger (on the raw input)
         xin = x[n]
-        a_in = abs(xin)
-        lvl = a_in + (cla if a_in > lvl else clr) * (lvl - a_in)
-        if last < 0 or n - last > settle:  # ignore the attack itself
-            lvl_min = min(lvl_min, lvl)
-        det[0] = bq(c, s, B_TRIG, xin)
-        det[1] = bq(c, s, B_TRIG_MID + 1, bq(c, s, B_TRIG_MID, xin))
-        det[2] = bq(c, s, B_TRIG_HIGH + 1, bq(c, s, B_TRIG_HIGH, xin))
-        onset = False
-        for b in range(3):
-            d = abs(det[b])
-            fast[b] = d + (cfa if d > fast[b] else cfr) * (fast[b] - d)
-            slow[b] = d + (csa if d > slow[b] else csr) * (slow[b] - d)
-            if fast[b] > thr and fast[b] > slow[b] * ratio:
+        if use_ext:
+            # External hits (engine B): ext = onset positions in this engine's own sample frame. Each one
+            # counts after the same 1 ms confirmation as a detected hit -> B reacts exactly like A.
+            while ext_pos < len(ext) and n - ext[ext_pos] >= conf_len:
+                prev = last
+                last = ext[ext_pos]
+                hits[last] = 1.0
+                ext_pos += 1
+        else:
+            a_in = abs(xin)
+            lvl = a_in + (cla if a_in > lvl else clr) * (lvl - a_in)
+            if last < 0 or n - last > settle:  # ignore the attack itself
+                lvl_min = min(lvl_min, lvl)
+            det[0] = bq(c, s, B_TRIG, xin)
+            det[1] = bq(c, s, B_TRIG_MID + 1, bq(c, s, B_TRIG_MID, xin))
+            det[2] = bq(c, s, B_TRIG_HIGH + 1, bq(c, s, B_TRIG_HIGH, xin))
+            onset = False
+            for b in range(3):
+                d = abs(det[b])
+                fast[b] = d + (cfa if d > fast[b] else cfr) * (fast[b] - d)
+                slow[b] = d + (csa if d > slow[b] else csr) * (slow[b] - d)
+                if fast[b] > thr and fast[b] > slow[b] * ratio:
+                    onset = True
+            # Backup: full-band level jumps +6 dB above its lowest point since the last hit.
+            # A ringing / fading tail never does this, a new note does.
+            if lvl > conf_thr and lvl > 2.0 * lvl_min:
                 onset = True
-        # Backup: full-band level jumps +6 dB above its lowest point since the last hit.
-        # A ringing / fading tail never does this, a new note does.
-        if lvl > conf_thr and lvl > 2.0 * lvl_min:
-            onset = True
-        if cand >= 0:
-            # Confirm: real hits have sound right after them; a cut-off click does not.
-            cand_max = max(cand_max, a_in)
-            if n - cand >= conf_len:
-                if cand_max > conf_thr:
-                    prev = last
-                    last = cand
-                    lvl_min = 1e9
-                    hits[cand] = 1.0
-                cand = -1
-        elif onset and (last < 0 or n - last > guard):
-            cand = n
-            cand_max = a_in
+            if cand >= 0:
+                # Confirm: real hits have sound right after them; a cut-off click does not.
+                cand_max = max(cand_max, a_in)
+                if n - cand >= conf_len:
+                    if cand_max > conf_thr:
+                        prev = last
+                        last = cand
+                        lvl_min = 1e9
+                        hits[cand] = 1.0
+                    cand = -1
+            elif onset and (last < 0 or n - last > guard):
+                cand = n
+                cand_max = a_in
 
         # ---------------- pad delay (keeps total latency constant for every quality)
         xb = xin
@@ -585,13 +595,17 @@ def _render(x, pn, fs, bpm, out_l, out_r, hits):
         out_r[n] = softclip((y - side) * gain, 0.9, 0.966)
 
 
-def render(x, params, fs=44100.0, bpm=200.0, return_hits=False):
-    """x: mono float array. params: normalized array (spec.make_params). Returns (L, R) [, hit sample indices]."""
+def render(x, params, fs=44100.0, bpm=200.0, return_hits=False, ext_hits=None):
+    """x: mono float array. params: normalized array (spec.make_params). Returns (L, R) [, hit sample indices].
+    ext_hits: sorted onset positions (sample indices of x) -> no own hit detection, these are the hits
+    (HYSTERIA engine B uses engine A's hits, SANATORIUM_SPEC §4.3)."""
     x = np.ascontiguousarray(x, dtype=np.float64)
     out_l = np.zeros_like(x)
     out_r = np.zeros_like(x)
     hits = np.zeros_like(x)
-    _render(x, np.asarray(params, dtype=np.float64), float(fs), float(bpm), out_l, out_r, hits)
+    use_ext = ext_hits is not None
+    ext = np.zeros(0, np.int64) if ext_hits is None else np.ascontiguousarray(ext_hits, dtype=np.int64)
+    _render(x, np.asarray(params, dtype=np.float64), float(fs), float(bpm), out_l, out_r, hits, ext, use_ext)
     if return_hits:
         return out_l, out_r, np.flatnonzero(hits)
     return out_l, out_r

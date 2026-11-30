@@ -214,16 +214,23 @@ void Editor::buildSanatoriumTab (CViewContainer* tab)
 	                   L::sanPillTop + S::selectorHeight);
 	const CRect stageLabel (stage.left, L::sanCtrlTop, stage.right, L::sanPillTop - 2);
 	const CRect chain (L::left + L::colWidth (N) * 3, stage.top, L::sanSmash.right - S::cardPadding, stage.bottom);
+	// HYSTERIA card: preset selector (column 0) + chain hint (columns 1-2, pill row).
+	const CRect hystChain (L::left + L::colWidth (N), L::sanHystPillTop, L::sanHysteria.right - S::cardPadding,
+	                       L::sanHystPillTop + S::selectorHeight);
 	tab->addView (new PanelView (CRect (0, 0, L::width, L::height),
 	                             {{L::sanSmash, "SSSMASH!  \xC2\xB7  OTT x3 + LIMITER"},
-	                              {L::sanHysteria, "HYSTERIA", "Hysteria preset: coming soon"}},
+	                              {L::sanHysteria, "HYSTERIA  \xC2\xB7  2ND KICK ENGINE"}},
 	                             {{stageLabel, "OTT STAGE"},
 	                              {chain, "IN  \xE2\x86\x92  OTT 1  \xE2\x86\x92  OTT 2  \xE2\x86\x92  OTT 3  "
-	                                      "\xE2\x86\x92  LIMITER"}}));
+	                                      "\xE2\x86\x92  LIMITER"},
+	                              {hystChain, "SSSMASH!  \xE2\x86\x92  ENGINE B  \xE2\x86\x92  OUT"}}));
 
 	addSelector (tab, kOttPreset, L::selectorCell (L::colCenter (0, N), L::sanCtrlTop), kCool);
 	ottPresetView = static_cast<SelectorView*> (controls[kOttPreset]);
 	ottPresetView->setEdited (ctrl->ottPresetEdited ());
+
+	// Engine B's sound = a kick preset (read-only). Not automatable (same as the header preset).
+	addSelector (tab, kHysteriaPreset, L::selectorCell (L::colCenter (0, N), L::sanHystCtrlTop), kHot);
 
 	auto* stageBar = new TabBar (stage, this, static_cast<int32_t> (kOttStage), {"OTT 1", "OTT 2", "OTT 3"}, {},
 	                             Theme::Accents::cool);

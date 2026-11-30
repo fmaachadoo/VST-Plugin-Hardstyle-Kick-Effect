@@ -55,7 +55,9 @@ tresult PLUGIN_API Processor::setupProcessing (ProcessSetup& setup)
 	for (auto& d : ottDirty)
 		d = true;
 	pushOtt (); // values first: prepare() computes the OTT coefficients for the new sample rate
-	sanatorium.prepare (setup.sampleRate);
+	sanatorium.prepare (setup.sampleRate, static_cast<int> (n));
+	hystPresetDirty = true;
+	pushHysteriaPreset ();
 	return AudioEffect::setupProcessing (setup);
 }
 
@@ -83,6 +85,12 @@ void Processor::pushOtt ()
 	}
 }
 
+void Processor::pushHysteriaPreset ()
+{
+	if (hystPresetDirty.exchange (false))
+		sanatorium.setHysteriaPreset (static_cast<int> (toPlain (kHysteriaPreset, engine.getParam (kHysteriaPreset))));
+}
+
 template <typename SampleType>
 void Processor::processAudio (AudioBusBuffers& in, AudioBusBuffers& out, SampleType** inCh,
                               SampleType** outCh, int32 numSamples)
@@ -103,7 +111,10 @@ void Processor::processAudio (AudioBusBuffers& in, AudioBusBuffers& out, SampleT
 			monoIn[i] = nIn > 0 ? m / nIn : 0.0;
 		}
 		engine.process (monoIn.data (), outL.data (), outR.data (), n);
-		sanatorium.process (outL.data (), outR.data (), n, engine.getParam (kSssmash) >= 0.5);
+		for (int h = 0; h < engine.numNewHits (); ++h)
+			sanatorium.addHit (engine.newHit (h)); // HYSTERIA engine B uses A's hits
+		sanatorium.process (outL.data (), outR.data (), n, engine.getParam (kSssmash) >= 0.5,
+		                    engine.getParam (kHysteria) >= 0.5);
 		for (int32 i = 0; i < n; ++i)
 		{
 			if (nOut >= 2)
@@ -138,14 +149,20 @@ tresult PLUGIN_API Processor::process (ProcessData& data)
 				engine.setParam (id, value);
 				if (isOttParam (id))
 					ottDirty[ottStageOf (id)] = true;
+				else if (id == kHysteriaPreset)
+					hystPresetDirty = true;
 			}
 		}
 	}
 	pushOtt (); // OTT knobs: new coefficients once per block (only the stages that changed)
+	pushHysteriaPreset ();
 
 	// Host tempo -> kick length + LFO sync. Falls back to 200 BPM.
 	if (data.processContext && (data.processContext->state & ProcessContext::kTempoValid))
+	{
 		engine.setTempo (data.processContext->tempo);
+		sanatorium.setTempo (data.processContext->tempo);
+	}
 
 	if (data.numSamples <= 0 || data.numInputs == 0 || data.numOutputs == 0)
 		return kResultOk;
@@ -178,6 +195,7 @@ tresult PLUGIN_API Processor::setState (IBStream* state)
 		engine.setParam (i, values[i]);
 	for (auto& d : ottDirty)
 		d = true; // applied at the start of the next process()
+	hystPresetDirty = true;
 	return kResultOk;
 }
 

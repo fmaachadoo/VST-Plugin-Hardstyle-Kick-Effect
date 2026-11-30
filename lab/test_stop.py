@@ -6,6 +6,7 @@
   rel60   = note-off at 1.5 beats with a 60 ms release fade
   cut     = note-off at 1.5 beats, hard cut
 After the last kick has ended (Length), the output must stay silent, and no extra hit may fire.
+Runs on 3 chains (SANATORIUM_SPEC §6, Part 6): A, A>B (HYSTERIA), A>SMASH>B (SSSMASH! + HYSTERIA).
 
 Run: uv run --no-project --python 3.12 --with numba --with numpy python lab/test_stop.py
 """
@@ -16,13 +17,22 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from kicklab import engine, spec, synth  # noqa: E402
+from test_trigger import CHAINS, render_hits  # noqa: E402
 
 FS = 44100.0
 HITS = 4
 
 
-def run(params=None):
+def run(params=None, chains=tuple(CHAINS)):
     params = spec.make_params() if params is None else params
+    ok_all = True
+    for chain in chains:
+        ok_all &= run_chain(params, chain)
+    print(f"RESULT: {'PASS' if ok_all else 'FAIL'}")
+    return ok_all
+
+
+def run_chain(params, chain):
     fails = total = 0
     for bpm in (150.0, 200.0, 240.0):
         beat = int(round(FS * 60.0 / bpm))
@@ -52,17 +62,17 @@ def run(params=None):
                     start = pre + (HITS - 1) * beat
                     seg = last[: len(x) - start]
                     x[start: start + len(seg)] = seg
-                    l, r, hits = engine.render(x, params, FS, bpm, return_hits=True)
-                    kick_end = start + engine.TOTAL_LATENCY + int(0.95 * beat) + 64
+                    hits, l, lat = render_hits(x, params, bpm, chain)
+                    kick_end = start + lat + int(0.95 * beat) + 64
                     after = np.max(np.abs(l[kick_end:]))
                     extra = int(np.sum(hits > start + int(0.1 * beat)))
                     ok = after < 1e-3 and extra == 0 and len(hits) == HITS
                     total += 1
                     if not ok:
                         fails += 1
-                        print(f"FAIL bpm={bpm:.0f} {'sustained' if sustain else 'decaying '} {note} {ending:5s}: "
+                        print(f"FAIL {chain} bpm={bpm:.0f} {'sustained' if sustain else 'decaying '} {note} {ending:5s}: "
                               f"peak after stop={after:.3f} extra_hits={extra} hits={len(hits)}")
-    print(f"RESULT: {total - fails}/{total} cases OK -> {'PASS' if fails == 0 else 'FAIL'}")
+    print(f"{chain:10s} {total - fails}/{total} cases OK")
     return fails == 0
 
 

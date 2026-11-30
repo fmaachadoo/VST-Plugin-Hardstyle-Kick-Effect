@@ -43,11 +43,13 @@ private:
 	                   SampleType** inCh, SampleType** outCh, Steinberg::int32 numSamples);
 
 	void pushOtt (); // OTT params that changed -> sanatorium (coefficients). Audio thread only.
+	void pushHysteriaPreset (); // Hysteria Preset changed -> engine B's params. Audio thread only.
 
 	KickEngine engine;
-	Dsp::Sanatorium sanatorium; // SSSMASH! + HYSTERIA slot, after the engine
+	Dsp::Sanatorium sanatorium; // SSSMASH! + HYSTERIA (engine B), after the engine
 	// Per OTT stage: params changed since the last pushOtt(). Set from setState (other thread) too.
 	std::atomic<bool> ottDirty[kOttStages] {true, true, true};
+	std::atomic<bool> hystPresetDirty {true};
 	std::vector<double> monoIn, outL, outR; // sized in setupProcessing (not in process)
 };
 
