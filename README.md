@@ -1,5 +1,7 @@
 # Heavy Hardstyle Kick
 
+![Heavy Hardstyle Kick — KICK tab](docs/assets/images/screenshot_01.png)
+
 A **VST3 effect** that turns a plain kick (like an 808) into a **hardstyle / uptempo kick**.
 
 - One plugin = a full effect chain. Put it on a **mixer track**.
