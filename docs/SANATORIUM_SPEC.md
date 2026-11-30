@@ -1,6 +1,6 @@
 # SANATORIUM Spec — Presets · SSSMASH! · HYSTERIA
 
-> Spec only. **No code here.** Status: ✅ **Part 1 (v0.5.0)** · ✅ **Part 2 (v0.6.0)** · ✅ **Part 3 (OTT study)** · ✅ **Part 4 (v0.7.0)** · ✅ **Part 5 (v0.8.0)** · Part 6 open (2026-11-30).
+> Spec only. **No code here.** Status: ✅ **Part 1 (v0.5.0)** · ✅ **Part 2 (v0.6.0)** · ✅ **Part 3 (OTT study)** · ✅ **Part 4 (v0.7.0)** · ✅ **Part 5 (v0.8.0)** · ✅ **Part 6 (v0.9.0)** — all parts built, waiting for the user check in FL (2026-11-30).
 > Work in **parts**. One part per request → user verifies → next part. Never one-shot.
 > Related: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) (current plugin), [`UI_STYLE.md`](UI_STYLE.md) (look).
 
@@ -32,7 +32,7 @@
 | on | on | A → OTT×3 → Limiter → B |
 
 - This rebuilds the user's old FL chain: `Pesado → OTT A → OTT B → OTT C → Pesado #2 → …`.
-- Engine B = a full copy of the current engine (own trigger, envelopes, safety clip).
+- Engine B = a full copy of the current engine (own envelopes, safety clip). Hits: **engine A's** (§4.3, Part 6 result).
 - Engine B ends with its own safety clip (−0.3 dBFS), so the final out stays safe.
 
 ## 3. Recorded values (source of truth — no need to read the project again)
@@ -156,11 +156,11 @@ lfo1_rate 1.0 · lfo1_depth 1.0 · lfo1_fade 0.365 · lfo2_target 0.285714 · lf
 | Item | Spec |
 |---|---|
 | Param | **HYSTERIA** on/off, automatable, default **off** |
-| Engine B | Same engine code, params = the chosen kick preset (read-only for now) |
-| Preset param | **Hysteria Preset**: Default · Type Alpha · Type Beta, default **Type Beta** |
-| Trigger | Engine B detects hits on its own input (true to "wiring a 2nd plugin"). **Fallback** if Part 6 tests fail on the crushed SSSMASH signal: B uses A's hits. |
-| CPU | B runs only while HYSTERIA is on. Reset + 10 ms crossfade when turned on. |
-| Quality | B uses the preset's Quality (Type Beta = 8x). Check CPU in Part 6. |
+| Engine B | Same engine code, params = the chosen kick preset (read-only for now). Mono in (L+R)/2, like a 2nd plugin. |
+| Preset param | **Hysteria Preset**: Default · Type Alpha · Type Beta, default **Type Beta**. **Not automatable** (one click swaps the whole B sound). |
+| Trigger | ✅ **Fallback used: B uses A's hits** (moved by A + SSSMASH! latency = 154 samples @ 44.1 kHz, same 1 ms confirm). Own detection failed in Part 6: A>B 3/87 (A's density rise mid-kick = extra hit on low notes), A>SMASH>B 3/87 (limited signal has no onsets → late / missing hits). |
+| CPU | B runs only while HYSTERIA is on (or fading out). Reset + 10 ms crossfade when turned on. |
+| Quality | B uses the preset's Quality (Type Beta = 8x). CPU worst case (A 8x + SSSMASH! + B 8x) = **6.6 %** of one core. |
 
 ### 4.4 Latency (decision)
 
@@ -177,7 +177,7 @@ Limiter look-ahead in samples depends on the sample rate (1.5 ms). Each OTT has 
 |---|---|---|---|
 | 39, 40 | `kSssmash`, `kHysteria` (`sssmash`, `hysteria`) | 2 | ✅ Part 1 |
 | 41 | `kPreset` (`preset`): Default · Type Alpha · Type Beta, not automatable | 1 | ✅ Part 2 |
-| 42, 43, 44 | `kHysteriaPreset` (`hysteria_preset`, default Type Beta, ID only: DSP + UI in Part 6) · `kOttPreset` (`ott_preset`) · `kOttStage` (`ott_stage`). All 3 not automatable. | 3 | ✅ Part 5 |
+| 42, 43, 44 | `kHysteriaPreset` (`hysteria_preset`, default Type Beta, DSP + UI ✅ Part 6) · `kOttPreset` (`ott_preset`) · `kOttStage` (`ott_stage`). All 3 not automatable. | 3 | ✅ Part 5 |
 | 45 … 80 | OTT 1, 2, 3: 12 each, `ottParam(stage, key)` = `kOttFirst + 12·stage + key` (`ott1_depth` … `ott3_downward`). Value = OTT's own normalized value. Automatable. | 36 | ✅ Part 5 |
 
 - `kNumKickParams` (= `kSssmash` = 39) in `params.h` marks the end of the KICK + MOD sound params. RESET and kick
@@ -259,7 +259,7 @@ Each part ends with: build ✅ · validator ✅ · all existing tests ✅ · doc
 | ✅ **3. OTT study (Python only)** | Measure real `OTT.vst3` (value curves, static curves per band, attack/release) → Python OTT prototype → compare test | Prototype vs real OTT on test kicks: level envelope within ~1 dB, band spectrum within ~1.5 dB | Listen: real OTT×3 vs our OTT×3 WAVs |
 | ✅ **4. SSSMASH! DSP** | C++ port of OTT + limiter, fixed §3.1 values, toggle works, constant latency (§4.4), crossfade | Plugin vs prototype test PASS, peak ≤ −0.3 dBFS, no click on toggle | Compare in FL vs old project chain |
 | ✅ **5. SANATORIUM: OTT settings** | 36 OTT params, OTT preset selector, OTT stage switch, knobs | Knobs move the sound, defaults = §3.1 | Tweak OTT knobs in FL |
-| **6. HYSTERIA** | Engine B, Hysteria Preset selector (Sanatorium), trigger check on crushed signal, CPU check | Trigger / stop tests PASS on the chained signal, CPU OK at 8x | Full chain sounds like the old FL chain |
+| ✅ **6. HYSTERIA** | Engine B, Hysteria Preset selector (Sanatorium), trigger check on crushed signal, CPU check | Trigger / stop tests PASS on the chained signal, CPU OK at 8x | Full chain sounds like the old FL chain |
 
 New tests (added in the part that needs them):
 
@@ -395,13 +395,49 @@ Notes:
 - RESET / kick presets do **not** touch the OTT values (sound params 0 … 38 only). OTT preset = its own selector.
 - Hysteria Preset param exists (ID 42, Type Beta) but does nothing and has no UI yet.
 
-### ➡️ Next: Part 6 — HYSTERIA
+### ✅ Part 6 — HYSTERIA (v0.9.0)
+
+| Done | Where |
+|---|---|
+| Engine B after SSSMASH!: mono (L+R)/2 → engine B → 10 ms crossfade with y delayed 82 (old plain delay slot). Latency unchanged (236). | `sanatorium.py` ↔ `sanatorium.h` |
+| B runs only while HYSTERIA is on or fading out. Run rule (both mirrors): start + reset at the first "on" sample when not running; stop when target off and mix = 0. | `sanatorium.py` `b_runs`, `sanatorium.h` |
+| B's sound = `presetNorm(Hysteria Preset)`, pushed once per block when the param changes (+ setState / setup) | `processor.cpp` `pushHysteriaPreset`, `Sanatorium::setHysteriaPreset` |
+| **Trigger: B uses A's hits** (§4.3 fallback). Engine A logs confirmed hits per block (`numNewHits` / `newHit`); B has an external-hit mode (`setExternalTrigger`, `queueHit` ↔ Python `engine.render(ext_hits=…)`). Hits from before B's start are ignored. | `kickengine.*`, `engine.py` |
+| Host tempo → B too | `processor.cpp` |
+| UI: HYSTERIA card = Hysteria Preset selector (`hot`, column 0) + chain hint. Not automatable. | `editor.cpp`, `theme.h` (`sanHystCtrlTop`, `sanHystPillTop`) |
+| Tests: plugin vs proto + 5 HYSTERIA cases, 4 signals with SSSMASH! + HYSTERIA, HYSTERIA toggle (on mid-kick, off, on again = B restart) + click check · trigger + stop tests run on 3 chains (A, A>B, A>SMASH>B) · preset test part 5 (Hysteria Preset clicks, RESET keeps it) · CPU bench HYSTERIA mode | `lab/` |
+
+Checks at the end of Part 6: validator 47/47 · plugin vs proto PASS (worst 4.7e-6: Type Beta's Reso Q 24 at 8x amplifies float rounding; non-B cases ≤ 1.4e-7) ·
+trigger 87/87 × 3 chains · stop 96/96 × 3 chains · presets PASS · reset UI check PASS. OTT vs real: not re-run (`ott.py` unchanged).
+Screenshots: `lab/out/editor_sanatorium.png`, `editor_hysteria_preset.png`.
+
+CPU (3 stages, % of one core):
+
+| Quality (A) | plain | + SSSMASH! | + SSSMASH! + HYSTERIA (B = Type Beta, 8x) |
+|---|---|---|---|
+| Off | 1.8 | 1.8 | 4.6 |
+| 8x | 3.8 | 3.8 | **6.6** |
+
+Notes:
+- Own trigger in B was tried first (as planned). Results: A>B 3/87, A>SMASH>B 3/87 (details in §4.3). With A's hits: 87/87.
+- Turning HYSTERIA on mid-kick: B starts fresh and waits for the next hit (silent B part until then, faded in over 10 ms).
+- Changing Hysteria Preset while B plays = new values at once (like loading a kick preset on A). Not automatable for that reason.
+
+### ➡️ Next: user check in FL (Part 6)
+
+- Install v0.9.0 (`scripts\install.ps1`, FL closed). Check: full chain sounds like the old FL chain
+  (`Pesado → OTT A → OTT B → OTT C → Pesado #2`): SSSMASH! + HYSTERIA on, Hysteria Preset = Type Beta.
+- Ideas after that (not planned yet): HYSTERIA icon (§7 #3), editable engine B knobs, more presets, visualizations.
+
+<details><summary>Old Part 6 handoff notes (kept for history)</summary>
 
 - Engine B in the HYSTERIA slot (`Sanatorium` now has a plain 82-sample delay there). Params = kick preset chosen by
   `kHysteriaPreset` (read-only, via `presetNorm`). Own trigger on its input (fallback: A's hits, §4.3).
 - UI: Hysteria Preset selector in the HYSTERIA card (`Layout::sanHysteria`, `hot` accent). Decide if it is automatable.
 - Runs only while HYSTERIA is on: reset + 10 ms crossfade when turned on (§4.3). CPU check at 8x (`bench_cpu.py`).
 - Tests: plugin vs proto with HYSTERIA on, trigger + stop tests on the chained signal (§6).
+
+</details>
 
 <details><summary>Old Part 5 handoff notes (kept for history)</summary>
 

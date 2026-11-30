@@ -28,8 +28,8 @@ The user thinks in **kick words**, not in EQ bands.
 | **KICK** | Playing / sound design | Switches, live preview (200 or 240 BPM, view-only toggle), 12 sound knobs |
 | Header | Always visible | Tabs, **kick preset selector** (Default · Type Alpha · Type Beta: loads all KICK + MOD params, dot = edited, not automatable), **RESET** (= preset Default, click twice to confirm; SSSMASH! / HYSTERIA stay) |
 | **MOD** | Technical, "set and forget" | Envelope graph, envelope knobs, 2 LFOs, tail + trigger |
-| **SANATORIUM SETTINGS** | SSSMASH! / HYSTERIA setup | **SSSMASH! card** (v0.8.0): OTT preset (Default, dot = edited, click = reload), OTT 1 / 2 / 3 stage switch, the 12 OTT knobs of that stage (values shown like the real OTT). HYSTERIA card: placeholder (Part 6). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
-| Bottom strip | Always visible | **SSSMASH!** (OTT ×3 → limiter, works since v0.7.0) and **HYSTERIA** (no sound change yet) toggles, version |
+| **SANATORIUM SETTINGS** | SSSMASH! / HYSTERIA setup | **SSSMASH! card** (v0.8.0): OTT preset (Default, dot = edited, click = reload), OTT 1 / 2 / 3 stage switch, the 12 OTT knobs of that stage (values shown like the real OTT). **HYSTERIA card** (v0.9.0): Hysteria Preset (Default · Type Alpha · Type Beta = engine B sound, not automatable). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
+| Bottom strip | Always visible | **SSSMASH!** (OTT ×3 → limiter, works since v0.7.0) and **HYSTERIA** (2nd kick engine after SSSMASH!, works since v0.9.0) toggles, version |
 
 ## 3. KICK tab
 
@@ -263,8 +263,8 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
  │  SSSMASH!  [OTT preset] [OTT 1 | OTT 2 | OTT 3]   IN → OTT 1 → 2 → 3 → LIMITER│
  │            DEPTH  TIME  IN GAIN  OUT GAIN  UPWARD  DOWNWARD                 │
  │            THRESH L/M/H  GAIN L/M/H                                         │
- │  HYSTERIA card (placeholder, Part 6)                                       │
- │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.8.0] │
+ │  HYSTERIA  [Hysteria preset]   SSSMASH! → ENGINE B → OUT                    │
+ │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.9.0] │
  └────────────────────────────────────────────────────────────────────────────┘
 ```
 

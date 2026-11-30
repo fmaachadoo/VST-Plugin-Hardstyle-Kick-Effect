@@ -126,7 +126,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 - Card label strip = 28 px at the top of each card.
 - Display panels: caption strip 22 px on top, plot area below (8 px side/bottom padding).
 
-### SANATORIUM tab (v0.8)
+### SANATORIUM tab (v0.9)
 
 ```
  72 ┌ SSSMASH!  ·  OTT x3 + LIMITER ───────────────────────────────────────────────┐
@@ -135,14 +135,18 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 170 │  DEPTH   TIME   IN GAIN   OUT GAIN   UPWARD   DOWNWARD      (medium knobs)    │
 322 │  THRESH L  THRESH M  THRESH H  GAIN L  GAIN M  GAIN H                         │
 472 └───────────────────────────────────────────────────────────────────────────────┘
-488 ┌ HYSTERIA (placeholder) ┐
-656 └────────────────────────┘
+488 ┌ HYSTERIA  ·  2ND KICK ENGINE ──────┐
+524 │  PRESET                              │ label
+540 │ [● Type Beta ›]   SSSMASH! → ENGINE B → OUT │ pill 30
+656 └──────────────────────────────────────┘
 ```
 
 - Same **6-column grid** as the KICK SOUND card (`Layout::sanColumns`). All accents `cool`.
 - OTT PRESET = normal selector on column 0. OTT STAGE = segmented switch 240 × 30 (`Size::ottStageWidth`),
   centered between columns 1 and 2, label drawn as a `Caption` (selector-label style). Chain hint = `Caption`, columns 3–5.
 - Only the chosen stage's 12 knobs are visible (36 knobs exist, `Editor::showOttStage`).
+- HYSTERIA card (half width): Hysteria Preset = normal selector on column 0, accent `hot`, same rows as the OTT card
+  (`Layout::sanHystCtrlTop` 524, `sanHystPillTop` 540). Chain hint = `Caption`, columns 1–2.
 - Value text like the real OTT: `100 %`, `+10.4 dB`, `-inf dB`, thresholds `0 … 200` (`source/ottformat.h`).
 - Layout tokens: `Layout::sanCtrlTop` (108), `sanPillTop` (124), `sanKnobTop` (170).
 
@@ -277,7 +281,7 @@ redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
 
 | Accent | Controls |
 |---|---|
-| `hot` | Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, LFO 1 |
+| `hot` | Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, LFO 1, Hysteria Preset (SANATORIUM) |
 | `cool` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub/Density env, Tail, Trigger, kick preset selector, SANATORIUM OTT controls (preset, stage, 12 knobs) |
 | `amber` | LFO 2 only |
 | `smash` | SSSMASH! button only |
