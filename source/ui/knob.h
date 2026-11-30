@@ -1,6 +1,6 @@
 #pragma once
-// Modern knob: 270° arc with sweep gradient + glow, round body, pointer dot.
-// Spec: docs/UI_STYLE.md §6.3
+// Modern knob: 270° arc with sweep gradient + glow, round body, pointer dot,
+// optional expert zone (thin outer arc + lighter track). Spec: docs/UI_STYLE.md §6.3
 
 #include "theme.h"
 #include "vstgui/lib/controls/ccontrol.h"
@@ -15,9 +15,17 @@ class KnobView : public VSTGUI::CControl
 public:
 	using Formatter = std::function<std::string (float normValue)>;
 
+	// Expert zone as knob positions (0..1). Empty (lo >= hi) = no zone.
+	struct Zone
+	{
+		float lo = 0.f, hi = 0.f;
+		bool valid () const { return hi > lo; }
+		bool contains (float v) const { return v >= lo - 1e-4f && v <= hi + 1e-4f; }
+	};
+
 	KnobView (const VSTGUI::CRect& cell, VSTGUI::IControlListener* listener, int32_t tag,
 	          std::string label, std::string techName, Theme::Accent accent,
-	          const Theme::KnobStyle& style, Formatter formatter);
+	          const Theme::KnobStyle& style, Formatter formatter, Zone zone = {});
 
 	void draw (VSTGUI::CDrawContext* context) override;
 
@@ -42,6 +50,7 @@ private:
 	Theme::Accent accent;
 	const Theme::KnobStyle& style;
 	Formatter formatter;
+	Zone zone;
 
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> labelFont;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> valueFont;

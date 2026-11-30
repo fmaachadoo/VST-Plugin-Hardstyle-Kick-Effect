@@ -6,11 +6,15 @@ If you change one, change the other, then run lab/test_plugin_vs_proto.py.
 Chain (see docs/PLUGIN_DESIGN.md):
   mono in -> [pad delay] -> upsample ->
      Stage 1: LowCut, Punch bell (env), Tok bell, Sub bell -> Drive -> Shaper -> DC block
-     Stage 2: Tok bell (1/2), Resonant Sub bell (env) -> Drive*0.6 -> Shaper -> DC block
-     Stage 3: Tok bell (0.3), Resonant Sub bell (env/2) -> Drive*0.35 -> Shaper -> DC block
-     Post-EQ: LowCut, Resonant Sub (env/2), Mud cut, Crunch, Air LP -> Soft clip
-  -> downsample -> OTT (3-band, mix env) -> Width (side >200 Hz) -> Tail gate (env) * Output
+     Stage 2: Tok bell (1), Resonant Sub bell (env) -> Drive*0.6 -> Shaper -> DC block
+     Stage 3: Tok bell (0.6), Resonant Sub bell (env/2) -> Drive*0.35 -> Shaper -> DC block
+     Headroom trim (-9 dB)
+     Post-EQ: LowCut, Resonant Sub (env), Tok bell (1/2), Punch bell (env x1.5), Mud cut, Crunch, Air LP -> Soft clip
+  -> downsample -> OTT (3-band, mix env) -> Width (side >200 Hz) -> Tail gate (env) * Output * makeup (+5.5 dB)
   -> Final safety clip (-0.3 dBFS)
+
+Why the headroom trim: every stage clips to a near-square wave at 0 dBFS. Without headroom the post soft clip
+and the safety clip flatten every post-EQ move again, so Tok / Punch / Crunch / Sub knobs did almost nothing.
 """
 import math
 
@@ -18,7 +22,7 @@ import numpy as np
 from numba import njit
 
 from . import halfband as hb
-from .spec import INDEX, LFO_RATE_BEATS, P_KIND, P_MAX, P_MIN
+from .spec import INDEX, LFO_RATE_BEATS, P_KIND, P_MAX, P_WARP
 
 CTRL = 16  # control rate: envelopes + filter coefficients update every 16 base samples
 TWO_PI = 2.0 * math.pi
@@ -58,26 +62,40 @@ B_OTT_LP1, B_OTT_HP1, B_OTT_LP2, B_OTT_HP2, B_OTT_AP = 14, 16, 18, 20, 22
 B_WIDTH = 23
 B_TRIG_MID = 27   # 2 biquads: high-pass 600 Hz, 24 dB/oct
 B_TRIG_HIGH = 29  # 2 biquads: high-pass 2.5 kHz, 24 dB/oct
-NUM_BQ = 31
+B_POSTTOK = 31
+B_POSTPUNCH = 32
+NUM_BQ = 33
 
 # Fixed constants (tuned by ear later)
 STAGE_DRIVE = np.array([1.0, 0.6, 0.35])
-STAGE_TOK = np.array([1.0, 0.5, 0.3])
+STAGE_TOK = np.array([1.0, 1.0, 0.6])
+POST_TOK_AMT = 0.5     # post-EQ Tok bell = 1/2 of the Tok knob
+POST_SUB_AMT = 1.0     # post-EQ resonant sub = full sub envelope
+POST_PUNCH_AMT = 1.5   # post-EQ punch bell = 1.5 x punch envelope (the attack is short)
+HEADROOM_DB = 9.0  # trim before the post-EQ (room for its boosts)
+MAKEUP_DB = 5.5    # given back before the safety clip
 OTT_UP_AMT = np.array([1.0, 0.8, 0.5])
+OTT_DOWN_THR = -20.0  # dB, downward compression above this level
+OTT_DOWN_AMT = 0.75   # strength of the downward part (1 = full ratio 4)
+PUNCH_Q = 0.7         # post-EQ punch bell Q (broad)
 
 
 # --------------------------------------------------------------------------- helpers
 @njit(cache=True)
 def plain(pn, i):
+    """Knob position -> plain value. Same math as spec.warp_plain / params.h toPlain."""
     n = pn[i]
-    lo = P_MIN[i]
-    hi = P_MAX[i]
     k = P_KIND[i]
-    if k == 1:
-        return lo * (hi / lo) ** n
     if k == 2:
-        return math.floor(n * hi + 0.5)
-    return lo + n * (hi - lo)
+        return math.floor(n * P_MAX[i] + 0.5)
+    u0, u1, u2, u3, a, b = P_WARP[i, 0], P_WARP[i, 1], P_WARP[i, 2], P_WARP[i, 3], P_WARP[i, 4], P_WARP[i, 5]
+    if n < a:
+        u = u0 + (u1 - u0) * n / a
+    elif n <= b or b >= 1.0:
+        u = u1 + (u2 - u1) * (n - a) / (b - a)
+    else:
+        u = u2 + (u3 - u2) * (n - b) / (1.0 - b)
+    return math.exp(u) if k == 1 else u
 
 
 @njit(cache=True)
@@ -345,6 +363,7 @@ def _render(x, pn, fs, bpm, out_l, out_r, hits):
     guard = 0.0
     ratio = 1.0
     thr = 10.0 ** (-40.0 / 20.0)
+    trim = 10.0 ** (-HEADROOM_DB / 20.0)
 
     for n in range(len(x)):
         # ---------------- control rate
@@ -395,14 +414,16 @@ def _render(x, pn, fs, bpm, out_l, out_r, hits):
             bq_peak(c, B_SUB0 + 1, fso, f0, q, sub_dyn)
             bq_peak(c, B_SUB0 + 2, fso, f0, q, 0.5 * sub_dyn)
             bq_hp(c, B_POSTHP, fso, 0.55 * f0, 0.7071)
-            bq_peak(c, B_POSTSUB, fso, f0, q, 0.5 * sub_dyn)
+            bq_peak(c, B_POSTSUB, fso, f0, q, POST_SUB_AMT * sub_dyn)
+            bq_peak(c, B_POSTTOK, fso, tok_f, 1.4, POST_TOK_AMT * tok_db)
+            bq_peak(c, B_POSTPUNCH, fso, p_f, PUNCH_Q, POST_PUNCH_AMT * plain(pn, I_PUNCH) * e_punch)
             bq_peak(c, B_MUD, fso, 300.0, 1.0, -plain(pn, I_MUD))
             bq_peak(c, B_CRUNCH, fso, 4000.0, 0.8, plain(pn, I_CRUNCH) + 6.0 * mods_s[T_CRUNCH])
             bq_lp(c, B_AIR, fso, 16000.0, 0.7071)
 
             mix = min(max(plain(pn, I_DENS) / 100.0 * e_dens + 0.5 * mods_p[T_DENS], 0.0), 1.0)
             width = min(max(plain(pn, I_WIDTH) / 100.0 + 0.5 * mods_p[T_WIDTH], 0.0), 1.0)
-            gain = e_amp * 10.0 ** (plain(pn, I_OUT) / 20.0)
+            gain = e_amp * 10.0 ** ((plain(pn, I_OUT) + MAKEUP_DB) / 20.0)
 
         # ---------------- trigger (on the raw input)
         xin = x[n]
@@ -485,8 +506,10 @@ def _render(x, pn, fs, bpm, out_l, out_r, hits):
                 dc_x[st] = v
                 dc_y[st] = y
                 v = y
-            v = bq(c, s, B_POSTHP, v)
+            v = bq(c, s, B_POSTHP, v * trim)
             v = bq(c, s, B_POSTSUB, v)
+            v = bq(c, s, B_POSTTOK, v)
+            v = bq(c, s, B_POSTPUNCH, v)
             v = bq(c, s, B_MUD, v)
             v = bq(c, s, B_CRUNCH, v)
             v = bq(c, s, B_AIR, v)
@@ -542,8 +565,8 @@ def _render(x, pn, fs, bpm, out_l, out_r, hits):
             if lev < -30.0:
                 up = min((-30.0 - lev) * 0.75, 18.0)
                 g += up * min(max((lev + 70.0) / 12.0, 0.0), 1.0) * OTT_UP_AMT[b]
-            if lev > -12.0:
-                g -= (lev + 12.0) * 0.75 * 0.5
+            if lev > OTT_DOWN_THR:
+                g -= (lev - OTT_DOWN_THR) * 0.75 * OTT_DOWN_AMT
             wet += bands[b] * 10.0 ** (g / 20.0)
         y = dry + mix * (wet - dry)
 

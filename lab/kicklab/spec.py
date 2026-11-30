@@ -1,8 +1,13 @@
 """Parameter spec. MUST mirror source/params.h (same order = same IDs).
 
-Each param: (key, name, unit, min, max, default, scale, options)
+Each param: (key, name, unit, min, max, default, scale, options, zone_lo, zone_hi)
   scale: "lin" | "log" | "list"
+  zone:  expert range (plain values). Drawn on the knob ring. None = no zone.
   Normalized value n in 0..1 -> plain value via to_plain().
+
+Knob curve ("warp"): the expert zone gets at least ZONE_SHARE of the knob travel.
+The parts below / above the zone share the rest (in proportion to their natural size).
+Inside each part the mapping is linear (lin) or logarithmic (log).
 """
 import math
 
@@ -18,17 +23,21 @@ LFO_RATES = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64"]
 LFO_RATE_BEATS = [1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 0.0625]
 LFO_SHAPES = ["Sine", "Triangle", "Saw Up", "Saw Down"]
 
-
-def L(key, name, unit, lo, hi, default):
-    return (key, name, unit, lo, hi, default, "lin", None)
+ZONE_SHARE = 0.6  # part of the knob travel given to the expert zone
 
 
-def G(key, name, unit, lo, hi, default):
-    return (key, name, unit, lo, hi, default, "log", None)
+def L(key, name, unit, lo, hi, default, zone=None):
+    z = zone or (None, None)
+    return (key, name, unit, lo, hi, default, "lin", None, z[0], z[1])
+
+
+def G(key, name, unit, lo, hi, default, zone=None):
+    z = zone or (None, None)
+    return (key, name, unit, lo, hi, default, "log", None, z[0], z[1])
 
 
 def S(key, name, options, default_index):
-    return (key, name, "", 0, len(options) - 1, default_index, "list", options)
+    return (key, name, "", 0, len(options) - 1, default_index, "list", options, None, None)
 
 
 PARAMS = [
@@ -38,32 +47,32 @@ PARAMS = [
     S("root", "Root", ROOTS, 5),
     S("style", "Env Style", STYLES, 0),
     S("quality", "Oversampling", QUALITY, 2),
-    # --- KICK tab: knobs
-    L("drive", "Drive", "%", 0, 100, 75),
-    L("tok", "Tok", "dB", 0, 12, 8.4),
-    G("tone", "Tone", "Hz", 300, 1500, 700),
-    L("crunch", "Crunch", "dB", 0, 9, 2.7),
-    L("mud", "Mud Cut", "dB", 0, 12, 6),
-    L("punch", "Punch", "dB", 0, 12, 8.4),
-    L("sub", "Sub", "dB", 0, 12, 6),
-    G("reso", "Resonance", "Q", 1, 12, 3),
-    L("density", "Density", "%", 0, 100, 60),
-    L("width", "Width", "%", 0, 100, 20),
-    L("length", "Length", "%", 50, 100, 95),
+    # --- KICK tab: knobs                       range        default  expert zone
+    L("drive", "Drive", "%", 0, 100, 75, (60, 90)),
+    L("tok", "Tok", "dB", 0, 24, 8.4, (6, 12)),
+    G("tone", "Tone", "Hz", 200, 2500, 700, (500, 1000)),
+    L("crunch", "Crunch", "dB", 0, 18, 2.7, (0, 6)),
+    L("mud", "Mud Cut", "dB", 0, 18, 6, (3, 9)),
+    L("punch", "Punch", "dB", 0, 24, 8.4, (6, 12)),
+    L("sub", "Sub", "dB", 0, 18, 6, (3, 9)),
+    G("reso", "Resonance", "Q", 0.7, 24, 3, (2, 6)),
+    L("density", "Density", "%", 0, 100, 60, (40, 80)),
+    L("width", "Width", "%", 0, 100, 20, (0, 40)),
+    L("length", "Length", "%", 25, 100, 95, (85, 100)),
     L("output", "Output", "dB", -24, 6, 0),
     # --- MOD tab: envelopes
-    L("punch_time", "Punch Time", "%", 2, 30, 10),
-    G("punch_from", "Punch From", "Hz", 500, 5000, 1600),
-    G("punch_to", "Punch To", "Hz", 100, 1000, 280),
-    L("sub_decay", "Sub Decay", "%", 5, 60, 25),
-    L("sub_hold", "Sub Hold", "%", 0, 100, 50),
-    L("sub_slide", "Sub Slide", "%", 0, 100, 30),
-    L("dens_start", "Dens Start", "%", 0, 100, 20),
-    L("dens_end", "Dens End", "%", 0, 100, 80),
-    L("dens_rise_from", "Rise From", "%", 0, 90, 25),
-    L("dens_rise_to", "Rise To", "%", 10, 100, 60),
-    L("tail_fade", "Tail Fade", "%", 0, 30, 10),
-    L("trig_sens", "Trig Sens", "%", 0, 100, 50),
+    L("punch_time", "Punch Time", "%", 1, 50, 10, (5, 15)),
+    G("punch_from", "Punch From", "Hz", 300, 8000, 1600, (1000, 3000)),
+    G("punch_to", "Punch To", "Hz", 50, 1500, 280, (180, 450)),
+    L("sub_decay", "Sub Decay", "%", 2, 90, 25, (10, 40)),
+    L("sub_hold", "Sub Hold", "%", 0, 100, 50, (30, 70)),
+    L("sub_slide", "Sub Slide", "%", 0, 100, 30, (0, 40)),
+    L("dens_start", "Dens Start", "%", 0, 100, 20, (10, 30)),
+    L("dens_end", "Dens End", "%", 0, 100, 80, (60, 90)),
+    L("dens_rise_from", "Rise From", "%", 0, 90, 25, (15, 45)),
+    L("dens_rise_to", "Rise To", "%", 10, 100, 60, (45, 85)),
+    L("tail_fade", "Tail Fade", "%", 0, 50, 10, (5, 15)),
+    L("trig_sens", "Trig Sens", "%", 0, 100, 50, (30, 70)),
     # --- MOD tab: LFOs
     S("lfo1_target", "LFO1 Target", LFO_TARGETS, 3),
     S("lfo1_rate", "LFO1 Rate", LFO_RATES, 3),
@@ -86,20 +95,62 @@ P_MAX = np.array([p[4] for p in PARAMS], dtype=np.float64)
 P_KIND = np.array([{"lin": 0, "log": 1, "list": 2}[p[6]] for p in PARAMS], dtype=np.int64)
 
 
+def _warp(p):
+    """Knots of the knob curve: base-space values u0..u3 (log for "log") and zone knob positions a, b.
+    Same math as warpOf() in source/params.h."""
+    lo, hi, kind, zlo, zhi = p[3], p[4], p[6], p[8], p[9]
+    base = math.log if kind == "log" else float
+    u0, u3 = base(lo), base(hi)
+    if kind == "list" or zlo is None:
+        return u0, u0, u3, u3, 0.0, 1.0
+    u1, u2 = base(zlo), base(zhi)
+    na, nb = (u1 - u0) / (u3 - u0), (u2 - u0) / (u3 - u0)
+    if nb - na >= ZONE_SHARE:
+        return u0, u1, u2, u3, na, nb
+    outside = na + (1.0 - nb)
+    a = (1.0 - ZONE_SHARE) * na / outside
+    return u0, u1, u2, u3, a, a + ZONE_SHARE
+
+
+# Per param: u0, u1, u2, u3, a, b
+P_WARP = np.array([_warp(p) for p in PARAMS], dtype=np.float64)
+
+
+def zone_norm(i):
+    """Expert zone as knob positions (a, b), or None."""
+    if PARAMS[i][8] is None:
+        return None
+    return float(P_WARP[i, 4]), float(P_WARP[i, 5])
+
+
+def warp_plain(w, kind, n):
+    """Knob position n (0..1) -> plain value. w = one row of P_WARP. (numba copy: engine.plain)"""
+    u0, u1, u2, u3, a, b = w
+    if n < a:
+        u = u0 + (u1 - u0) * n / a
+    elif n <= b or b >= 1.0:
+        u = u1 + (u2 - u1) * (n - a) / (b - a)
+    else:
+        u = u2 + (u3 - u2) * (n - b) / (1.0 - b)
+    return math.exp(u) if kind == 1 else u
+
+
 def to_plain(i, n):
-    lo, hi, kind = P_MIN[i], P_MAX[i], P_KIND[i]
-    if kind == 1:
-        return lo * (hi / lo) ** n
-    if kind == 2:
-        return float(math.floor(n * hi + 0.5))
-    return lo + n * (hi - lo)
+    if P_KIND[i] == 2:
+        return float(math.floor(n * P_MAX[i] + 0.5))
+    return warp_plain(P_WARP[i], P_KIND[i], n)
 
 
 def to_norm(i, plain):
-    lo, hi, kind = P_MIN[i], P_MAX[i], P_KIND[i]
-    if kind == 1:
-        return math.log(plain / lo) / math.log(hi / lo)
-    return (plain - lo) / (hi - lo)
+    if P_KIND[i] == 2:
+        return (plain - P_MIN[i]) / (P_MAX[i] - P_MIN[i])
+    u0, u1, u2, u3, a, b = P_WARP[i]
+    u = math.log(plain) if P_KIND[i] == 1 else plain
+    if u < u1 and u1 > u0:
+        return a * (u - u0) / (u1 - u0)
+    if u <= u2 or u3 <= u2:
+        return a + (b - a) * (u - u1) / (u2 - u1)
+    return b + (1.0 - b) * (u - u2) / (u3 - u2)
 
 
 def defaults_norm():

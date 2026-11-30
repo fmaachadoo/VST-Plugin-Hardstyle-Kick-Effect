@@ -18,13 +18,14 @@ namespace C = Theme::Color;
 
 KnobView::KnobView (const CRect& cell, IControlListener* listener, int32_t tag, std::string label_,
                     std::string techName_, Theme::Accent accent_, const Theme::KnobStyle& style_,
-                    Formatter formatter_)
+                    Formatter formatter_, Zone zone_)
 : CControl (cell, listener, tag)
 , label (std::move (label_))
 , techName (std::move (techName_))
 , accent (accent_)
 , style (style_)
 , formatter (std::move (formatter_))
+, zone (zone_)
 {
 	labelFont = Theme::Font::make (style.labelFont);
 	valueFont = Theme::Font::make (style.valueFont);
@@ -61,6 +62,18 @@ void KnobView::draw (CDrawContext* ctx)
 		auto p = Draw::path (ctx);
 		p->addArc (arcRect, a0, a0 + K::sweepAngle, true);
 		ctx->setFrameColor (C::track);
+		ctx->setLineWidth (style.arcWidth);
+		ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+	}
+
+	// --- Expert zone: lighter track part (under the value arc) -----------------------------------
+	const double zA = K::startAngle + K::sweepAngle * zone.lo;
+	const double zB = K::startAngle + K::sweepAngle * zone.hi;
+	if (zone.valid ())
+	{
+		auto p = Draw::path (ctx);
+		p->addArc (arcRect, zA, zB, true);
+		ctx->setFrameColor (C::zoneTrack);
 		ctx->setLineWidth (style.arcWidth);
 		ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
 	}
@@ -103,6 +116,19 @@ void KnobView::draw (CDrawContext* ctx)
 			ctx->setFillColor (accent.at (t));
 			ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
 		}
+	}
+
+	// --- Expert zone: thin arc just outside the ring (on top of the glow) --------------------------
+	if (zone.valid ())
+	{
+		const CCoord rz = style.arcRadius + style.arcWidth / 2 + style.zoneGap + style.zoneWidth / 2;
+		CRect zr (c.x - rz, c.y - rz, c.x + rz, c.y + rz);
+		auto p = Draw::path (ctx);
+		p->addArc (zr, zA, zB, true);
+		ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapRound, CLineStyle::kLineJoinRound));
+		ctx->setFrameColor (C::zoneMark);
+		ctx->setLineWidth (style.zoneWidth);
+		ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
 	}
 
 	// --- Body ----------------------------------------------------------------------------------
@@ -162,7 +188,9 @@ void KnobView::draw (CDrawContext* ctx)
 	// --- Value + tech name ---------------------------------------------------------------------
 	const CCoord valueTop = r.top + style.labelHeight + style.gap + style.diameter + style.gap;
 	CRect valueRect (r.left, valueTop, r.right, valueTop + style.valueHeight);
-	Draw::text (ctx, formatter ? formatter (v) : std::string (), valueRect, valueFont, C::textPrimary);
+	const bool outside = zone.valid () && !zone.contains (v); // beyond the expert range
+	Draw::text (ctx, formatter ? formatter (v) : std::string (), valueRect, valueFont,
+	            outside ? C::zoneOutside : C::textPrimary);
 	CRect techRect (r.left, valueRect.bottom, r.right, valueRect.bottom + style.techHeight);
 	Draw::text (ctx, techName, techRect, techFont, C::textMuted);
 

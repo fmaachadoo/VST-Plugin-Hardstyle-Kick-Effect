@@ -15,8 +15,9 @@ namespace UptempoKick {
 
 namespace {
 
-// Range parameter with a logarithmic knob (frequencies, Q).
-class LogParameter : public RangeParameter
+// Range parameter that uses our knob curve (params.h toPlain / toNorm): log scale and the
+// expert-zone "warp". FL Studio shows and types values through these two functions.
+class SpecParameter : public RangeParameter
 {
 public:
 	using RangeParameter::RangeParameter;
@@ -61,10 +62,8 @@ tresult PLUGIN_API Controller::initialize (FUnknown* context)
 			}
 			p = list;
 		}
-		else if (s.scale == Scale::Log)
-			p = new LogParameter (title, i, units, s.min, s.max, s.def, 0, flags);
 		else
-			p = new RangeParameter (title, i, units, s.min, s.max, s.def, 0, flags);
+			p = new SpecParameter (title, i, units, s.min, s.max, s.def, 0, flags);
 		p->setPrecision (s.precision);
 		p->setNormalized (defaultNorm (i));
 		p->getInfo ().defaultNormalizedValue = defaultNorm (i);

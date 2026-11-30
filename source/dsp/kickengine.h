@@ -38,7 +38,7 @@ private:
 	enum Bq
 	{
 		kPreHp, kPunchBell, kTok0, kTok1, kTok2, kSub0, kSub1, kSub2,
-		kPostHp, kPostSub, kMudBell, kCrunchBell, kAir,
+		kPostHp, kPostSub, kPostTok, kPostPunch, kMudBell, kCrunchBell, kAir,
 		kTrigHp,
 		kOttLp1a, kOttLp1b, kOttHp1a, kOttHp1b, kOttLp2a, kOttLp2b, kOttHp2a, kOttHp2b, kOttAp,
 		kWidthHp0, kWidthHp1, kWidthHp2, kWidthHp3,

@@ -11,10 +11,20 @@ using Dsp::kTwoPi;
 namespace {
 
 constexpr double kStageDrive[3] = {1.0, 0.6, 0.35};
-constexpr double kStageTok[3] = {1.0, 0.5, 0.3};
+constexpr double kStageTok[3] = {1.0, 1.0, 0.6};
+constexpr double kPostTokAmt = 0.5;     // post-EQ Tok bell = 1/2 of the Tok knob
+constexpr double kPostSubAmt = 1.0;     // post-EQ resonant sub = full sub envelope
+constexpr double kPostPunchAmt = 1.5;   // post-EQ punch bell = 1.5 x punch envelope (the attack is short)
+constexpr double kHeadroomDb = 9.0;  // trim before the post-EQ (room for its boosts)
+constexpr double kMakeupDb = 5.5;    // given back before the safety clip
 constexpr double kOttUp[3] = {1.0, 0.8, 0.5};
+constexpr double kOttDownThr = -20.0; // dB, downward compression above this level
+constexpr double kOttDownAmt = 0.75;  // strength of the downward part (1 = full ratio 4)
+constexpr double kPunchQ = 0.7;       // post-EQ punch bell Q (broad)
 constexpr int kTapLen[3] = {Halfband::kTaps1, Halfband::kTaps2, Halfband::kTaps3};
 const double* const kHB[3] = {Halfband::kH1, Halfband::kH2, Halfband::kH3};
+
+const double kTrim = std::pow (10.0, -kHeadroomDb / 20.0);
 
 inline double softclip (double x, double knee, double ceil)
 {
@@ -203,14 +213,16 @@ void KickEngine::controlUpdate ()
 	bq[kSub1].peak (fso, f0, q2, subDyn);
 	bq[kSub2].peak (fso, f0, q2, 0.5 * subDyn);
 	bq[kPostHp].highpass (fso, 0.55 * f0, 0.7071);
-	bq[kPostSub].peak (fso, f0, q2, 0.5 * subDyn);
+	bq[kPostSub].peak (fso, f0, q2, kPostSubAmt * subDyn);
+	bq[kPostTok].peak (fso, tokF, 1.4, kPostTokAmt * tokDb);
+	bq[kPostPunch].peak (fso, pF, kPunchQ, kPostPunchAmt * plain (kPunch) * ePunch);
 	bq[kMudBell].peak (fso, 300.0, 1.0, -plain (kMud));
 	bq[kCrunchBell].peak (fso, 4000.0, 0.8, plain (kCrunch) + 6.0 * modS[kTgtCrunch]);
 	bq[kAir].lowpass (fso, 16000.0, 0.7071);
 
 	mix = std::min (std::max (plain (kDensity) / 100.0 * eDens + 0.5 * modP[kTgtDensity], 0.0), 1.0);
 	width = std::min (std::max (plain (kWidth) / 100.0 + 0.5 * modP[kTgtWidth], 0.0), 1.0);
-	gain = eAmp * std::pow (10.0, plain (kOutput) / 20.0);
+	gain = eAmp * std::pow (10.0, (plain (kOutput) + kMakeupDb) / 20.0);
 }
 
 double KickEngine::processOversampled (double v)
@@ -232,8 +244,12 @@ double KickEngine::processOversampled (double v)
 		dcY[st] = y;
 		v = y;
 	}
-	v = bq[kPostHp].process (v);
+	// Headroom: every stage ends near 0 dBFS (square-ish). Without this trim the soft clip + safety clip
+	// flatten every post-EQ boost again (Tok / Punch / Crunch / Sub knobs did almost nothing).
+	v = bq[kPostHp].process (v * kTrim);
 	v = bq[kPostSub].process (v);
+	v = bq[kPostTok].process (v);
+	v = bq[kPostPunch].process (v);
 	v = bq[kMudBell].process (v);
 	v = bq[kCrunchBell].process (v);
 	v = bq[kAir].process (v);
@@ -396,8 +412,8 @@ void KickEngine::process (const double* in, double* outL, double* outR, int numS
 				const double up = std::min ((-30.0 - lev) * 0.75, 18.0);
 				g += up * std::min (std::max ((lev + 70.0) / 12.0, 0.0), 1.0) * kOttUp[b];
 			}
-			if (lev > -12.0)
-				g -= (lev + 12.0) * 0.75 * 0.5;
+			if (lev > kOttDownThr)
+				g -= (lev - kOttDownThr) * 0.75 * kOttDownAmt;
 			wet += bands[b] * std::pow (10.0, g / 20.0);
 		}
 		y = dry + mix * (wet - dry);

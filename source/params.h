@@ -40,7 +40,11 @@ struct ParamSpec
 	int precision;
 	const char* const* options; // List only
 	int numOptions;
+	double zoneLo = 0, zoneHi = 0; // expert zone (plain). zoneHi <= zoneLo = no zone
 };
+
+// Part of the knob travel given to the expert zone (knob curve "warp", see warpOf()).
+inline constexpr double kZoneShare = 0.6;
 
 namespace Options {
 	inline constexpr const char* dist[] = {"Hard B", "Hard A", "Soft", "Asym", "Fold", "Crush"};
@@ -67,31 +71,32 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 	{kStyle,    "Env Style",    "ENV STYLE", "Loads MOD shapes",  "", UK_LISTRANGE (Options::styles), 0, UK_LIST (Options::styles)},
 	{kQuality,  "Oversampling", "QUALITY",   "Oversampling",      "", UK_LISTRANGE (Options::quality), 2, UK_LIST (Options::quality)},
 
-	{kDrive,   "Drive",     "DRIVE",   "Pre-Gain 0-36 dB",  "%",  0, 100, 75,   Scale::Lin, 0, nullptr, 0},
-	{kTok,     "Tok",       "TOK",     "Mid Bell Gain",     "dB", 0, 12, 8.4,   Scale::Lin, 1, nullptr, 0},
-	{kTone,    "Tone",      "TONE",    "Mid Bell Freq",     "Hz", 300, 1500, 700, Scale::Log, 0, nullptr, 0},
-	{kCrunch,  "Crunch",    "CRUNCH",  "Presence 4k",       "dB", 0, 9, 2.7,    Scale::Lin, 1, nullptr, 0},
-	{kMud,     "Mud Cut",   "MUD CUT", "Bell -dB @ 300",    "dB", 0, 12, 6,     Scale::Lin, 1, nullptr, 0},
-	{kPunch,   "Punch",     "PUNCH",   "Attack Boost",      "dB", 0, 12, 8.4,   Scale::Lin, 1, nullptr, 0},
-	{kSub,     "Sub",       "SUB",     "Low Res Gain",      "dB", 0, 12, 6,     Scale::Lin, 1, nullptr, 0},
-	{kReso,    "Resonance", "RESO",    "Low Res Q",         "Q",  1, 12, 3,     Scale::Log, 1, nullptr, 0},
-	{kDensity, "Density",   "DENSITY", "OTT Mix",           "%",  0, 100, 60,   Scale::Lin, 0, nullptr, 0},
-	{kWidth,   "Width",     "WIDTH",   "Side > 200 Hz",     "%",  0, 100, 20,   Scale::Lin, 0, nullptr, 0},
-	{kLength,  "Length",    "LENGTH",  "% of a beat",       "%",  50, 100, 95,  Scale::Lin, 0, nullptr, 0},
-	{kOutput,  "Output",    "OUTPUT",  "Before safety clip","dB", -24, 6, 0,    Scale::Lin, 1, nullptr, 0},
+	//                                                               range         default             expert zone
+	{kDrive,   "Drive",     "DRIVE",   "Pre-Gain 0-36 dB",  "%",  0, 100, 75,    Scale::Lin, 0, nullptr, 0, 60, 90},
+	{kTok,     "Tok",       "TOK",     "Mid Bell Gain",     "dB", 0, 24, 8.4,    Scale::Lin, 1, nullptr, 0, 6, 12},
+	{kTone,    "Tone",      "TONE",    "Mid Bell Freq",     "Hz", 200, 2500, 700, Scale::Log, 0, nullptr, 0, 500, 1000},
+	{kCrunch,  "Crunch",    "CRUNCH",  "Presence 4k",       "dB", 0, 18, 2.7,    Scale::Lin, 1, nullptr, 0, 0, 6},
+	{kMud,     "Mud Cut",   "MUD CUT", "Bell -dB @ 300",    "dB", 0, 18, 6,      Scale::Lin, 1, nullptr, 0, 3, 9},
+	{kPunch,   "Punch",     "PUNCH",   "Attack Boost",      "dB", 0, 24, 8.4,    Scale::Lin, 1, nullptr, 0, 6, 12},
+	{kSub,     "Sub",       "SUB",     "Low Res Gain",      "dB", 0, 18, 6,      Scale::Lin, 1, nullptr, 0, 3, 9},
+	{kReso,    "Resonance", "RESO",    "Low Res Q",         "Q",  0.7, 24, 3,    Scale::Log, 1, nullptr, 0, 2, 6},
+	{kDensity, "Density",   "DENSITY", "OTT Mix",           "%",  0, 100, 60,    Scale::Lin, 0, nullptr, 0, 40, 80},
+	{kWidth,   "Width",     "WIDTH",   "Side > 200 Hz",     "%",  0, 100, 20,    Scale::Lin, 0, nullptr, 0, 0, 40},
+	{kLength,  "Length",    "LENGTH",  "% of a beat",       "%",  25, 100, 95,   Scale::Lin, 0, nullptr, 0, 85, 100},
+	{kOutput,  "Output",    "OUTPUT",  "Before safety clip","dB", -24, 6, 0,     Scale::Lin, 1, nullptr, 0},
 
-	{kPunchTime,    "Punch Time", "TIME",   "% of kick",      "%",  2, 30, 10,      Scale::Lin, 0, nullptr, 0},
-	{kPunchFrom,    "Punch From", "FROM",   "Sweep start",    "Hz", 500, 5000, 1600, Scale::Log, 0, nullptr, 0},
-	{kPunchTo,      "Punch To",   "TO",     "Sweep end",      "Hz", 100, 1000, 280, Scale::Log, 0, nullptr, 0},
-	{kSubDecay,     "Sub Decay",  "DECAY",  "Peak > Hold",    "%",  5, 60, 25,      Scale::Lin, 0, nullptr, 0},
-	{kSubHold,      "Sub Hold",   "HOLD",   "Tail level",     "%",  0, 100, 50,     Scale::Lin, 0, nullptr, 0},
-	{kSubSlide,     "Sub Slide",  "SLIDE",  "Drop at end",    "%",  0, 100, 30,     Scale::Lin, 0, nullptr, 0},
-	{kDensStart,    "Dens Start", "START",  "Mix on hit",     "%",  0, 100, 20,     Scale::Lin, 0, nullptr, 0},
-	{kDensEnd,      "Dens End",   "END",    "Mix on tail",    "%",  0, 100, 80,     Scale::Lin, 0, nullptr, 0},
-	{kDensRiseFrom, "Rise From",  "RISE AT","% of kick",      "%",  0, 90, 25,      Scale::Lin, 0, nullptr, 0},
-	{kDensRiseTo,   "Rise To",    "RISE TO","% of kick",      "%",  10, 100, 60,    Scale::Lin, 0, nullptr, 0},
-	{kTailFade,     "Tail Fade",  "FADE",   "% of kick",      "%",  0, 30, 10,      Scale::Lin, 0, nullptr, 0},
-	{kTrigSens,     "Trig Sens",  "SENS",   "Hit detect",     "%",  0, 100, 50,     Scale::Lin, 0, nullptr, 0},
+	{kPunchTime,    "Punch Time", "TIME",   "% of kick",      "%",  1, 50, 10,       Scale::Lin, 0, nullptr, 0, 5, 15},
+	{kPunchFrom,    "Punch From", "FROM",   "Sweep start",    "Hz", 300, 8000, 1600, Scale::Log, 0, nullptr, 0, 1000, 3000},
+	{kPunchTo,      "Punch To",   "TO",     "Sweep end",      "Hz", 50, 1500, 280,   Scale::Log, 0, nullptr, 0, 180, 450},
+	{kSubDecay,     "Sub Decay",  "DECAY",  "Peak > Hold",    "%",  2, 90, 25,       Scale::Lin, 0, nullptr, 0, 10, 40},
+	{kSubHold,      "Sub Hold",   "HOLD",   "Tail level",     "%",  0, 100, 50,      Scale::Lin, 0, nullptr, 0, 30, 70},
+	{kSubSlide,     "Sub Slide",  "SLIDE",  "Drop at end",    "%",  0, 100, 30,      Scale::Lin, 0, nullptr, 0, 0, 40},
+	{kDensStart,    "Dens Start", "START",  "Mix on hit",     "%",  0, 100, 20,      Scale::Lin, 0, nullptr, 0, 10, 30},
+	{kDensEnd,      "Dens End",   "END",    "Mix on tail",    "%",  0, 100, 80,      Scale::Lin, 0, nullptr, 0, 60, 90},
+	{kDensRiseFrom, "Rise From",  "RISE AT","% of kick",      "%",  0, 90, 25,       Scale::Lin, 0, nullptr, 0, 15, 45},
+	{kDensRiseTo,   "Rise To",    "RISE TO","% of kick",      "%",  10, 100, 60,     Scale::Lin, 0, nullptr, 0, 45, 85},
+	{kTailFade,     "Tail Fade",  "FADE",   "% of kick",      "%",  0, 50, 10,       Scale::Lin, 0, nullptr, 0, 5, 15},
+	{kTrigSens,     "Trig Sens",  "SENS",   "Hit detect",     "%",  0, 100, 50,      Scale::Lin, 0, nullptr, 0, 30, 70},
 
 	{kLfo1Target, "LFO1 Target", "TARGET", "", "", UK_LISTRANGE (Options::lfoTargets), 3, UK_LIST (Options::lfoTargets)},
 	{kLfo1Rate,   "LFO1 Rate",   "RATE",   "", "", UK_LISTRANGE (Options::lfoRates), 3,   UK_LIST (Options::lfoRates)},
@@ -110,24 +115,67 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 
 inline const ParamSpec& spec (uint32_t id) { return kSpecs[id]; }
 
+// ---- Knob curve ("warp") -------------------------------------------------------------------
+// The expert zone gets at least kZoneShare of the knob travel. The parts below / above it share
+// the rest, in proportion to their natural size. Inside each part: linear (Lin) or log (Log).
+// u = "base" value (plain, or log(plain) for Log). Same math as lab/kicklab/spec.py _warp().
+struct Warp
+{
+	double u0, u1, u2, u3; // base values at: min, zone low, zone high, max
+	double a, b;           // knob positions (0..1) of the zone edges
+};
+
+inline bool hasZone (uint32_t id)
+{
+	const ParamSpec& s = kSpecs[id];
+	return s.scale != Scale::List && s.zoneHi > s.zoneLo;
+}
+
+inline Warp warpOf (uint32_t id)
+{
+	const ParamSpec& s = kSpecs[id];
+	auto base = [&s] (double v) { return s.scale == Scale::Log ? std::log (v) : v; };
+	const double u0 = base (s.min), u3 = base (s.max);
+	if (!hasZone (id))
+		return {u0, u0, u3, u3, 0.0, 1.0};
+	const double u1 = base (s.zoneLo), u2 = base (s.zoneHi);
+	const double na = (u1 - u0) / (u3 - u0), nb = (u2 - u0) / (u3 - u0);
+	if (nb - na >= kZoneShare)
+		return {u0, u1, u2, u3, na, nb};
+	const double outside = na + (1.0 - nb);
+	const double a = (1.0 - kZoneShare) * na / outside;
+	return {u0, u1, u2, u3, a, a + kZoneShare};
+}
+
 // Normalized (0..1) -> plain value. Same math as lab/kicklab/engine.py plain().
 inline double toPlain (uint32_t id, double n)
 {
 	const ParamSpec& s = kSpecs[id];
-	switch (s.scale)
-	{
-		case Scale::Log: return s.min * std::pow (s.max / s.min, n);
-		case Scale::List: return std::floor (n * s.max + 0.5);
-		default: return s.min + n * (s.max - s.min);
-	}
+	if (s.scale == Scale::List)
+		return std::floor (n * s.max + 0.5);
+	const Warp w = warpOf (id);
+	double u;
+	if (n < w.a)
+		u = w.u0 + (w.u1 - w.u0) * n / w.a;
+	else if (n <= w.b || w.b >= 1.0)
+		u = w.u1 + (w.u2 - w.u1) * (n - w.a) / (w.b - w.a);
+	else
+		u = w.u2 + (w.u3 - w.u2) * (n - w.b) / (1.0 - w.b);
+	return s.scale == Scale::Log ? std::exp (u) : u;
 }
 
 inline double toNorm (uint32_t id, double plain)
 {
 	const ParamSpec& s = kSpecs[id];
-	if (s.scale == Scale::Log)
-		return std::log (plain / s.min) / std::log (s.max / s.min);
-	return (plain - s.min) / (s.max - s.min);
+	if (s.scale == Scale::List)
+		return (plain - s.min) / (s.max - s.min);
+	const Warp w = warpOf (id);
+	const double u = s.scale == Scale::Log ? std::log (plain) : plain;
+	if (u < w.u1 && w.u1 > w.u0)
+		return w.a * (u - w.u0) / (w.u1 - w.u0);
+	if (u <= w.u2 || w.u3 <= w.u2)
+		return w.a + (w.b - w.a) * (u - w.u1) / (w.u2 - w.u1);
+	return w.b + (1.0 - w.b) * (u - w.u2) / (w.u3 - w.u2);
 }
 
 inline double defaultNorm (uint32_t id) { return toNorm (id, kSpecs[id].def); }

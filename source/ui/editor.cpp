@@ -73,9 +73,15 @@ double Editor::param (uint32_t id) const { return ctrl->getParamNormalized (id);
 void Editor::addKnob (CViewContainer* tab, ParamIds id, const CRect& cell, int accent, bool small)
 {
 	const ParamSpec& s = spec (id);
+	KnobView::Zone zone;
+	if (hasZone (id))
+	{
+		const Warp w = warpOf (id);
+		zone = {static_cast<float> (w.a), static_cast<float> (w.b)};
+	}
 	auto* k = new KnobView (cell, this, static_cast<int32_t> (id), s.label, s.tech, accentOf (accent),
 	                        small ? Theme::kKnobSmall : Theme::kKnobMedium,
-	                        [id] (float v) { return formatValue (id, v); });
+	                        [id] (float v) { return formatValue (id, v); }, zone);
 	k->setDefaultValue (static_cast<float> (defaultNorm (id)));
 	k->setValueNormalized (static_cast<float> (param (id)));
 	tab->addView (k);

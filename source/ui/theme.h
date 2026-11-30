@@ -44,6 +44,11 @@ namespace Color {
 	inline const CColor textSecondary = rgb (0x9A, 0xA3, 0xB5);
 	inline const CColor textMuted = rgb (0x5D, 0x66, 0x78);
 
+	// Expert zone on the knob ring (UI_STYLE.md §6.3)
+	inline const CColor zoneTrack = rgb (0x34, 0x3A, 0x48);  // track part inside the zone
+	inline const CColor zoneMark = rgb (0x9A, 0xA3, 0xB5, 150); // thin outer arc (textSecondary @ 60 %)
+	inline const CColor zoneOutside = rgb (0xFF, 0xB0, 0x20);   // value text outside the zone (= warn)
+
 	inline const CColor ok = rgb (0x3D, 0xDC, 0x97);
 	inline const CColor warn = rgb (0xFF, 0xB0, 0x20);
 	inline const CColor clip = rgb (0xFF, 0x4D, 0x4D);
@@ -138,14 +143,16 @@ struct KnobStyle
 	CCoord cellWidth;
 	CCoord labelHeight, gap, valueHeight, techHeight;
 	Font::Role labelFont, valueFont, techFont;
+	CCoord zoneWidth; // thin expert-zone arc outside the ring
+	CCoord zoneGap;   // gap between the ring's outer edge and the zone arc
 
 	CCoord cellHeight () const { return labelHeight + gap + diameter + gap + valueHeight + techHeight; }
 };
 
 inline const KnobStyle kKnobMedium {80, 34, 5, 11, 17, 5, 140, 16, 4, 20, 14,
-                                    Font::Role::KnobLabelM, Font::Role::KnobValueM, Font::Role::Tech};
+                                    Font::Role::KnobLabelM, Font::Role::KnobValueM, Font::Role::Tech, 2, 2.5};
 inline const KnobStyle kKnobSmall {64, 27, 4, 9, 14, 4, 88, 14, 4, 18, 12,
-                                   Font::Role::KnobLabelS, Font::Role::KnobValueS, Font::Role::Tech};
+                                   Font::Role::KnobLabelS, Font::Role::KnobValueS, Font::Role::Tech, 1.5, 2};
 
 namespace Knob {
 	inline constexpr double glowAlpha1 = 0.10;
