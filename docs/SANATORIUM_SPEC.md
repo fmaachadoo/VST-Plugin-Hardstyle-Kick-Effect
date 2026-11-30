@@ -10,7 +10,7 @@
 |---|---|---|
 | **Preset selector** | Header (top bar) | Loads all KICK + MOD knob values. Presets: **Default**, **Type Alpha**, **Type Beta**. Only we add presets (in code). |
 | **SSSMASH!** | Bottom-left square toggle | Sends the plugin output through **3 OTTs → safe limiter**. Off by default. |
-| **HYSTERIA** | Square toggle next to SSSMASH! | Runs a **second Pesado engine** after everything (own preset, no SSSMASH). Off by default. |
+| **HYSTERIA** | Square toggle next to SSSMASH! | Runs a **second Heavy engine** after everything (own preset, no SSSMASH). Off by default. |
 | **SANATORIUM SETTINGS** | New 3rd tab | OTT settings for SSSMASH! (as an OTT preset) + which preset HYSTERIA uses |
 
 ## 2. Signal chain
@@ -31,7 +31,7 @@
 | off | on | A → B |
 | on | on | A → OTT×3 → Limiter → B |
 
-- This rebuilds the user's old FL chain: `Pesado → OTT A → OTT B → OTT C → Pesado #2 → …`.
+- This rebuilds the user's old FL chain: `Heavy → OTT A → OTT B → OTT C → Heavy #2 → …`.
 - Engine B = a full copy of the current engine (own envelopes, safety clip). Hits: **engine A's** (§4.3, Part 6 result).
 - Engine B ends with its own safety clip (−0.3 dBFS), so the final out stays safe.
 
@@ -100,9 +100,9 @@ Only values that differ from Default. Everything else = Default.
 
 Exact normalized values: stages 1.0 · quality 1.0 · drive 0.867857 · crunch 0.435000 · punch 0.393333 · output 0.475000 · trig_sens 0.505000.
 
-### 3.4 Kick preset "Type Beta" (old slot 5 = the 2nd Pesado, from an FL backup of the same project)
+### 3.4 Kick preset "Type Beta" (old slot 5 = the 2nd Heavy, from an FL backup of the same project)
 
-This was the Pesado wired **after** the OTTs = exactly what HYSTERIA rebuilds. Only values that differ from Default:
+This was the Heavy wired **after** the OTTs = exactly what HYSTERIA rebuilds. Only values that differ from Default:
 
 | Group | Param | Type Beta |
 |---|---|---|
@@ -195,7 +195,7 @@ Window grows from **960 × 680** to **1008 × 784** (built in Part 1). 1008 keep
 The version pill moved to the bottom strip (right) to free header room for the preset selector.
 
 ```
- 0 ┌─ ● PESADO'S HARDSTYLE KICK   [ KICK | MOD | SANATORIUM SETTINGS ]   [● TYPE ALPHA ›] [↺ RESET] ─┐
+ 0 ┌─ ● HEAVY HARDSTYLE KICK   [ KICK | MOD | SANATORIUM SETTINGS ]   [● TYPE ALPHA ›] [↺ RESET] ─┐
    │                                      x 336 … 672 (centered)          ▲ Part 2 slot   x 880…984 │
 56 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
    │   tab content 72 … 656 (KICK / MOD / SANATORIUM)                                                │
@@ -275,10 +275,10 @@ New tests (added in the part that needs them):
 
 | # | Question | Chosen for now |
 |---|---|---|
-| 1 | HYSTERIA default preset | **Type Beta** (your old 2nd Pesado) |
+| 1 | HYSTERIA default preset | **Type Beta** (your old 2nd Heavy) |
 | 2 | Bottom strip on all tabs or KICK only? | **All tabs** |
 | 3 | HYSTERIA icon? | None (label only) |
-| 4 | Old chain had OTT D after Pesado #2 (you removed it) | Not included |
+| 4 | Old chain had OTT D after Heavy #2 (you removed it) | Not included |
 | 5 | Limiter numbers (ceiling / look-ahead / release) | −0.3 dBFS / 1.5 ms / 60 ms |
 
 ## 8. Progress log + handoff
@@ -426,7 +426,7 @@ Notes:
 ### ➡️ Next: user check in FL (Part 6)
 
 - Install v0.9.0 (`scripts\install.ps1`, FL closed). Check: full chain sounds like the old FL chain
-  (`Pesado → OTT A → OTT B → OTT C → Pesado #2`): SSSMASH! + HYSTERIA on, Hysteria Preset = Type Beta.
+  (`Heavy → OTT A → OTT B → OTT C → Heavy #2`): SSSMASH! + HYSTERIA on, Hysteria Preset = Type Beta.
 - Ideas after that (not planned yet): HYSTERIA icon (§7 #3), editable engine B knobs, more presets, visualizations.
 
 <details><summary>Old Part 6 handoff notes (kept for history)</summary>

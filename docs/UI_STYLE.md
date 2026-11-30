@@ -70,6 +70,12 @@ Rule: **color means something.** Hot = adds dirt/energy. Cool = clean/mix/utilit
 |---|---|---|
 | `smash` | `#FFD60A` | Bright yellow: warning icon + "on" state of the SSSMASH! button (`Accents::smash`) |
 
+### Overlay
+
+| Token | Hex | Use |
+|---|---|---|
+| `scrim` | `#0A0B0F` @ 84 % | Dims the whole window behind the credits dialog |
+
 ## 3. Typography
 
 Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
@@ -83,6 +89,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 | Knob value | 18 | Bold | `textPrimary` | e.g. `+18.0 dB` |
 | Tech name | 11 | Regular | `textMuted` | Normal |
 | Pill / badge | 11 | Bold | `textSecondary` | UPPERCASE |
+| Quote (credits) | 13 | Italic | `textPrimary` | Normal, line height 20 |
 
 - Max **2 sizes per element**. Never more than 4 sizes on screen at once (besides title).
 - Units always with a space: `18.0 dB`, `100 %`.
@@ -103,7 +110,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 
 ```
   0 ┌────────────────────────────────────────────────────────────────────────────────┐
-    │ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM SETTINGS ] [● PRESET ›] [↺ RESET] │ header 56
+    │ ● HEAVY HARDSTYLE KICK     [ KICK | MOD | SANATORIUM SETTINGS ] [● PRESET ›] [↺ RESET] │ header 56
  56 ├────────────────────────────────────────────────────────────────────────────────┤
     │ KICK tab                       │ MOD tab                   │ SANATORIUM tab     │
  72 │ switches card (6 selectors) 72 │ ENVELOPES graph card 184  │ SSSMASH! card 400  │
@@ -113,7 +120,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 456 │                                │ LFO 1│ LFO 2│ TAIL·TRIG 200│                   │
 488 │                                │                           │ HYSTERIA card 168  │
 656 │                                                                                │
-680 │ [SSSMASH!] [HYSTERIA]   bottom strip, ALL tabs                     [● V0.5.0]  │ 80
+680 │ [SSSMASH!] [HYSTERIA]   bottom strip, ALL tabs                 (?) [● V0.5.0]  │ 80
 760 └────────────────────────────────────────────────────────────────────────────────┘ 784
 ```
 
@@ -121,6 +128,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 - Header right: **kick preset selector** (compact selector 176 × 24, x 696 … 872) + RESET (104 × 24), 8 px apart
   (`Layout::presetSelector`, `Size::presetWidth`, `Size::headerGap`). The version pill is in the bottom strip (right).
 - Bottom strip: 24 px under the tab content, 80 high. SSSMASH! **176 × 80** (wide), HYSTERIA 80 × 80, 16 px apart, from the left margin.
+  Right side: round **"?"** button 24 × 24 (`Layout::helpButton`), 8 px left of the version pill → credits dialog (§6.12).
 - **Equal-column grids**: KICK = 6 columns, MOD = 10 columns. Every knob/selector is centered on a column → equal spacing everywhere.
 - Cards in one row span whole columns, with a 12 px gap between them (`Layout::cardSpan`).
 - Card label strip = 28 px at the top of each card.
@@ -277,6 +285,32 @@ Curve colors (one meaning each, `Theme::Curve`):
 Icon: Tabler Icons `alert-triangle` (filled), **MIT** — `docs/assets/icons/`. VSTGUI cannot draw SVG, so the shape is
 redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
 
+### 6.12 Credits ("?" button + dialog)
+
+```
+ 216,184 ┌ CREDITS ─────────────────────────────────────── × ┐
+         │ (logo 32)  HEAVY HARDSTYLE KICK                    │ title 18 Bold
+         │            Made by … · V0.9.0 · free & open-source │ subtitle 11
+         │ ( [gh]  GITHUB    github.com/…                 ↗ ) │ link rows 40 high,
+         │ ( [in]  LINKEDIN  linkedin.com/in/…            ↗ ) │ 8 px apart, pill
+         │ A NOTE ON AI                                       │ section label
+         │ ▌ "Yes, I did use AI …"  (Quote, word-wrapped)     │ hot gradient bar 3 px
+         │ ▌ — HeavyOneDev                                    │
+         │ ───────────────────────────────────────────────── │
+         │ Built with … · VST is a trademark of …             │ Tech 10, textMuted
+         └────────────────────────────────────────────────────┘ 576 × 416
+```
+
+- **"?" button**: circle 24, fill `surfaceHi`, 1 px `border` (hover `textMuted`), "?" in Button font `textSecondary` (hover `textPrimary`).
+- **Dialog** (`CreditsView`, top-most view): `scrim` over the whole window + a normal card (§6.2), centered (`Layout::creditsCard`).
+  Inner padding 24 (`Size::dialogPadding`).
+- Link row: pill, `surfaceHi` → `surface` gradient, 1 px `border`. Hover: border + ↗ arrow `cool` start, icon/URL `textPrimary`, hand cursor.
+  Click = open the link in the default browser (`openUrl`, Windows `ShellExecuteW`).
+- Close: click **×** (top-right, 24 × 24, hover circle `surfaceHi`) or anywhere **outside** the card. While open, the dialog eats every click.
+- Text + links live at the top of `source/ui/credits.cpp`.
+- Icons: Tabler Icons `brand-github` + `brand-linkedin` (filled), **MIT** — `docs/assets/icons/`. VSTGUI cannot draw SVG →
+  `lab/gen_icons.py` converts the SVG paths into `source/ui/icons_data.h` (drawn by `Draw::icon`, even-odd fill).
+
 ### 6.10 Accent per control
 
 | Accent | Controls |
@@ -306,5 +340,8 @@ redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
 | `source/ui/knob.*` | Knob control (medium / small via `KnobStyle`) |
 | `source/ui/selector.*` | Selector (switch, + compact header variant with edited dot), tab bar / segmented switch, reset button, square toggle |
 | `source/ui/kickpreview.*` | KICK preview (runs the real engine) + MOD envelope graph |
+| `source/ui/credits.*` | "?" button (`HelpButton`) + credits dialog (`CreditsView`), text + links |
+| `source/ui/openurl.*` | Open a link in the browser (Windows only, keeps `<windows.h>` out of UI code) |
+| `source/ui/icons_data.h` | **Generated** by `lab/gen_icons.py` from `docs/assets/icons/*.svg` |
 | `source/ui/editor.*` | Builds the 3 tabs, places views, links controls ↔ parameters |
 | `source/ottformat.h` | OTT knob value text (FL + knobs), like the real OTT |

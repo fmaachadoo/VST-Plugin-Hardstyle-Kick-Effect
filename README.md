@@ -1,10 +1,17 @@
-# Pesado's Hardstyle Kick
+# Heavy Hardstyle Kick
 
 A **VST3 effect** that turns a plain kick (like an 808) into a **hardstyle / uptempo kick**.
 
 - One plugin = a full effect chain. Put it on a **mixer track**.
 - Keeps the **punch**, leaves **room for the bass** — no hand automation.
-- Status: **v0.3** — recipe *R1 Staged Distortion*. Tabs: **KICK** (sound) + **MOD** (envelopes, LFOs).
+- Status: **v0.9.1** — recipe *R1 Staged Distortion*. Tabs: **KICK** (sound) · **MOD** (envelopes, LFOs) · **SANATORIUM SETTINGS** (SSSMASH!, HYSTERIA).
+- Made by **HeavyOneDev** · [LinkedIn](https://www.linkedin.com/in/filipe-machado-dev/)
+
+## ⬇️ Download (no build needed)
+
+1. Get `HeavyHardstyleKick-vX.Y.Z-win64.zip` from [**Releases**](https://github.com/fmaachadoo/VST-Plugin-Hardstyle-Kick-Effect/releases/latest).
+2. Unzip → copy the `UptempoKick.vst3` folder to `C:\Program Files\Common Files\VST3`.
+3. FL Studio: **Options → Manage plugins → Find installed plugins**.
 
 ```
 Kick in → [ EQ → Distortion ] × 2–3 → EQ → Clip → OTT → Mono sub → Clip → Out
@@ -41,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # asks for admin
 |---|---|
 | 1 | **Options → Manage plugins → Find installed plugins** |
 | 2 | Open the **Mixer**, pick the kick's track |
-| 3 | Click an empty slot → **Pesado's Hardstyle Kick** |
+| 3 | Click an empty slot → **Heavy Hardstyle Kick** |
 | 4 | Play the kick. Defaults already sound good — tweak the knobs. |
 
 > Updating? Remove the plugin from FL (or close FL) first — FL locks the file.
