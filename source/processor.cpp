@@ -7,6 +7,11 @@
 
 #include <algorithm>
 
+#if defined(_M_X64) || defined(__x86_64__)
+#include <xmmintrin.h>
+#define UK_HAS_SSE 1
+#endif
+
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 
@@ -47,13 +52,17 @@ tresult PLUGIN_API Processor::setupProcessing (ProcessSetup& setup)
 	outL.assign (n, 0.0);
 	outR.assign (n, 0.0);
 	engine.prepare (setup.sampleRate);
+	sanatorium.prepare (setup.sampleRate);
 	return AudioEffect::setupProcessing (setup);
 }
 
 tresult PLUGIN_API Processor::setActive (TBool state)
 {
 	if (state)
+	{
 		engine.reset ();
+		sanatorium.reset ();
+	}
 	return AudioEffect::setActive (state);
 }
 
@@ -77,6 +86,7 @@ void Processor::processAudio (AudioBusBuffers& in, AudioBusBuffers& out, SampleT
 			monoIn[i] = nIn > 0 ? m / nIn : 0.0;
 		}
 		engine.process (monoIn.data (), outL.data (), outR.data (), n);
+		sanatorium.process (outL.data (), outR.data (), n, engine.getParam (kSssmash) >= 0.5);
 		for (int32 i = 0; i < n; ++i)
 		{
 			if (nOut >= 2)
@@ -118,12 +128,20 @@ tresult PLUGIN_API Processor::process (ProcessData& data)
 	if (data.numSamples <= 0 || data.numInputs == 0 || data.numOutputs == 0)
 		return kResultOk;
 
+#ifdef UK_HAS_SSE
+	// Flush denormals to zero (decaying filters / detectors in silence would get very slow).
+	const unsigned int csr = _mm_getcsr ();
+	_mm_setcsr (csr | 0x8040); // FTZ + DAZ
+#endif
 	AudioBusBuffers& in = data.inputs[0];
 	AudioBusBuffers& out = data.outputs[0];
 	if (data.symbolicSampleSize == kSample32)
 		processAudio<Sample32> (in, out, in.channelBuffers32, out.channelBuffers32, data.numSamples);
 	else
 		processAudio<Sample64> (in, out, in.channelBuffers64, out.channelBuffers64, data.numSamples);
+#ifdef UK_HAS_SSE
+	_mm_setcsr (csr);
+#endif
 	return kResultOk;
 }
 

@@ -43,6 +43,9 @@ smtg_add_vst3plugin(UptempoKick
     source/dsp/envelopes.h
     source/dsp/kickengine.h
     source/dsp/kickengine.cpp
+    source/dsp/ott.h
+    source/dsp/limiter.h
+    source/dsp/sanatorium.h
     source/ui/editor.h
     source/ui/editor.cpp
 )

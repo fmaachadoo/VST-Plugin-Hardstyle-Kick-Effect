@@ -1,5 +1,6 @@
 #pragma once
 #include "dsp/kickengine.h"
+#include "dsp/sanatorium.h"
 #include "public.sdk/source/vst/vstaudioeffect.h"
 
 #include <vector>
@@ -29,7 +30,11 @@ public:
 	Steinberg::tresult PLUGIN_API process (Steinberg::Vst::ProcessData& data) override;
 	Steinberg::tresult PLUGIN_API setState (Steinberg::IBStream* state) override;
 	Steinberg::tresult PLUGIN_API getState (Steinberg::IBStream* state) override;
-	Steinberg::uint32 PLUGIN_API getLatencySamples () override { return KickEngine::kLatency; }
+	// Constant (SANATORIUM_SPEC §4.4): engine A + OTT x3 + limiter + HYSTERIA slot, whatever is on.
+	Steinberg::uint32 PLUGIN_API getLatencySamples () override
+	{
+		return static_cast<Steinberg::uint32> (KickEngine::kLatency + sanatorium.latency ());
+	}
 
 private:
 	template <typename SampleType>
@@ -37,6 +42,7 @@ private:
 	                   SampleType** inCh, SampleType** outCh, Steinberg::int32 numSamples);
 
 	KickEngine engine;
+	Dsp::Sanatorium sanatorium; // SSSMASH! + HYSTERIA slot, after the engine
 	std::vector<double> monoIn, outL, outR; // sized in setupProcessing (not in process)
 };
 

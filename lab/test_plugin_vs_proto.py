@@ -10,7 +10,7 @@ import numpy as np
 import pedalboard
 
 sys.path.insert(0, str(Path(__file__).parent))
-from kicklab import engine, spec, synth  # noqa: E402
+from kicklab import engine, limiter, sanatorium, spec, synth  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # pedalboard cannot scan the bundle folder, so point at the DLL inside it.
@@ -21,6 +21,7 @@ plugin = pedalboard.load_plugin(str(PLUGIN))
 params = list(plugin.parameters.values())
 assert len(params) == spec.NUM, f"param count {len(params)} != spec {spec.NUM}"
 print("Loaded:", plugin.name, "| latency:", plugin.reported_latency_samples, "samples")
+assert plugin.reported_latency_samples == sanatorium.latency(FS), "latency != sanatorium.latency (SPEC §4.4)"
 
 CASES = {
     "defaults": {},
@@ -30,7 +31,12 @@ CASES = {
     "asym_os_off": dict(dist_type="Asym", quality="Off", width=60),
     "fold_1st": dict(dist_type="Fold", stages="1", lfo1_target="Drive", lfo1_shape="Saw Down"),
     "lfo_density": dict(lfo2_target="Density", lfo2_rate="1/32", lfo2_depth=80, density=30),
+    # SSSMASH! (OTT x3 -> limiter), Part 4
+    "smash_defaults": dict(sssmash="On"),
+    "smash_hardA_3st_8x": dict(sssmash="On", dist_type="Hard A", stages="3", quality="8x", output=-9.75),
+    "smash_fold_os_off": dict(sssmash="On", dist_type="Fold", quality="Off", width=60, output=-24),
 }
+CEIL = limiter.CEIL + 1e-6  # float32 output rounding
 
 
 def plugin_render(x, pn, bpm_guess):
@@ -42,7 +48,10 @@ def plugin_render(x, pn, bpm_guess):
 
 
 def compare(y, ref):
-    """Best alignment within +-200 samples (host may compensate latency)."""
+    """Best alignment within +-200 samples. ref = proto output (not latency-compensated);
+    the host compensates the plugin's reported latency, so shift ref back by the same amount first."""
+    lat = sanatorium.latency(FS)
+    ref = np.concatenate([ref[:, lat:], np.zeros((2, lat))], axis=1)
     best = (1e9, 0)
     n = ref.shape[1] - 400
     for lag in range(-200, 201):
@@ -62,14 +71,19 @@ for name, over in CASES.items():
     y = plugin_render(x, pn, 200)
     results = []
     for bpm in ([bpm_used] if bpm_used else [120.0, 200.0]):
-        l, r = engine.render(x, pn, FS, bpm)
+        l, r = sanatorium.render(x, pn, FS, bpm)
         err, lag = compare(y, np.stack([l, r]))
         results.append((err, lag, bpm))
     err, lag, bpm = min(results)
     bpm_used = bpm_used or bpm
     rms = float(np.sqrt(np.mean(y ** 2)))
-    print(f"{name:15s} max|plugin-proto|={err:.2e}  lag={lag:+d}  host_bpm={bpm:.0f}  rms={rms:.3f}")
+    peak = float(np.max(np.abs(y)))
+    print(f"{name:18s} max|plugin-proto|={err:.2e}  lag={lag:+d}  host_bpm={bpm:.0f}  rms={rms:.3f}  "
+          f"peak={20 * np.log10(peak):+.2f} dBFS")
     worst = max(worst, err)
+    if over.get("sssmash") == "On" and peak > CEIL:
+        print(f"  FAIL: SSSMASH! peak above the -0.3 dBFS ceiling")
+        worst = max(worst, 1.0)
 
 # Extra input signals: the cases that used to go silent (higher / sustained 808s, notes cut early).
 def loop(note, sustain, note_len=1.0, bpm=120.0, hits=6):
@@ -98,12 +112,71 @@ for name, sig in {"sig_sustain_C3": loop("C3", True), "sig_decay_F3": loop("F3",
                   "sig_cut60_C4": loop("C4", True, 0.6), "sig_stop_ring": stop_ring()}.items():
     pn = spec.make_params()
     y = plugin_render(sig, pn, 120)
-    l, r, hits = engine.render(sig, pn, FS, bpm_used, return_hits=True)
+    l, r, hits = sanatorium.render(sig, pn, FS, bpm_used, return_hits=True)
     err, lag = compare(y, np.stack([l, r]))
     tail_peak = float(np.max(np.abs(y[:, -int(1.5 * FS):])))
     print(f"{name:15s} max|plugin-proto|={err:.2e}  lag={lag:+d}  proto_hits={len(hits)}  "
           f"plugin_peak_last_1.5s={tail_peak:.4f}")
     worst = max(worst, err)
+
+# SSSMASH! toggled during playback (param change between process calls, reset=False):
+# plugin must follow the prototype's 10 ms crossfade. Toggles land mid-kick on purpose.
+def chunked(x, pn, toggles):
+    """toggles: list of (input sample, on/off). Returns plugin output + per-sample target for the proto."""
+    i_sm = spec.INDEX["sssmash"]
+    for p, n in zip(params, pn):
+        p.raw_value = float(n)
+    plugin.reset()
+    target = np.full(len(x), float(pn[i_sm] >= 0.5))
+    edges = [0] + [t for t, _ in toggles] + [len(x)]
+    outs = []
+    for k in range(len(edges) - 1):
+        if k > 0:
+            on = toggles[k - 1][1]
+            params[i_sm].raw_value = 1.0 if on else 0.0
+            target[edges[k]:] = 1.0 if on else 0.0
+        seg = np.stack([x[edges[k]:edges[k + 1]]] * 2).astype(np.float32)
+        # reset=False for every chunk (also the 1st): reset=True would flush extra zeros through the plugin.
+        # Output = latency-compensated, just shorter by the latency at the end -> pad it back.
+        outs.append(plugin.process(seg, FS, reset=False))
+    y = np.concatenate(outs, axis=1)
+    y = np.concatenate([y, np.zeros((2, len(x) - y.shape[1]), np.float32)], axis=1)
+    return y.astype(np.float64), target
+
+
+beat = int(round(FS * 0.5))  # 120 BPM
+pre = int(0.05 * FS)
+tog = [(pre + beat + 1200, True), (pre + 2 * beat + 300, False), (pre + 3 * beat + 2500, True)]
+y, target = chunked(x, spec.make_params(), tog)
+l, r = sanatorium.render(x, spec.make_params(), FS, bpm_used, smash_on=target)
+err, lag = compare(y, np.stack([l, r]))
+# Click check (proto; the plugin = proto, see above). Around each toggle:
+#  1) fade: the output never steps more than the dry / wet it fades between (SSSMASH! wet is very spiky)
+#  2) turn-on: the wet starts at full level (fresh chain is primed, no 1.5 ms silent gap from the limiter)
+ea, eb = engine.render(x, spec.make_params(), FS, bpm_used)
+dry, wet, mix = sanatorium.process(ea, eb, target, FS, parts=True)
+_, wet_steady, _ = sanatorium.process(ea, eb, 1.0, FS, parts=True)
+click = gap = 0.0
+lat_s = sanatorium.latency(FS) - engine.TOTAL_LATENCY
+for t, on in tog:
+    a = lat_s + t  # output index of the toggle
+    win = slice(a - 20, a + int(0.012 * FS))
+    ref_step = max(np.max(np.abs(np.diff(dry[win]))), np.max(np.abs(np.diff(wet[win]))))
+    fade_step = np.max(np.abs(np.diff(l[win])))
+    click = max(click, fade_step / ref_step)
+    msg = f"  toggle {'on ' if on else 'off'} @ {t:6d}: step fade={fade_step:.3f}  dry/wet own={ref_step:.3f}"
+    if on:
+        w0 = slice(a, a + limiter.lookahead(FS))
+        db = 10 * np.log10(np.mean(wet[w0] ** 2) / np.mean(wet_steady[w0] ** 2) + 1e-30)
+        gap = max(gap, abs(db))
+        msg += f"  wet level 1st 1.5 ms vs steady={db:+.1f} dB"
+    print(msg)
+print(f"{'smash_toggle':18s} max|plugin-proto|={err:.2e}  lag={lag:+d}  click ratio={click:.3f} (<= 1.05)  "
+      f"turn-on gap={gap:.1f} dB (<= 6)")
+worst = max(worst, err)
+if click > 1.05 or gap > 6.0:
+    print("  FAIL: click on SSSMASH! toggle")
+    worst = max(worst, 1.0)
 
 ok = worst < 1e-3
 print("RESULT:", "PASS" if ok else "FAIL", f"(worst error {worst:.2e})")
