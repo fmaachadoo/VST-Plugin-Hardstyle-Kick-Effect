@@ -38,6 +38,11 @@ public:
 	void onMouseWheelEvent (VSTGUI::MouseWheelEvent& event) override;
 	bool removed (VSTGUI::CView* parent) override;
 
+	// Expert zone pulse: true when the value is inside the zone (the arc glows green and pulses).
+	bool inZone () const { return zone.valid () && zone.contains (getValueNormalized ()); }
+	// Called by the editor's pulse timer: redraws only knobs that are pulsing.
+	void pulseTick () { if (inZone ()) invalid (); }
+
 	CLASS_METHODS (KnobView, CControl)
 
 private:

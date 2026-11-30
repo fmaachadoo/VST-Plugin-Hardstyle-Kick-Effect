@@ -48,6 +48,7 @@ namespace Color {
 	inline const CColor zoneTrack = rgb (0x34, 0x3A, 0x48);  // track part inside the zone
 	inline const CColor zoneMark = rgb (0x9A, 0xA3, 0xB5, 150); // thin outer arc (textSecondary @ 60 %)
 	inline const CColor zoneOutside = rgb (0xFF, 0xB0, 0x20);   // value text outside the zone (= warn)
+	inline const CColor zoneActive = rgb (0x3D, 0xDC, 0x97);    // zone arc while the value is inside (= ok), pulses
 
 	inline const CColor ok = rgb (0x3D, 0xDC, 0x97);
 	inline const CColor warn = rgb (0xFF, 0xB0, 0x20);
@@ -150,9 +151,9 @@ struct KnobStyle
 };
 
 inline const KnobStyle kKnobMedium {80, 34, 5, 11, 17, 5, 140, 16, 4, 20, 14,
-                                    Font::Role::KnobLabelM, Font::Role::KnobValueM, Font::Role::Tech, 2, 2.5};
+                                    Font::Role::KnobLabelM, Font::Role::KnobValueM, Font::Role::Tech, 3, 2.5};
 inline const KnobStyle kKnobSmall {64, 27, 4, 9, 14, 4, 88, 14, 4, 18, 12,
-                                   Font::Role::KnobLabelS, Font::Role::KnobValueS, Font::Role::Tech, 1.5, 2};
+                                   Font::Role::KnobLabelS, Font::Role::KnobValueS, Font::Role::Tech, 2.5, 2};
 
 namespace Knob {
 	inline constexpr double glowAlpha1 = 0.10;
@@ -165,6 +166,12 @@ namespace Knob {
 	inline constexpr double dragPixelsFullRange = 200.0;
 	inline constexpr double fineFactor = 0.1;
 	inline constexpr double wheelStep = 0.02;
+	// Expert zone pulse (value inside the zone): green arc + soft glow, slow "breathing".
+	inline constexpr double zonePulsePeriodS = 1.6;   // one full pulse
+	inline constexpr uint32_t zonePulseFrameMs = 40;  // redraw rate while pulsing (25 fps)
+	inline constexpr double zoneCoreAlphaMin = 0.70, zoneCoreAlphaMax = 1.0;
+	inline constexpr double zoneGlowAlphaMin = 0.10, zoneGlowAlphaMax = 0.35;
+	inline constexpr double zoneGlowWidthFactor = 3.0; // glow stroke = zoneWidth x this
 } // namespace Knob
 
 // ---- Window layout (UI_STYLE.md §5) --------------------------------------------------------

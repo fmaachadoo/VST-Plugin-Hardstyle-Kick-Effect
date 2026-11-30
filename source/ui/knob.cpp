@@ -7,6 +7,7 @@
 #include "vstgui/lib/events.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 using namespace VSTGUI;
@@ -119,16 +120,31 @@ void KnobView::draw (CDrawContext* ctx)
 	}
 
 	// --- Expert zone: thin arc just outside the ring (on top of the glow) --------------------------
+	// Outside the zone: muted. Inside: green, with a soft glow that pulses (all knobs in sync).
 	if (zone.valid ())
 	{
 		const CCoord rz = style.arcRadius + style.arcWidth / 2 + style.zoneGap + style.zoneWidth / 2;
 		CRect zr (c.x - rz, c.y - rz, c.x + rz, c.y + rz);
-		auto p = Draw::path (ctx);
-		p->addArc (zr, zA, zB, true);
 		ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapRound, CLineStyle::kLineJoinRound));
-		ctx->setFrameColor (C::zoneMark);
-		ctx->setLineWidth (style.zoneWidth);
-		ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+		auto stroke = [&] (const CColor& color, CCoord width) {
+			auto p = Draw::path (ctx);
+			p->addArc (zr, zA, zB, true);
+			ctx->setFrameColor (color);
+			ctx->setLineWidth (width);
+			ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+		};
+		if (inZone ())
+		{
+			using namespace std::chrono;
+			const double t = duration<double> (steady_clock::now ().time_since_epoch ()).count ();
+			const double pulse = 0.5 + 0.5 * std::sin (2.0 * 3.14159265358979 * t / K::zonePulsePeriodS); // 0..1
+			auto mix = [pulse] (double lo, double hi) { return lo + (hi - lo) * pulse; };
+			stroke (Theme::withAlpha (C::zoneActive, mix (K::zoneGlowAlphaMin, K::zoneGlowAlphaMax)),
+			        style.zoneWidth * K::zoneGlowWidthFactor);
+			stroke (Theme::withAlpha (C::zoneActive, mix (K::zoneCoreAlphaMin, K::zoneCoreAlphaMax)), style.zoneWidth);
+		}
+		else
+			stroke (C::zoneMark, style.zoneWidth);
 	}
 
 	// --- Body ----------------------------------------------------------------------------------

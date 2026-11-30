@@ -6,6 +6,7 @@
 #include "public.sdk/source/vst/vstguieditor.h"
 #include "pluginterfaces/vst/vsttypes.h"
 #include "vstgui/lib/controls/icontrollistener.h"
+#include "vstgui/lib/cvstguitimer.h"
 
 #include <array>
 
@@ -50,6 +51,7 @@ private:
 	TabBar* bpmToggle = nullptr;
 	KickPreview* preview = nullptr;
 	EnvelopeGraph* graph = nullptr;
+	VSTGUI::SharedPointer<VSTGUI::CVSTGUITimer> pulseTimer; // expert-zone pulse (UI only)
 };
 
 } // namespace UptempoKick

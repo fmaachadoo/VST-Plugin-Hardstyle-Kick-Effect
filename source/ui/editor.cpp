@@ -227,12 +227,26 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 	bpmToggle->setValueNormalized (static_cast<float> (lastBpm));
 	setPreviewBpm (lastBpm);
 
+	// One shared timer drives the expert-zone pulse; only visible, in-zone knobs redraw.
+	pulseTimer = makeOwned<CVSTGUITimer> (
+	    [this] (CVSTGUITimer*) {
+		    for (auto* c : controls)
+			    if (auto* k = dynamic_cast<KnobView*> (c); k && k->getParentView () && k->getParentView ()->isVisible ())
+				    k->pulseTick ();
+	    },
+	    Theme::Knob::zonePulseFrameMs);
+
 	frame->open (parent, platformType);
 	return true;
 }
 
 void PLUGIN_API Editor::close ()
 {
+	if (pulseTimer)
+	{
+		pulseTimer->stop ();
+		pulseTimer = nullptr;
+	}
 	controls.fill (nullptr);
 	tabs[0] = tabs[1] = nullptr;
 	tabBar = nullptr;
