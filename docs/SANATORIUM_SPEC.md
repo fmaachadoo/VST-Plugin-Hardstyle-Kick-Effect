@@ -1,6 +1,6 @@
 # SANATORIUM Spec — Presets · SSSMASH! · HYSTERIA
 
-> Spec only. **No code here.** Status: ✅ **Part 1 (v0.5.0)** · ✅ **Part 2 (v0.6.0)** · ✅ **Part 3 (OTT study)** · ✅ **Part 4 (v0.7.0)** · Parts 5–6 open (2026-11-30).
+> Spec only. **No code here.** Status: ✅ **Part 1 (v0.5.0)** · ✅ **Part 2 (v0.6.0)** · ✅ **Part 3 (OTT study)** · ✅ **Part 4 (v0.7.0)** · ✅ **Part 5 (v0.8.0)** · Part 6 open (2026-11-30).
 > Work in **parts**. One part per request → user verifies → next part. Never one-shot.
 > Related: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) (current plugin), [`UI_STYLE.md`](UI_STYLE.md) (look).
 
@@ -177,8 +177,8 @@ Limiter look-ahead in samples depends on the sample rate (1.5 ms). Each OTT has 
 |---|---|---|---|
 | 39, 40 | `kSssmash`, `kHysteria` (`sssmash`, `hysteria`) | 2 | ✅ Part 1 |
 | 41 | `kPreset` (`preset`): Default · Type Alpha · Type Beta, not automatable | 1 | ✅ Part 2 |
-| 42 → | Hysteria Preset (Part 6) · OTT Preset · OTT Stage (Part 5) | 3 | open |
-| after those | OTT 1, 2, 3: 12 each (§4.2) (Part 5) | 36 | open |
+| 42, 43, 44 | `kHysteriaPreset` (`hysteria_preset`, default Type Beta, ID only: DSP + UI in Part 6) · `kOttPreset` (`ott_preset`) · `kOttStage` (`ott_stage`). All 3 not automatable. | 3 | ✅ Part 5 |
+| 45 … 80 | OTT 1, 2, 3: 12 each, `ottParam(stage, key)` = `kOttFirst + 12·stage + key` (`ott1_depth` … `ott3_downward`). Value = OTT's own normalized value. Automatable. | 36 | ✅ Part 5 |
 
 - `kNumKickParams` (= `kSssmash` = 39) in `params.h` marks the end of the KICK + MOD sound params. RESET and kick
   presets only touch IDs `0 .. kNumKickParams-1`.
@@ -258,7 +258,7 @@ Each part ends with: build ✅ · validator ✅ · all existing tests ✅ · doc
 | ✅ **2. Kick presets** | Header selector, Default / Type Alpha / Type Beta, edited dot, Python mirror | Choosing Type Alpha = same knobs as §3.3 (auto check) | Switch presets in FL, sound changes |
 | ✅ **3. OTT study (Python only)** | Measure real `OTT.vst3` (value curves, static curves per band, attack/release) → Python OTT prototype → compare test | Prototype vs real OTT on test kicks: level envelope within ~1 dB, band spectrum within ~1.5 dB | Listen: real OTT×3 vs our OTT×3 WAVs |
 | ✅ **4. SSSMASH! DSP** | C++ port of OTT + limiter, fixed §3.1 values, toggle works, constant latency (§4.4), crossfade | Plugin vs prototype test PASS, peak ≤ −0.3 dBFS, no click on toggle | Compare in FL vs old project chain |
-| **5. SANATORIUM: OTT settings** | 36 OTT params, OTT preset selector, OTT stage switch, knobs | Knobs move the sound, defaults = §3.1 | Tweak OTT knobs in FL |
+| ✅ **5. SANATORIUM: OTT settings** | 36 OTT params, OTT preset selector, OTT stage switch, knobs | Knobs move the sound, defaults = §3.1 | Tweak OTT knobs in FL |
 | **6. HYSTERIA** | Engine B, Hysteria Preset selector (Sanatorium), trigger check on crushed signal, CPU check | Trigger / stop tests PASS on the chained signal, CPU OK at 8x | Full chain sounds like the old FL chain |
 
 New tests (added in the part that needs them):
@@ -363,11 +363,54 @@ Notes:
   the limiter takes it all (user decision: no trim).
 - pedalboard chunked processing: `reset=False` for **every** chunk (also the 1st, after `plugin.reset()`), else it flushes extra zeros.
 
-### ➡️ Next: Part 5 — SANATORIUM: OTT settings
+### ✅ Part 5 — SANATORIUM: OTT settings (v0.8.0)
+
+| Done | Where |
+|---|---|
+| Params 42 … 80 (81 total): Hysteria Preset (ID reserved), OTT Preset, OTT Stage, 36 OTT knobs. OTT knobs = Lin 0..1, no zone → plain = OTT's normalized value. Defaults = §3.1. `static_assert`s: table order = IDs, OTT defaults = OTT preset Default. | `params.h` ↔ `spec.py` (`OTT_FIRST`, `ott_param`, `ott_raws`) |
+| 1-option list (OTT Preset): `toNorm` returns 0 (was 0 / 0) | `params.h`, `spec.py` |
+| OTT presets: full 3 × 12 tables, list = Default (§3.1) | `presets.h` `kOttPresets` ↔ `presets.py` `OTT_PRESETS` |
+| DSP: `Sanatorium::setOtt(k, raw)` (fixed `kSmashDefault` removed). Processor marks a stage dirty when one of its params changes → new coefficients **once per block**, only for that stage. `setState` marks all dirty. | `sanatorium.h`, `processor.*` |
+| Python: `sanatorium.render` reads the OTT params (`spec.ott_raws`) | `sanatorium.py` |
+| FL shows / types OTT values like the real OTT (`+10.4 dB`, `-inf dB`, `179`, `66 %`) | `ottformat.h`, `controller.cpp` `OttParameter` |
+| Controller: `applyOttPreset` (36 × `editParam`), `ottPresetEdited` | `controller.*` |
+| UI: SSSMASH! card = OTT PRESET selector (dot = edited, 1 option → click reloads) + OTT STAGE switch (`TabBar`, cool, now full edit) + chain hint + 2 × 6 medium knobs per stage (only the chosen stage visible) | `editor.cpp`, `selector.*`, `background.*` (`Caption`), `theme.h` |
+| Tests: plugin vs proto + 2 OTT cases · preset test part 4 (stage click, RESET keeps OTT, OTT preset reload) · knob strength `ott` mode | `lab/test_plugin_vs_proto.py`, `lab/test_presets.py`, `lab/knob_range_check.py` |
+
+Checks at the end of Part 5: validator 47/47 · plugin vs proto PASS (worst 6e-7, custom OTT 1.4e-7) · trigger 87/87 ·
+stop 96/96 · OTT vs real PASS · presets PASS · reset UI check PASS. CPU unchanged (8x: 3.9 %).
+Screenshots: `lab/out/editor_sanatorium.png`, `editor_ott_edited.png`, `editor_ott.png`.
+
+Knob strength (`knob_range_check.py ott`, SSSMASH! on, default kick):
+
+| Knob | Result |
+|---|---|
+| Time, Thresh L/M/H, Gain L/M/H, Downward | Clear (spectrum peak 5 … 56 dB, tf 7 … 63 dB) |
+| Depth | Clear on OTT 1 / 3, small on OTT 2 (its Downward is only 30 %) |
+| In / Out Gain | 0 = **silence** (−inf dB, like the real OTT). Above: the limiter takes most of the level. |
+| **Upward** | **No change** on the kick: it only lifts parts below ≈ −41 dB, and the engine output is loud or true silence. Works on quiet input (sine −60 dBFS: +22 dB). Same as the real OTT. |
+
+Notes:
+- OTT knob moves are applied per audio block (no smoothing). Fast big moves of In / Out Gain may "zipper". Check by ear in FL.
+- RESET / kick presets do **not** touch the OTT values (sound params 0 … 38 only). OTT preset = its own selector.
+- Hysteria Preset param exists (ID 42, Type Beta) but does nothing and has no UI yet.
+
+### ➡️ Next: Part 6 — HYSTERIA
+
+- Engine B in the HYSTERIA slot (`Sanatorium` now has a plain 82-sample delay there). Params = kick preset chosen by
+  `kHysteriaPreset` (read-only, via `presetNorm`). Own trigger on its input (fallback: A's hits, §4.3).
+- UI: Hysteria Preset selector in the HYSTERIA card (`Layout::sanHysteria`, `hot` accent). Decide if it is automatable.
+- Runs only while HYSTERIA is on: reset + 10 ms crossfade when turned on (§4.3). CPU check at 8x (`bench_cpu.py`).
+- Tests: plugin vs proto with HYSTERIA on, trigger + stop tests on the chained signal (§6).
+
+<details><summary>Old Part 5 handoff notes (kept for history)</summary>
+
 
 - 36 OTT params + OTT Preset + OTT Stage (§4.5, append after `kPreset`). Feed them to `Dsp::Ott::setParams` (now fixed `kSmashDefault` in `sanatorium.h`).
   Call `setParams` only when an OTT param changes (it computes `exp`/`log10`/biquad coefs), not per sample.
 - Python: `sanatorium.process(..., ott_raws=...)` already takes the 3 × 12 values.
+
+</details>
 
 <details><summary>Old Part 4 handoff notes (kept for history)</summary>
 

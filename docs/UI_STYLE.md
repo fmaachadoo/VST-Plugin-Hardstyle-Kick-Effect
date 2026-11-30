@@ -126,6 +126,26 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 - Card label strip = 28 px at the top of each card.
 - Display panels: caption strip 22 px on top, plot area below (8 px side/bottom padding).
 
+### SANATORIUM tab (v0.8)
+
+```
+ 72 ┌ SSSMASH!  ·  OTT x3 + LIMITER ───────────────────────────────────────────────┐
+108 │  OTT PRESET        OTT STAGE                                                  │ labels
+124 │ [● Default ›]  [ OTT 1 | OTT 2 | OTT 3 ]      IN → OTT 1 → OTT 2 → OTT 3 → LIMITER │ pills 30
+170 │  DEPTH   TIME   IN GAIN   OUT GAIN   UPWARD   DOWNWARD      (medium knobs)    │
+322 │  THRESH L  THRESH M  THRESH H  GAIN L  GAIN M  GAIN H                         │
+472 └───────────────────────────────────────────────────────────────────────────────┘
+488 ┌ HYSTERIA (placeholder) ┐
+656 └────────────────────────┘
+```
+
+- Same **6-column grid** as the KICK SOUND card (`Layout::sanColumns`). All accents `cool`.
+- OTT PRESET = normal selector on column 0. OTT STAGE = segmented switch 240 × 30 (`Size::ottStageWidth`),
+  centered between columns 1 and 2, label drawn as a `Caption` (selector-label style). Chain hint = `Caption`, columns 3–5.
+- Only the chosen stage's 12 knobs are visible (36 knobs exist, `Editor::showOttStage`).
+- Value text like the real OTT: `100 %`, `+10.4 dB`, `-inf dB`, thresholds `0 … 200` (`source/ottformat.h`).
+- Layout tokens: `Layout::sanCtrlTop` (108), `sanPillTop` (124), `sanKnobTop` (170).
+
 ## 6. Components
 
 ### 6.1 Background
@@ -197,11 +217,14 @@ Interaction (same for every knob):
 - **Compact variant** (no label): the pill fills the whole view, value in Pill font (11 Bold). Used for the header
   kick preset selector: 176 × 24, `cool` accent, names UPPERCASE.
 - **Edited mark**: `TYPE ALPHA  •` = a sound param differs from the loaded preset (`SelectorView::setEdited`).
+- **One option only** (OTT preset list for now): a click re-sends it = reload. The chevron shows only while edited.
 
 ### 6.7 Tab bar (header center)
 
 - Pill 336 × 32 (tabs 80 · 80 · 176, wide one = SANATORIUM SETTINGS), centered. Fill `bgBottom` @ 70 %, 1 px `border`.
 - Active tab: raised inner pill + **hot gradient underline** (20 × 2 px). Inactive text `textMuted`.
+- Same control (`TabBar`) is reused as a segmented switch: preview BPM (160 × 22) and **OTT STAGE** (240 × 30,
+  `cool` underline, it is a parameter → full begin/perform/end edit).
 
 ### 6.8 Graphs
 
@@ -255,7 +278,7 @@ redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
 | Accent | Controls |
 |---|---|
 | `hot` | Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, LFO 1 |
-| `cool` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub/Density env, Tail, Trigger, kick preset selector |
+| `cool` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub/Density env, Tail, Trigger, kick preset selector, SANATORIUM OTT controls (preset, stage, 12 knobs) |
 | `amber` | LFO 2 only |
 | `smash` | SSSMASH! button only |
 
@@ -275,8 +298,9 @@ redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
 |---|---|
 | `source/ui/theme.h` | All tokens above (colors, fonts, sizes, knob styles, layout grid) |
 | `source/ui/drawing.h` | Shared drawing helpers (card, shadow, text, paths) |
-| `source/ui/background.*` | Window background + header (`BackgroundView`), cards of a tab (`PanelView`) |
+| `source/ui/background.*` | Window background + header (`BackgroundView`), cards + small captions of a tab (`PanelView`, `Card`, `Caption`) |
 | `source/ui/knob.*` | Knob control (medium / small via `KnobStyle`) |
-| `source/ui/selector.*` | Selector (switch, + compact header variant with edited dot), tab bar, reset button, square toggle |
+| `source/ui/selector.*` | Selector (switch, + compact header variant with edited dot), tab bar / segmented switch, reset button, square toggle |
 | `source/ui/kickpreview.*` | KICK preview (runs the real engine) + MOD envelope graph |
-| `source/ui/editor.*` | Builds both tabs, places views, links controls ↔ parameters |
+| `source/ui/editor.*` | Builds the 3 tabs, places views, links controls ↔ parameters |
+| `source/ottformat.h` | OTT knob value text (FL + knobs), like the real OTT |
