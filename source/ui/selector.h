@@ -1,6 +1,7 @@
 #pragma once
 // Switch control: small label + pill showing the current option with < > arrows.
 // Click right half = next, left part = previous, wheel = step. Spec: UI_STYLE.md §6.6
+// Empty label = compact variant: the pill fills the whole view (header preset selector).
 
 #include "theme.h"
 #include "vstgui/lib/controls/ccontrol.h"
@@ -24,6 +25,8 @@ public:
 	void onMouseExitEvent (VSTGUI::MouseExitEvent& event) override;
 
 	int index () const;
+	// "Edited" mark: a dot after the value (preset changed since it was loaded).
+	void setEdited (bool e);
 
 	CLASS_METHODS (SelectorView, CControl)
 
@@ -31,6 +34,7 @@ private:
 	void step (int delta);
 
 	std::string label;
+	bool edited = false;
 	std::vector<std::string> options;
 	Theme::Accent accent;
 	bool hovered = false;

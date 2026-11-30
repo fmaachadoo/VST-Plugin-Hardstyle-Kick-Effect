@@ -23,6 +23,7 @@ LFO_RATES = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64"]
 LFO_RATE_BEATS = [1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 0.0625]
 LFO_SHAPES = ["Sine", "Triangle", "Saw Up", "Saw Down"]
 ON_OFF = ["Off", "On"]
+PRESETS = ["Default", "Type Alpha", "Type Beta"]  # values: kicklab/presets.py
 
 ZONE_SHARE = 0.6  # part of the knob travel given to the expert zone
 
@@ -88,10 +89,14 @@ PARAMS = [
     # --- Bottom strip toggles (docs/SANATORIUM_SPEC.md). No DSP yet (Part 1).
     S("sssmash", "SSSMASH!", ON_OFF, 0),
     S("hysteria", "HYSTERIA", ON_OFF, 0),
+    # --- Header: kick preset selector (Part 2). Loader, not automatable. No DSP.
+    S("preset", "Preset", PRESETS, 0),
 ]
 
 INDEX = {p[0]: i for i, p in enumerate(PARAMS)}
 NUM = len(PARAMS)
+# Params 0 .. NUM_KICK-1 = the KICK + MOD sound (what RESET and kick presets set). = kNumKickParams
+NUM_KICK = INDEX["sssmash"]
 
 # Arrays for the numba engine.
 P_MIN = np.array([p[3] for p in PARAMS], dtype=np.float64)

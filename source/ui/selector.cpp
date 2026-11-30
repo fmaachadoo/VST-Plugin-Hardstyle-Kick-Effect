@@ -18,8 +18,16 @@ SelectorView::SelectorView (const CRect& size, IControlListener* listener, int32
 : CControl (size, listener, tag), label (std::move (label_)), options (std::move (options_)), accent (accent_)
 {
 	labelFont = Theme::Font::make (Theme::Font::Role::SelectorLabel);
-	valueFont = Theme::Font::make (Theme::Font::Role::SelectorValue);
+	valueFont = Theme::Font::make (label.empty () ? Theme::Font::Role::Pill : Theme::Font::Role::SelectorValue);
 	setWantsFocus (false);
+}
+
+void SelectorView::setEdited (bool e)
+{
+	if (e == edited)
+		return;
+	edited = e;
+	invalid ();
 }
 
 int SelectorView::index () const
@@ -58,11 +66,14 @@ void SelectorView::draw (CDrawContext* ctx)
 	const CRect& r = getViewSize ();
 	const bool active = getMouseEnabled ();
 
-	CRect lr (r.left, r.top, r.right, r.top + S::selectorLabel - 2);
-	Draw::text (ctx, label, lr, labelFont, C::textMuted);
-
-	CRect pill (r.left, r.top + S::selectorLabel, r.right, r.top + S::selectorLabel + S::selectorHeight);
-	const CCoord rad = S::selectorHeight / 2;
+	CRect pill = r; // compact: the pill is the whole view
+	if (!label.empty ())
+	{
+		CRect lr (r.left, r.top, r.right, r.top + S::selectorLabel - 2);
+		Draw::text (ctx, label, lr, labelFont, C::textMuted);
+		pill = CRect (r.left, r.top + S::selectorLabel, r.right, r.top + S::selectorLabel + S::selectorHeight);
+	}
+	const CCoord rad = pill.getHeight () / 2;
 	{
 		auto p = Draw::path (ctx);
 		p->addRoundRect (pill, rad);
@@ -82,7 +93,9 @@ void SelectorView::draw (CDrawContext* ctx)
 		ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
 	}
 
-	const std::string value = options.empty () ? std::string () : options[index ()];
+	std::string value = options.empty () ? std::string () : options[index ()];
+	if (edited)
+		value += "  \xE2\x80\xA2"; // "  •"
 	CRect vr = pill;
 	vr.left += 18;
 	vr.right -= 14;

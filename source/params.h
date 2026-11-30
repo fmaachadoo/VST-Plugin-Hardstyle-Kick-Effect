@@ -24,6 +24,8 @@ enum ParamIds : uint32_t
 	kLfo2Target, kLfo2Rate, kLfo2Shape, kLfo2Depth, kLfo2Fade,
 	// Bottom strip toggles (docs/SANATORIUM_SPEC.md). Appended -> old projects still load.
 	kSssmash, kHysteria,
+	// Header: kick preset selector (docs/SANATORIUM_SPEC.md Part 2). Loader, not automatable.
+	kPreset,
 
 	kNumParams
 };
@@ -62,6 +64,7 @@ namespace Options {
 	inline constexpr double lfoRateBeats[] = {1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 0.0625};
 	inline constexpr const char* lfoShapes[] = {"Sine", "Triangle", "Saw Up", "Saw Down"};
 	inline constexpr const char* onOff[] = {"Off", "On"};
+	inline constexpr const char* presets[] = {"Default", "Type Alpha", "Type Beta"}; // values: presets.h
 } // namespace Options
 
 enum LfoTarget { kTgtOff, kTgtDrive, kTgtTok, kTgtTone, kTgtSub, kTgtCrunch, kTgtDensity, kTgtWidth, kNumTargets };
@@ -117,6 +120,7 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 
 	{kSssmash,    "SSSMASH!",    "SSSMASH!", "OTT x3 + limiter", "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
 	{kHysteria,   "HYSTERIA",    "HYSTERIA", "2nd engine",       "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
+	{kPreset,     "Preset",      "PRESET",   "Loads KICK + MOD", "", UK_LISTRANGE (Options::presets), 0, UK_LIST (Options::presets)},
 };
 // clang-format on
 #undef UK_LIST

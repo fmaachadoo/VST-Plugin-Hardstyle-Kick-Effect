@@ -27,8 +27,13 @@ public:
 
 	// UI action: "Env Style" switch loads its envelope preset into the MOD-tab params.
 	void applyStyle (int styleIndex);
-	// UI action: "Reset" button -> every parameter back to the recipe default.
+	// UI action: "Reset" button -> every sound parameter back to the recipe default (= preset "Default").
 	void resetAll ();
+	// UI action: kick preset selector -> loads all KICK + MOD params (presets.h). Not on project load.
+	// Sets the sound params only; the caller sets kPreset itself.
+	void applyPreset (int presetIndex);
+	// True when any sound param differs from the selected kick preset (header "edited" dot).
+	bool presetEdited ();
 	// UI action: set one param as a full user edit (begin/perform/end).
 	void editParam (Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue norm);
 

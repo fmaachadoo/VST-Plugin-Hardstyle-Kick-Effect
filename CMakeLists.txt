@@ -21,6 +21,7 @@ smtg_add_vst3plugin(UptempoKick
     source/version.h
     source/plugids.h
     source/params.h
+    source/presets.h
     source/state.h
     source/entry.cpp
     source/processor.h

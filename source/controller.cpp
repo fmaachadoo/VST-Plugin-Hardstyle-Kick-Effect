@@ -1,5 +1,6 @@
 #include "controller.h"
 #include "params.h"
+#include "presets.h"
 #include "state.h"
 #include "ui/editor.h"
 
@@ -47,8 +48,8 @@ tresult PLUGIN_API Controller::initialize (FUnknown* context)
 		String128 title, units;
 		toTChar (s.name, title);
 		toTChar (s.unit, units);
-		// The style switch is a preset loader, not something to automate.
-		const int32 flags = (i == kStyle) ? 0 : ParameterInfo::kCanAutomate;
+		// Style switch + kick preset = loaders, not something to automate.
+		const int32 flags = (i == kStyle || i == kPreset) ? 0 : ParameterInfo::kCanAutomate;
 
 		Parameter* p = nullptr;
 		if (s.scale == Scale::List)
@@ -107,10 +108,24 @@ void Controller::editParam (ParamID id, ParamValue norm)
 	endEdit (id);
 }
 
-void Controller::resetAll ()
+void Controller::resetAll () // = choosing "Default"
 {
-	for (uint32_t id = 0; id < kNumKickParams; ++id) // sound only: SSSMASH! / HYSTERIA stay as they are
-		editParam (id, defaultNorm (id));
+	applyPreset (0);
+	editParam (kPreset, toNorm (kPreset, 0));
+}
+
+void Controller::applyPreset (int presetIndex)
+{
+	// Sound params only: SSSMASH! / HYSTERIA stay as they are. Sets kStyle directly through
+	// editParam -> does NOT run applyStyle (that would overwrite the preset's MOD values).
+	for (uint32_t id = 0; id < kNumKickParams; ++id)
+		editParam (id, presetNorm (presetIndex, id));
+}
+
+bool Controller::presetEdited ()
+{
+	const int p = static_cast<int> (toPlain (kPreset, getParamNormalized (kPreset)));
+	return !presetMatches (p, [this] (uint32_t id) { return getParamNormalized (id); });
 }
 
 void Controller::applyStyle (int styleIndex)

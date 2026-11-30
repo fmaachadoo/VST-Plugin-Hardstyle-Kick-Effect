@@ -9,6 +9,7 @@
 #include "vstgui/lib/cframe.h"
 #include "vstgui/lib/cviewcontainer.h"
 
+#include <cctype>
 #include <cstdio>
 #include <string>
 
@@ -233,6 +234,24 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 	frame->addView (tabBar);
 	frame->addView (new ResetButton (L::resetButton, this, kResetTag));
 
+	// Header: kick preset selector (compact selector = no label), left of RESET.
+	{
+		std::vector<std::string> names;
+		for (std::string n : Options::presets)
+		{
+			for (auto& ch : n)
+				ch = static_cast<char> (std::toupper (static_cast<unsigned char> (ch)));
+			names.push_back (std::move (n));
+		}
+		presetView = new SelectorView (L::presetSelector, this, static_cast<int32_t> (kPreset), "", std::move (names),
+		                               Theme::Accents::cool);
+		presetView->setDefaultValue (0.f);
+		presetView->setValueNormalized (static_cast<float> (param (kPreset)));
+		presetView->setEdited (ctrl->presetEdited ());
+		frame->addView (presetView);
+		controls[kPreset] = presetView;
+	}
+
 	// Bottom strip (visible on every tab): square toggles.
 	auto addToggle = [this] (ParamIds id, const CRect& r, const Theme::Accent& a, bool icon) {
 		auto* t = new SquareToggle (r, this, static_cast<int32_t> (id), spec (id).label, a, icon);
@@ -272,6 +291,7 @@ void PLUGIN_API Editor::close ()
 		t = nullptr;
 	tabBar = nullptr;
 	bpmToggle = nullptr;
+	presetView = nullptr;
 	preview = nullptr;
 	graph = nullptr;
 	if (frame)
@@ -340,6 +360,8 @@ void Editor::valueChanged (CControl* control)
 	ctrl->performEdit (id, v);        // -> FL Studio -> processor
 	if (id == kStyle)
 		ctrl->applyStyle (static_cast<int> (toPlain (kStyle, v)));
+	if (id == kPreset) // load it (only here = a user click; never on project load)
+		ctrl->applyPreset (static_cast<int> (toPlain (kPreset, v)));
 }
 
 void Editor::onParameterChanged (ParamID id, ParamValue value)
@@ -358,6 +380,8 @@ void Editor::onParameterChanged (ParamID id, ParamValue value)
 		preview->markDirty ();
 	if (graph)
 		graph->invalid ();
+	if (presetView && (id < kNumKickParams || id == kPreset))
+		presetView->setEdited (ctrl->presetEdited ());
 }
 
 } // namespace UptempoKick

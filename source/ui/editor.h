@@ -19,6 +19,7 @@ class Controller;
 class KickPreview;
 class EnvelopeGraph;
 class TabBar;
+class SelectorView;
 
 class Editor : public Steinberg::Vst::VSTGUIEditor, public VSTGUI::IControlListener
 {
@@ -52,6 +53,7 @@ private:
 	VSTGUI::CViewContainer* tabs[kNumTabs] {};
 	TabBar* tabBar = nullptr;
 	TabBar* bpmToggle = nullptr;
+	SelectorView* presetView = nullptr; // header kick preset selector (shows the "edited" dot)
 	KickPreview* preview = nullptr;
 	EnvelopeGraph* graph = nullptr;
 	VSTGUI::SharedPointer<VSTGUI::CVSTGUITimer> pulseTimer; // expert-zone pulse (UI only)

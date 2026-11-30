@@ -140,6 +140,8 @@ namespace Size {
 	inline constexpr CCoord squareIcon = 28;
 	inline constexpr CCoord versionPillWidth = 80;
 	inline constexpr CCoord resetWidth = 104;
+	inline constexpr CCoord presetWidth = 176;  // header kick preset selector (compact selector)
+	inline constexpr CCoord headerGap = 8;      // gap between header pills
 } // namespace Size
 
 // ---- Knobs (UI_STYLE.md §6.3) ---------------------------------------------------------------
@@ -200,6 +202,9 @@ namespace Layout {
 
 	inline const CRect resetButton {right - Size::resetWidth, (headerHeight - Size::pillHeight) / 2, right,
 	                                (headerHeight + Size::pillHeight) / 2};
+	// Kick preset selector: left of RESET, same height (x 696 ... 872).
+	inline const CRect presetSelector {resetButton.left - Size::headerGap - Size::presetWidth, resetButton.top,
+	                                   resetButton.left - Size::headerGap, resetButton.bottom};
 
 	// Bottom strip (all tabs): square toggles on the left, version pill on the right.
 	inline constexpr CCoord stripTop = 680, stripBottom = stripTop + Size::squareButton; // 760
