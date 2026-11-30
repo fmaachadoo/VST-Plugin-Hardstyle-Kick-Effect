@@ -1,9 +1,11 @@
-"""Kick presets test (docs/SANATORIUM_SPEC.md Part 2).
+"""Kick presets + OTT presets test (docs/SANATORIUM_SPEC.md Parts 2 + 5).
 
 1. Python mirror (kicklab/presets.py) = the exact values recorded in the spec (§3.3, §3.4).
 2. Real plugin: click the header preset selector in the editor -> the host sees exactly those values.
    Also: SSSMASH! is not touched, RESET = Default, and a host/project value change of "Preset"
    does NOT re-apply the preset (saved knobs win).
+4. OTT (Part 5): Python OTT preset = spec §3.1 = param defaults. Real editor: SANATORIUM tab, OTT stage switch,
+   host-changed OTT knob survives RESET, OTT preset click restores all 36 OTT values.
 
 Run (Windows Python):
   uv run --no-project --python 3.12 --with pedalboard --with pillow --with numba --with numpy python lab/test_presets.py
@@ -16,7 +18,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import screenshot_editor as se  # noqa: E402  (window + click helpers)
 from kicklab import spec  # noqa: E402
-from kicklab.presets import PRESETS, apply_preset, preset_matches  # noqa: E402
+from kicklab.presets import (OTT_PRESETS, PRESETS, apply_ott_preset, apply_preset, ott_preset_matches,  # noqa: E402
+                             preset_matches)
 
 TOL = 1e-5  # JUCE passes values as float32
 
@@ -130,6 +133,65 @@ time.sleep(0.2)
 after = values()
 check(abs(after[I_PRESET] - 1.0) < TOL, "Preset param = Type Beta")
 check(not diff_kick(after, before), "sound params unchanged (preset not re-applied)")
+
+# ---- 4. OTT presets + SANATORIUM tab (Part 5) ------------------------------------------------
+print("4. OTT presets (SANATORIUM tab)")
+SPEC_OTT = [  # SANATORIUM_SPEC §3.1, exact normalized values
+    [1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.33],
+    [1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.51, 0.5, 0.5, 0.5, 0.15],
+    [1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155],
+]
+check(list(OTT_PRESETS) == spec.OTT_PRESETS, "OTT preset names = spec.OTT_PRESETS")
+check(bool((OTT_PRESETS["Default"] == SPEC_OTT).all()), "OTT preset Default = spec 3.1")
+check(bool((spec.ott_raws(spec.defaults_norm()) == SPEC_OTT).all()), "OTT param defaults = spec 3.1")
+check(ott_preset_matches("Default", apply_ott_preset("Default")), "ott_preset_matches() after loading")
+I_OTT_STAGE, I_OTT_PRESET = spec.INDEX["ott_stage"], spec.INDEX["ott_preset"]
+I_D2, I_D3 = spec.ott_param(1, "depth"), spec.ott_param(2, "in_gain")
+
+SAN_TAB_XY = (584, 28)
+OTT_STAGE2_XY = (344, 139)  # OTT STAGE switch, middle segment
+OTT_PRESET_XY = (140, 139)  # OTT PRESET selector pill (1 option: a click reloads it)
+close2 = threading.Event()
+snaps2 = {}
+
+
+def ott_steps():
+    time.sleep(2.5)
+    win = se.find_window()
+    child = se.find_plugin_child(win)
+    se.click(child, *SAN_TAB_XY)
+    time.sleep(0.4)
+    se.click(child, *OTT_STAGE2_XY)
+    time.sleep(0.6)
+    snaps2["stage2"] = values()
+    params[I_D2].raw_value = 0.5   # host / automation moves two OTT knobs -> "edited" dot
+    params[I_D3].raw_value = 0.9
+    time.sleep(0.6)
+    se.capture(win).save(se.ROOT / "lab/out/editor_ott_edited.png")
+    se.click(child, *RESET_XY)     # RESET = kick sound only: OTT values stay
+    time.sleep(0.4)
+    se.click(child, *RESET_XY)
+    time.sleep(0.6)
+    snaps2["reset"] = values()
+    se.click(child, *OTT_PRESET_XY)
+    time.sleep(0.6)
+    snaps2["reload"] = values()
+    se.capture(win).save(se.ROOT / "lab/out/editor_ott.png")
+    close2.set()
+
+
+threading.Thread(target=ott_steps, daemon=True).start()
+plugin.show_editor(close2)
+s2, rs, rl = snaps2.get("stage2"), snaps2.get("reset"), snaps2.get("reload")
+if s2 is None or rs is None or rl is None:
+    check(False, "OTT steps: no values captured (editor/click failed)")
+else:
+    check(abs(s2[I_OTT_STAGE] - 0.5) < TOL, "OTT STAGE click -> OTT 2 (see lab/out/editor_ott_edited.png)")
+    check(abs(rs[I_D2] - 0.5) < TOL and abs(rs[I_D3] - 0.9) < TOL, "RESET keeps the OTT values")
+    check(not ott_preset_matches("Default", rs), "edited OTT state != OTT preset Default")
+    check(ott_preset_matches("Default", rl), "OTT PRESET click -> all 36 OTT values = Default")
+    check(abs(rl[I_OTT_PRESET]) < TOL and abs(rl[I_OTT_STAGE] - 0.5) < TOL, "OTT Preset = Default, stage kept")
+    check(not diff_kick(rl, rs), "OTT preset does not touch the kick sound params")
 
 print("RESULT:", "PASS" if not fails else f"FAIL ({len(fails)})")
 sys.exit(0 if not fails else 1)

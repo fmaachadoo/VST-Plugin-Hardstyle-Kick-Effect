@@ -11,7 +11,11 @@ For each knob it prints (min vs max, both rendered with all other knobs at defau
 
 Rule of thumb: a knob feels "weak" when peak, hit and tf all stay below ~3 dB (and side too).
 
+SANATORIUM OTT knobs (ott1_depth ...): rendered with SSSMASH! on (else they do nothing). Note: the limiter
+after OTT x3 hides most level changes -> look at shape / peak / tf.
+
 Run: uv run --no-project --python 3.12 --with numba --with numpy python lab/knob_range_check.py [knob ...]
+     "ott" = all 36 OTT knobs, "kick" = all KICK + MOD knobs (default: both).
 """
 import sys
 from pathlib import Path
@@ -19,7 +23,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from kicklab import engine, spec, synth  # noqa: E402
+from kicklab import sanatorium, spec, synth  # noqa: E402
 
 FS, BPM = 44100.0, 200.0
 X = synth.kick_loop(FS, BPM, hits=4)
@@ -30,7 +34,7 @@ CENTERS = CENTERS[(CENTERS > 30) & (CENTERS < 16000)]
 
 
 def render(pn):
-    l, r = engine.render(X, pn, FS, BPM)
+    l, r = sanatorium.render(X, pn, FS, BPM)  # whole plugin (SSSMASH! only when its param is on)
     return 0.5 * (l + r), 0.5 * (l - r)
 
 
@@ -88,13 +92,20 @@ def compare(a, b):
 
 
 def main(keys):
-    knobs = [p for p in spec.PARAMS if p[6] != "list" and (not keys or p[0] in keys)]
+    knobs = [p for p in spec.PARAMS if p[6] != "list"]
+    if keys == ["ott"]:
+        knobs = [p for p in knobs if p[0].startswith("ott")]
+    elif keys == ["kick"]:
+        knobs = [p for p in knobs if spec.INDEX[p[0]] < spec.NUM_KICK]
+    elif keys:
+        knobs = [p for p in knobs if p[0] in keys]
     base = spec.defaults_norm()
+    smash = spec.make_params(sssmash="On")
     print(f"{'knob':15s} {'range':>18s} | {'level':>6s} {'shape':>6s} {'peak':>6s} {'hit':>6s} {'tf':>6s} {'side':>6s}   (min -> max, dB)")
     for p in knobs:
         key, unit, lo, hi = p[0], p[2], p[3], p[4]
         i = spec.INDEX[key]
-        p0, p1 = base.copy(), base.copy()
+        p0, p1 = (smash if key.startswith("ott") else base).copy(), (smash if key.startswith("ott") else base).copy()
         p0[i], p1[i] = 0.0, 1.0
         level, shape, peak, hit, tf, side = compare(render(p0), render(p1))
         weak = "  <- weak" if abs(level) < 1.5 and max(peak, hit, tf, abs(side)) < 3.0 else ""

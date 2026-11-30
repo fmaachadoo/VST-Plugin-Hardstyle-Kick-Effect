@@ -26,12 +26,25 @@ enum ParamIds : uint32_t
 	kSssmash, kHysteria,
 	// Header: kick preset selector (docs/SANATORIUM_SPEC.md Part 2). Loader, not automatable.
 	kPreset,
+	// SANATORIUM tab (SANATORIUM_SPEC §4.5). Hysteria Preset: ID reserved here, DSP + UI in Part 6.
+	kHysteriaPreset, kOttPreset, kOttStage,
+	// SSSMASH! OTT 1, 2, 3: 12 knobs each (order inside a stage = Dsp::Ott::Key). See ottParam().
+	kOttFirst,
+	kOttEnd = kOttFirst + 36,
 
-	kNumParams
+	kNumParams = kOttEnd
 };
 
 // Params 0 .. kNumKickParams-1 = the KICK + MOD sound (what RESET and kick presets set).
 inline constexpr uint32_t kNumKickParams = kSssmash;
+
+// SSSMASH! OTT params: value = OTT's own normalized value (0..1), same curves as the real OTT.
+inline constexpr int kOttStages = 3;
+inline constexpr int kOttKeys = 12; // = Dsp::Ott::kNumKeys
+inline constexpr uint32_t ottParam (int stage, int key) { return kOttFirst + stage * kOttKeys + key; }
+inline constexpr bool isOttParam (uint32_t id) { return id >= kOttFirst && id < kOttEnd; }
+inline constexpr int ottStageOf (uint32_t id) { return static_cast<int> (id - kOttFirst) / kOttKeys; }
+inline constexpr int ottKeyOf (uint32_t id) { return static_cast<int> (id - kOttFirst) % kOttKeys; }
 
 enum class Scale { Lin, Log, List };
 
@@ -65,12 +78,32 @@ namespace Options {
 	inline constexpr const char* lfoShapes[] = {"Sine", "Triangle", "Saw Up", "Saw Down"};
 	inline constexpr const char* onOff[] = {"Off", "On"};
 	inline constexpr const char* presets[] = {"Default", "Type Alpha", "Type Beta"}; // values: presets.h
+	inline constexpr const char* ottPresets[] = {"Default"};                          // values: presets.h
+	inline constexpr const char* ottStages[] = {"OTT 1", "OTT 2", "OTT 3"};
 } // namespace Options
 
 enum LfoTarget { kTgtOff, kTgtDrive, kTgtTok, kTgtTone, kTgtSub, kTgtCrunch, kTgtDensity, kTgtWidth, kNumTargets };
 
 #define UK_LIST(arr) Scale::List, 0, arr, int (sizeof (arr) / sizeof (arr[0]))
 #define UK_LISTRANGE(arr) 0, double (sizeof (arr) / sizeof (arr[0]) - 1)
+// One OTT knob: Lin 0..1 without zone = plain value is the normalized OTT value (display: ottformat.h).
+#define UK_OTT_KNOB(S, K, NAME, LABEL, TECH, DEF) \
+	{static_cast<ParamIds> (kOttFirst + ((S) - 1) * kOttKeys + (K)), "OTT" #S " " NAME, LABEL, TECH, "", 0, 1, DEF, \
+	 Scale::Lin, 3, nullptr, 0}
+// One OTT stage (S = 1..3): 12 defaults in Dsp::Ott::Key order.
+#define UK_OTT(S, dep, tim, ing, outg, thl, thm, thh, gl, gm, gh, up, dn) \
+	UK_OTT_KNOB (S, 0, "Depth", "DEPTH", "Amount", dep), \
+	UK_OTT_KNOB (S, 1, "Time", "TIME", "Release", tim), \
+	UK_OTT_KNOB (S, 2, "In Gain", "IN GAIN", "Before bands", ing), \
+	UK_OTT_KNOB (S, 3, "Out Gain", "OUT GAIN", "After bands", outg), \
+	UK_OTT_KNOB (S, 4, "Thresh L", "THRESH L", "< 88 Hz", thl), \
+	UK_OTT_KNOB (S, 5, "Thresh M", "THRESH M", "88 Hz - 2.5 kHz", thm), \
+	UK_OTT_KNOB (S, 6, "Thresh H", "THRESH H", "> 2.5 kHz", thh), \
+	UK_OTT_KNOB (S, 7, "Gain L", "GAIN L", "< 88 Hz", gl), \
+	UK_OTT_KNOB (S, 8, "Gain M", "GAIN M", "88 Hz - 2.5 kHz", gm), \
+	UK_OTT_KNOB (S, 9, "Gain H", "GAIN H", "> 2.5 kHz", gh), \
+	UK_OTT_KNOB (S, 10, "Upward", "UPWARD", "Lifts quiet parts", up), \
+	UK_OTT_KNOB (S, 11, "Downward", "DOWNWARD", "Squashes loud parts", dn)
 
 // clang-format off
 inline constexpr ParamSpec kSpecs[kNumParams] = {
@@ -121,10 +154,29 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 	{kSssmash,    "SSSMASH!",    "SSSMASH!", "OTT x3 + limiter", "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
 	{kHysteria,   "HYSTERIA",    "HYSTERIA", "2nd engine",       "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
 	{kPreset,     "Preset",      "PRESET",   "Loads KICK + MOD", "", UK_LISTRANGE (Options::presets), 0, UK_LIST (Options::presets)},
+
+	{kHysteriaPreset, "Hysteria Preset", "PRESET", "Engine B sound", "", UK_LISTRANGE (Options::presets), 2, UK_LIST (Options::presets)},
+	{kOttPreset,  "OTT Preset",  "OTT PRESET", "Loads OTT 1-3",  "", UK_LISTRANGE (Options::ottPresets), 0, UK_LIST (Options::ottPresets)},
+	{kOttStage,   "OTT Stage",   "OTT STAGE",  "Knobs show",     "", UK_LISTRANGE (Options::ottStages), 0, UK_LIST (Options::ottStages)},
+
+	// SSSMASH! "Default" OTT preset = SANATORIUM_SPEC §3.1 (exact normalized values). Same as presets.h kOttPresets[0].
+	//      depth time  in     out  th_l  th_m      th_h  g_l    g_m  g_h  up   down
+	UK_OTT (1, 1.0, 0.5, 0.5,   0.5, 0.5, 0.5,      0.5, 0.5,   0.5, 0.5, 0.5, 0.33),
+	UK_OTT (2, 1.0, 0.5, 0.5,   0.5, 0.5, 0.5,      0.0, 0.51,  0.5, 0.5, 0.5, 0.15),
+	UK_OTT (3, 1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155),
 };
 // clang-format on
 #undef UK_LIST
 #undef UK_LISTRANGE
+#undef UK_OTT_KNOB
+#undef UK_OTT
+
+static_assert ([] {
+	for (uint32_t i = 0; i < kNumParams; ++i)
+		if (kSpecs[i].id != i)
+			return false;
+	return true;
+}(), "kSpecs order != ParamIds");
 
 inline const ParamSpec& spec (uint32_t id) { return kSpecs[id]; }
 
@@ -180,8 +232,8 @@ inline double toPlain (uint32_t id, double n)
 inline double toNorm (uint32_t id, double plain)
 {
 	const ParamSpec& s = kSpecs[id];
-	if (s.scale == Scale::List)
-		return (plain - s.min) / (s.max - s.min);
+	if (s.scale == Scale::List) // 1-option list (OTT Preset for now): always 0
+		return s.max > s.min ? (plain - s.min) / (s.max - s.min) : 0.0;
 	const Warp w = warpOf (id);
 	const double u = s.scale == Scale::Log ? std::log (plain) : plain;
 	if (u < w.u1 && w.u1 > w.u0)

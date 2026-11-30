@@ -27,15 +27,23 @@ struct Card
 	std::string hint = {}; // optional muted text in the middle (placeholder cards)
 };
 
+// Small static text inside a card, e.g. a label over a control that has none (selector-label style).
+struct Caption
+{
+	VSTGUI::CRect rect;
+	std::string text;
+};
+
 class PanelView : public VSTGUI::CView
 {
 public:
-	PanelView (const VSTGUI::CRect& size, std::vector<Card> cards);
+	PanelView (const VSTGUI::CRect& size, std::vector<Card> cards, std::vector<Caption> captions = {});
 	void draw (VSTGUI::CDrawContext* context) override;
 
 private:
 	std::vector<Card> cards;
-	VSTGUI::SharedPointer<VSTGUI::CFontDesc> sectionFont, hintFont;
+	std::vector<Caption> captions;
+	VSTGUI::SharedPointer<VSTGUI::CFontDesc> sectionFont, hintFont, captionFont;
 };
 
 } // namespace UptempoKick

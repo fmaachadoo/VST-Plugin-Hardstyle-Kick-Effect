@@ -44,6 +44,7 @@ private:
 	void addKnob (VSTGUI::CViewContainer* tab, ParamIds id, const VSTGUI::CRect& cell, int accent, bool small);
 	void addSelector (VSTGUI::CViewContainer* tab, ParamIds id, const VSTGUI::CRect& cell, int accent);
 	void showTab (int index);
+	void showOttStage (int stage); // SANATORIUM tab: show the 12 knobs of OTT 1, 2 or 3
 	void setPreviewBpm (int index);
 	double param (uint32_t id) const;
 
@@ -54,6 +55,7 @@ private:
 	TabBar* tabBar = nullptr;
 	TabBar* bpmToggle = nullptr;
 	SelectorView* presetView = nullptr; // header kick preset selector (shows the "edited" dot)
+	SelectorView* ottPresetView = nullptr; // SANATORIUM tab OTT preset selector (same dot)
 	KickPreview* preview = nullptr;
 	EnvelopeGraph* graph = nullptr;
 	VSTGUI::SharedPointer<VSTGUI::CVSTGUITimer> pulseTimer; // expert-zone pulse (UI only)

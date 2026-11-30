@@ -52,6 +52,9 @@ tresult PLUGIN_API Processor::setupProcessing (ProcessSetup& setup)
 	outL.assign (n, 0.0);
 	outR.assign (n, 0.0);
 	engine.prepare (setup.sampleRate);
+	for (auto& d : ottDirty)
+		d = true;
+	pushOtt (); // values first: prepare() computes the OTT coefficients for the new sample rate
 	sanatorium.prepare (setup.sampleRate);
 	return AudioEffect::setupProcessing (setup);
 }
@@ -64,6 +67,20 @@ tresult PLUGIN_API Processor::setActive (TBool state)
 		sanatorium.reset ();
 	}
 	return AudioEffect::setActive (state);
+}
+
+void Processor::pushOtt ()
+{
+	static_assert (Dsp::Ott::kNumKeys == kOttKeys, "params.h OTT keys != Dsp::Ott");
+	for (int k = 0; k < kOttStages; ++k)
+	{
+		if (!ottDirty[k].exchange (false))
+			continue;
+		double raw[kOttKeys];
+		for (int j = 0; j < kOttKeys; ++j)
+			raw[j] = engine.getParam (ottParam (k, j));
+		sanatorium.setOtt (k, raw);
+	}
 }
 
 template <typename SampleType>
@@ -115,11 +132,16 @@ tresult PLUGIN_API Processor::process (ProcessData& data)
 			ParamValue value;
 			int32 offset;
 			const int32 points = queue->getPointCount ();
-			if (points > 0 && queue->getPoint (points - 1, offset, value) == kResultTrue &&
-			    queue->getParameterId () < kNumParams)
-				engine.setParam (queue->getParameterId (), value);
+			const ParamID id = queue->getParameterId ();
+			if (points > 0 && queue->getPoint (points - 1, offset, value) == kResultTrue && id < kNumParams)
+			{
+				engine.setParam (id, value);
+				if (isOttParam (id))
+					ottDirty[ottStageOf (id)] = true;
+			}
 		}
 	}
+	pushOtt (); // OTT knobs: new coefficients once per block (only the stages that changed)
 
 	// Host tempo -> kick length + LFO sync. Falls back to 200 BPM.
 	if (data.processContext && (data.processContext->state & ProcessContext::kTempoValid))
@@ -154,6 +176,8 @@ tresult PLUGIN_API Processor::setState (IBStream* state)
 		return kResultFalse;
 	for (uint32_t i = 0; i < kNumParams; ++i)
 		engine.setParam (i, values[i]);
+	for (auto& d : ottDirty)
+		d = true; // applied at the start of the next process()
 	return kResultOk;
 }
 

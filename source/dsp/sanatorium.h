@@ -25,18 +25,19 @@ public:
 	static constexpr double kFadeMs = 10.0;
 	static constexpr int kBLatency = Halfband::kTotalLatency; // Part 6: engine B (same latency as A)
 
-	// SSSMASH! "Default" OTT preset (SANATORIUM_SPEC §3.1, exact normalized values) = ott.py SSSMASH_DEFAULT.
-	static constexpr double kSmashDefault[3][Ott::kNumKeys] = {
-		// depth time  in     out  th_l  th_m      th_h  g_l    g_m  g_h  up   down
-		{1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.33},          // OTT 1
-		{1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.51, 0.5, 0.5, 0.5, 0.15},         // OTT 2
-		{1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155}, // OTT 3
-	};
-
-	void prepare (double fs) // allocates
+	// OTT k (0..2) <- its 12 values (OTT's own normalized values, Ott::Key order). Recomputes the
+	// coefficients -> call when a value changes (once per block at most), not per sample. No allocation.
+	void setOtt (int k, const double* raw)
 	{
+		std::copy (raw, raw + Ott::kNumKeys, ottRaw[k]);
+		ott[k].setParams (ottRaw[k], fs);
+	}
+
+	void prepare (double sampleRate) // allocates
+	{
+		fs = sampleRate;
 		for (int k = 0; k < 3; ++k)
-			ott[k].setParams (kSmashDefault[k], fs);
+			ott[k].setParams (ottRaw[k], fs);
 		lim.prepare (fs);
 		dryLen = 3 * Ott::kLookahead + lim.latency ();
 		dryL.assign (dryLen, 0.0);
@@ -97,6 +98,8 @@ public:
 
 private:
 	Ott ott[3];
+	double ottRaw[3][Ott::kNumKeys] {}; // set by the processor (setOtt) from the OTT params
+	double fs = 44100.0;
 	Limiter lim;
 	std::vector<double> dryL, dryR, bL, bR;
 	int dryLen = 1, dryPos = 0, bPos = 0;

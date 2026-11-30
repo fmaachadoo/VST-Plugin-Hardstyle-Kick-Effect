@@ -34,6 +34,10 @@ public:
 	void applyPreset (int presetIndex);
 	// True when any sound param differs from the selected kick preset (header "edited" dot).
 	bool presetEdited ();
+	// UI action: OTT preset selector (SANATORIUM tab) -> loads all 36 OTT params. Caller sets kOttPreset.
+	void applyOttPreset (int presetIndex);
+	// True when any OTT param differs from the selected OTT preset ("edited" dot).
+	bool ottPresetEdited ();
 	// UI action: set one param as a full user edit (begin/perform/end).
 	void editParam (Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue norm);
 

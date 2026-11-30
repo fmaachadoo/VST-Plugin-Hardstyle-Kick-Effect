@@ -3,6 +3,7 @@
 #include "dsp/sanatorium.h"
 #include "public.sdk/source/vst/vstaudioeffect.h"
 
+#include <atomic>
 #include <vector>
 
 namespace UptempoKick {
@@ -41,8 +42,12 @@ private:
 	void processAudio (Steinberg::Vst::AudioBusBuffers& in, Steinberg::Vst::AudioBusBuffers& out,
 	                   SampleType** inCh, SampleType** outCh, Steinberg::int32 numSamples);
 
+	void pushOtt (); // OTT params that changed -> sanatorium (coefficients). Audio thread only.
+
 	KickEngine engine;
 	Dsp::Sanatorium sanatorium; // SSSMASH! + HYSTERIA slot, after the engine
+	// Per OTT stage: params changed since the last pushOtt(). Set from setState (other thread) too.
+	std::atomic<bool> ottDirty[kOttStages] {true, true, true};
 	std::vector<double> monoIn, outL, outR; // sized in setupProcessing (not in process)
 };
 

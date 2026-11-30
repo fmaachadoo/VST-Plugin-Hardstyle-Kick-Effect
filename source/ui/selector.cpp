@@ -101,7 +101,7 @@ void SelectorView::draw (CDrawContext* ctx)
 	vr.right -= 14;
 	Draw::text (ctx, value, vr, valueFont, active ? C::textPrimary : C::textSecondary);
 
-	if (active && options.size () > 1)
+	if (active && (options.size () > 1 || edited)) // 1 option: chevron only when a click reloads it
 	{
 		const CColor cc = hovered ? C::textSecondary : C::textMuted;
 		chevron (ctx, CPoint (pill.right - 14, pill.getCenter ().y), true, cc);
@@ -127,7 +127,16 @@ void SelectorView::onMouseDownEvent (MouseDownEvent& event)
 	if (!event.buttonState.isLeft ())
 		return;
 	const CRect& r = getViewSize ();
-	step (event.mousePosition.x < r.left + r.getWidth () * 0.3 ? -1 : 1);
+	if (options.size () == 1) // single preset: a click reloads it (listener sees valueChanged)
+	{
+		beginEdit ();
+		setValueNormalized (0.f);
+		valueChanged ();
+		endEdit ();
+		invalid ();
+	}
+	else
+		step (event.mousePosition.x < r.left + r.getWidth () * 0.3 ? -1 : 1);
 	event.consumed = true;
 	event.ignoreFollowUpMoveAndUpEvents (true);
 }
@@ -156,8 +165,8 @@ void SelectorView::onMouseExitEvent (MouseExitEvent& event)
 
 // ---------------------------------------------------------------------------------------------
 TabBar::TabBar (const CRect& size, IControlListener* listener, int32_t tag, std::vector<std::string> tabs_,
-                std::vector<CCoord> widths_)
-: CControl (size, listener, tag), tabs (std::move (tabs_)), widths (std::move (widths_))
+                std::vector<CCoord> widths_, Theme::Accent accent_)
+: CControl (size, listener, tag), tabs (std::move (tabs_)), widths (std::move (widths_)), accent (accent_)
 {
 	font = Theme::Font::make (Theme::Font::Role::Tab);
 	setWantsFocus (false);
@@ -207,7 +216,7 @@ void TabBar::draw (CDrawContext* ctx)
 			auto g = Draw::gradient2 (Theme::lerp (C::surfaceHi, C::textMuted, 0.25), C::surfaceHi);
 			ctx->fillLinearGradient (p, *g, CPoint (0, seg.top), CPoint (0, seg.bottom));
 			// accent underline
-			const auto& a = Theme::Accents::hot;
+			const auto& a = accent;
 			auto pl = Draw::path (ctx);
 			const CCoord cx = seg.getCenter ().x;
 			pl->addRoundRect (CRect (cx - 10, seg.bottom - 3, cx + 10, seg.bottom - 1), 1);
@@ -233,8 +242,10 @@ void TabBar::onMouseDownEvent (MouseDownEvent& event)
 		}
 	if (i != index ())
 	{
+		beginEdit (); // = a full edit when the tag is a parameter (OTT stage)
 		setValueNormalized (n <= 1 ? 0.f : static_cast<float> (i) / static_cast<float> (n - 1));
 		valueChanged ();
+		endEdit ();
 		invalid ();
 	}
 	event.consumed = true;

@@ -17,7 +17,7 @@ import math
 import numpy as np
 
 from . import engine, limiter, ott
-from .spec import INDEX
+from .spec import INDEX, ott_raws
 
 FADE_MS = 10.0
 B_LATENCY = engine.TOTAL_LATENCY  # Part 6: engine B (same latency as A)
@@ -37,11 +37,12 @@ def delay(x, d):
     return np.concatenate([np.zeros(d), x])[: len(x)] if d else x.copy()
 
 
-def process(l, r, smash_on, fs=44100.0, ott_raws=None, parts=False):
+def process(l, r, smash_on, fs=44100.0, raws=None, parts=False):
     """l, r: engine A output. smash_on: bool, or per-sample array of targets (0/1).
+    raws: 3 x 12 OTT values (OTT's normalized values; the plugin's OTT params). None = Default (§3.1).
     The mix starts at the first target (no fade after a reset), then moves 1 / (10 ms) per sample.
     parts=True (tests): returns (dry L, wet L, mix) instead, aligned with the output."""
-    raws = ott.SSSMASH_DEFAULT if ott_raws is None else ott_raws
+    raws = ott.SSSMASH_DEFAULT if raws is None else raws
     l, r = np.asarray(l, np.float64), np.asarray(r, np.float64)
     n = len(l)
     target = np.broadcast_to(np.asarray(smash_on, np.float64), (n,))
@@ -71,11 +72,12 @@ def fade(target, step):
 
 
 def render(x, params, fs=44100.0, bpm=200.0, smash_on=None, return_hits=False):
-    """Whole plugin: engine A -> sanatorium. smash_on=None -> from the SSSMASH param."""
+    """Whole plugin: engine A -> sanatorium. smash_on=None -> from the SSSMASH param.
+    OTT 1-3 settings come from the 36 OTT params (SANATORIUM tab)."""
     params = np.asarray(params, np.float64)
     res = engine.render(x, params, fs, bpm, return_hits=return_hits)
     l, r = res[0], res[1]
     if smash_on is None:
         smash_on = 1.0 if params[INDEX["sssmash"]] >= 0.5 else 0.0
-    l, r = process(l, r, smash_on, fs)
+    l, r = process(l, r, smash_on, fs, ott_raws(params))
     return (l, r, res[2]) if return_hits else (l, r)

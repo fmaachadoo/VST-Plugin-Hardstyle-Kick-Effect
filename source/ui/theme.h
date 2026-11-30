@@ -141,6 +141,7 @@ namespace Size {
 	inline constexpr CCoord versionPillWidth = 80;
 	inline constexpr CCoord resetWidth = 104;
 	inline constexpr CCoord presetWidth = 176;  // header kick preset selector (compact selector)
+	inline constexpr CCoord ottStageWidth = 240; // OTT 1 | OTT 2 | OTT 3 switch (3 x 80)
 	inline constexpr CCoord headerGap = 8;      // gap between header pills
 } // namespace Size
 
@@ -226,8 +227,12 @@ namespace Layout {
 	inline constexpr CCoord modRow2Top = 456, modRow2Bottom = 656;
 	inline constexpr int modColumns = 10;
 
-	// SANATORIUM SETTINGS tab (cards only for now; content comes in later parts)
+	// SANATORIUM SETTINGS tab. SSSMASH! card: controls row (OTT preset, OTT stage, chain hint) + 2 x 6 knobs.
 	inline const CRect sanSmash {left, 72, right, 472};
+	inline constexpr int sanColumns = 6;                             // same grid as the KICK SOUND card
+	inline constexpr CCoord sanCtrlTop = 72 + Size::cardLabelStrip + Size::grid; // 108: selector label top
+	inline constexpr CCoord sanPillTop = sanCtrlTop + Size::selectorLabel;       // 124: pill / switch top
+	inline constexpr CCoord sanKnobTop = 170;                        // knob row 1 (row 2 = + cell + 14 = 322)
 	inline const CRect sanHysteria {left, 488, left + contentWidth / 2 - Size::cardGap / 2, 656};
 
 	// Column grid helpers: equal columns across the content width.

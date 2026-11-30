@@ -74,4 +74,40 @@ bool presetMatches (int p, Get&& get)
 	return true;
 }
 
+// ---- SSSMASH! OTT presets (SANATORIUM tab, param kOttPreset). Spec: SANATORIUM_SPEC §3.1, §5.4. ----
+// Full tables (all 3 x 12 values), as OTT's own normalized values. Same order as Options::ottPresets.
+// Mirror: lab/kicklab/presets.py OTT_PRESETS.
+using OttPreset = double[kOttStages][kOttKeys];
+inline constexpr OttPreset kOttPresets[] = {
+    // Default = OTT A, B, C of the user's FL chain (§3.1)
+    //  depth time  in     out  th_l  th_m      th_h  g_l    g_m  g_h  up   down
+    {{1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.33},
+     {1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.51, 0.5, 0.5, 0.5, 0.15},
+     {1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155}},
+};
+inline constexpr int kNumOttPresets = int (std::size (kOttPresets));
+static_assert (kNumOttPresets == int (std::size (Options::ottPresets)), "kOttPresets and Options::ottPresets differ");
+static_assert ([] {
+	for (int s = 0; s < kOttStages; ++s)
+		for (int k = 0; k < kOttKeys; ++k)
+			if (kSpecs[ottParam (s, k)].def != kOttPresets[0][s][k])
+				return false;
+	return true;
+}(), "OTT param defaults (params.h) != OTT preset Default");
+
+inline double ottPresetNorm (int p, uint32_t id)
+{
+	return kOttPresets[std::clamp (p, 0, kNumOttPresets - 1)][ottStageOf (id)][ottKeyOf (id)];
+}
+
+// True when all 36 OTT params equal OTT preset `p`. get(id) -> current normalized value.
+template <typename Get>
+bool ottPresetMatches (int p, Get&& get)
+{
+	for (uint32_t id = kOttFirst; id < kOttEnd; ++id)
+		if (std::abs (get (id) - ottPresetNorm (p, id)) > kPresetTolerance)
+			return false;
+	return true;
+}
+
 } // namespace UptempoKick

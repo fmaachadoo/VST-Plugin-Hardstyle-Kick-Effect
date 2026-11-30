@@ -24,6 +24,20 @@ LFO_RATE_BEATS = [1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 0.0625]
 LFO_SHAPES = ["Sine", "Triangle", "Saw Up", "Saw Down"]
 ON_OFF = ["Off", "On"]
 PRESETS = ["Default", "Type Alpha", "Type Beta"]  # values: kicklab/presets.py
+OTT_PRESETS = ["Default"]  # values: kicklab/presets.py OTT_PRESETS
+OTT_STAGES = ["OTT 1", "OTT 2", "OTT 3"]
+# The 12 OTT knobs, same order as ott.KEYS / Dsp::Ott::Key (not imported: ott.py needs numba).
+OTT_KEYS = ["depth", "time", "in_gain", "out_gain", "thresh_l", "thresh_m", "thresh_h",
+            "gain_l", "gain_m", "gain_h", "upward", "downward"]
+OTT_NAMES = ["Depth", "Time", "In Gain", "Out Gain", "Thresh L", "Thresh M", "Thresh H",
+             "Gain L", "Gain M", "Gain H", "Upward", "Downward"]
+# SSSMASH! "Default" OTT preset = param defaults (SANATORIUM_SPEC §3.1) = ott.SSSMASH_DEFAULT = params.h.
+OTT_DEFAULT = [
+    #  depth time  in     out  th_l  th_m      th_h  g_l    g_m  g_h  up   down
+    [1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.33],             # OTT 1
+    [1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.51, 0.5, 0.5, 0.5, 0.15],            # OTT 2
+    [1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155],   # OTT 3
+]
 
 ZONE_SHARE = 0.6  # part of the knob travel given to the expert zone
 
@@ -86,17 +100,38 @@ PARAMS = [
     S("lfo2_shape", "LFO2 Shape", LFO_SHAPES, 0),
     L("lfo2_depth", "LFO2 Depth", "%", 0, 100, 30),
     L("lfo2_fade", "LFO2 Fade", "%", 0, 100, 40),
-    # --- Bottom strip toggles (docs/SANATORIUM_SPEC.md). No DSP yet (Part 1).
+    # --- Bottom strip toggles (docs/SANATORIUM_SPEC.md). SSSMASH!: Part 4, HYSTERIA: Part 6.
     S("sssmash", "SSSMASH!", ON_OFF, 0),
     S("hysteria", "HYSTERIA", ON_OFF, 0),
     # --- Header: kick preset selector (Part 2). Loader, not automatable. No DSP.
     S("preset", "Preset", PRESETS, 0),
+    # --- SANATORIUM tab (SANATORIUM_SPEC §4.5). Hysteria Preset: ID reserved, DSP + UI in Part 6.
+    S("hysteria_preset", "Hysteria Preset", PRESETS, 2),
+    S("ott_preset", "OTT Preset", OTT_PRESETS, 0),
+    S("ott_stage", "OTT Stage", OTT_STAGES, 0),
+    # --- SSSMASH! OTT 1, 2, 3: 12 knobs each (OTT_KEYS order). Value = OTT's own normalized value:
+    #     lin 0..1, no zone -> plain == normalized. Defaults = OTT_DEFAULT (SANATORIUM_SPEC §3.1).
+    *[L(f"ott{s + 1}_{k}", f"OTT{s + 1} {OTT_NAMES[j]}", "", 0, 1, OTT_DEFAULT[s][j])
+      for s in range(3) for j, k in enumerate(OTT_KEYS)],
 ]
 
 INDEX = {p[0]: i for i, p in enumerate(PARAMS)}
 NUM = len(PARAMS)
 # Params 0 .. NUM_KICK-1 = the KICK + MOD sound (what RESET and kick presets set). = kNumKickParams
 NUM_KICK = INDEX["sssmash"]
+# SSSMASH! OTT params: OTT_FIRST + 12 * stage + key (= ottParam() in params.h).
+OTT_FIRST = INDEX["ott1_depth"]
+
+
+def ott_param(stage, key):
+    """Param index of OTT knob `key` (name or 0..11) of stage 0..2."""
+    j = OTT_KEYS.index(key) if isinstance(key, str) else key
+    return OTT_FIRST + 12 * stage + j
+
+
+def ott_raws(params):
+    """3 x 12 OTT values (OTT's normalized values) from a normalized param array."""
+    return np.asarray(params, np.float64)[OTT_FIRST:OTT_FIRST + 36].reshape(3, 12).copy()
 
 # Arrays for the numba engine.
 P_MIN = np.array([p[3] for p in PARAMS], dtype=np.float64)
@@ -151,8 +186,8 @@ def to_plain(i, n):
 
 
 def to_norm(i, plain):
-    if P_KIND[i] == 2:
-        return (plain - P_MIN[i]) / (P_MAX[i] - P_MIN[i])
+    if P_KIND[i] == 2:  # 1-option list (OTT Preset for now): always 0
+        return (plain - P_MIN[i]) / (P_MAX[i] - P_MIN[i]) if P_MAX[i] > P_MIN[i] else 0.0
     u0, u1, u2, u3, a, b = P_WARP[i]
     u = math.log(plain) if P_KIND[i] == 1 else plain
     if u < u1 and u1 > u0:

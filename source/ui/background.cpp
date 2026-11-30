@@ -101,10 +101,12 @@ void BackgroundView::draw (CDrawContext* ctx)
 }
 
 // ---------------------------------------------------------------------------------------------
-PanelView::PanelView (const CRect& size, std::vector<Card> cards_) : CView (size), cards (std::move (cards_))
+PanelView::PanelView (const CRect& size, std::vector<Card> cards_, std::vector<Caption> captions_)
+: CView (size), cards (std::move (cards_)), captions (std::move (captions_))
 {
 	sectionFont = Theme::Font::make (Role::Section);
 	hintFont = Theme::Font::make (Role::Caption);
+	captionFont = Theme::Font::make (Role::SelectorLabel);
 	setMouseEnabled (false);
 }
 
@@ -117,6 +119,8 @@ void PanelView::draw (CDrawContext* ctx)
 		if (!c.hint.empty ())
 			Draw::text (ctx, c.hint, c.rect, hintFont, C::textMuted);
 	}
+	for (const auto& c : captions)
+		Draw::text (ctx, c.text, c.rect, captionFont, C::textMuted);
 	setDirty (false);
 }
 

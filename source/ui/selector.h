@@ -2,6 +2,7 @@
 // Switch control: small label + pill showing the current option with < > arrows.
 // Click right half = next, left part = previous, wheel = step. Spec: UI_STYLE.md §6.6
 // Empty label = compact variant: the pill fills the whole view (header preset selector).
+// One option only (OTT preset list for now): a click re-sends it (= reload the preset).
 
 #include "theme.h"
 #include "vstgui/lib/controls/ccontrol.h"
@@ -41,13 +42,14 @@ private:
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> labelFont, valueFont;
 };
 
-// Tab bar in the header ("KICK" | "MOD" | ...). Not a plugin parameter, just UI state.
-// `widths` (optional) = width of each tab; empty = equal widths.
+// Segmented switch: header tabs ("KICK" | "MOD" | ...), preview BPM, OTT stage (a parameter).
+// `widths` (optional) = width of each tab; empty = equal widths. `accent` = active-tab underline.
 class TabBar : public VSTGUI::CControl
 {
 public:
 	TabBar (const VSTGUI::CRect& size, VSTGUI::IControlListener* listener, int32_t tag,
-	        std::vector<std::string> tabs, std::vector<VSTGUI::CCoord> widths = {});
+	        std::vector<std::string> tabs, std::vector<VSTGUI::CCoord> widths = {},
+	        Theme::Accent accent = Theme::Accents::hot);
 
 	void draw (VSTGUI::CDrawContext* context) override;
 	void onMouseDownEvent (VSTGUI::MouseDownEvent& event) override;
@@ -60,6 +62,7 @@ private:
 
 	std::vector<std::string> tabs;
 	std::vector<VSTGUI::CCoord> widths;
+	Theme::Accent accent;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> font;
 };
 

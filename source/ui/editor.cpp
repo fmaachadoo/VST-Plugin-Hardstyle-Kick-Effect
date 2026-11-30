@@ -1,5 +1,6 @@
 #include "editor.h"
 #include "../controller.h"
+#include "../ottformat.h"
 #include "background.h"
 #include "kickpreview.h"
 #include "knob.h"
@@ -42,6 +43,8 @@ static std::string formatValue (uint32_t id, float norm)
 	const double v = toPlain (id, norm);
 	char buf[48];
 	const std::string unit = s.unit;
+	if (isOttParam (id)) // SSSMASH! OTT knobs: like the real OTT shows them
+		return OttFormat::text (ottKeyOf (id), norm);
 	if (s.scale == Scale::List)
 		return s.options[static_cast<int> (v)];
 	if (unit == "Hz")
@@ -201,12 +204,59 @@ void Editor::buildModTab (CViewContainer* tab)
 	addKnob (tab, kTrigSens, L::knobCell (9, N, knobTop, ks), kCool, true);
 }
 
-// ---- SANATORIUM SETTINGS tab: placeholder cards (content: SANATORIUM_SPEC.md Parts 5 + 6) ------------
+// ---- SANATORIUM SETTINGS tab: SSSMASH! OTT settings (Part 5) + HYSTERIA placeholder (Part 6) -------
 void Editor::buildSanatoriumTab (CViewContainer* tab)
 {
+	const int N = L::sanColumns;
+	// Controls row: OTT PRESET (column 0) · OTT STAGE switch (centered between columns 1 and 2) · chain hint.
+	const CCoord stageCx = L::left + L::colWidth (N) * 2;
+	const CRect stage (stageCx - S::ottStageWidth / 2, L::sanPillTop, stageCx + S::ottStageWidth / 2,
+	                   L::sanPillTop + S::selectorHeight);
+	const CRect stageLabel (stage.left, L::sanCtrlTop, stage.right, L::sanPillTop - 2);
+	const CRect chain (L::left + L::colWidth (N) * 3, stage.top, L::sanSmash.right - S::cardPadding, stage.bottom);
 	tab->addView (new PanelView (CRect (0, 0, L::width, L::height),
-	                             {{L::sanSmash, "SSSMASH!  ·  OTT x3 + LIMITER", "OTT settings: coming soon"},
-	                              {L::sanHysteria, "HYSTERIA", "Hysteria preset: coming soon"}}));
+	                             {{L::sanSmash, "SSSMASH!  \xC2\xB7  OTT x3 + LIMITER"},
+	                              {L::sanHysteria, "HYSTERIA", "Hysteria preset: coming soon"}},
+	                             {{stageLabel, "OTT STAGE"},
+	                              {chain, "IN  \xE2\x86\x92  OTT 1  \xE2\x86\x92  OTT 2  \xE2\x86\x92  OTT 3  "
+	                                      "\xE2\x86\x92  LIMITER"}}));
+
+	addSelector (tab, kOttPreset, L::selectorCell (L::colCenter (0, N), L::sanCtrlTop), kCool);
+	ottPresetView = static_cast<SelectorView*> (controls[kOttPreset]);
+	ottPresetView->setEdited (ctrl->ottPresetEdited ());
+
+	auto* stageBar = new TabBar (stage, this, static_cast<int32_t> (kOttStage), {"OTT 1", "OTT 2", "OTT 3"}, {},
+	                             Theme::Accents::cool);
+	stageBar->setValueNormalized (static_cast<float> (param (kOttStage)));
+	tab->addView (stageBar);
+	controls[kOttStage] = stageBar;
+
+	// 12 knobs per OTT stage, same 2 x 6 grid as the KICK SOUND card. Only the chosen stage is visible.
+	const auto& ks = Theme::kKnobMedium;
+	const CCoord row1 = L::sanKnobTop;
+	const CCoord row2 = row1 + ks.cellHeight () + 14;
+	const int r1[] = {Dsp::Ott::kDepth, Dsp::Ott::kTime, Dsp::Ott::kInGain,
+	                  Dsp::Ott::kOutGain, Dsp::Ott::kUpward, Dsp::Ott::kDownward};
+	const int r2[] = {Dsp::Ott::kThreshL, Dsp::Ott::kThreshM, Dsp::Ott::kThreshH,
+	                  Dsp::Ott::kGainL, Dsp::Ott::kGainM, Dsp::Ott::kGainH};
+	for (int k = 0; k < kOttStages; ++k)
+		for (int i = 0; i < 6; ++i)
+		{
+			const auto a = static_cast<ParamIds> (ottParam (k, r1[i]));
+			const auto b = static_cast<ParamIds> (ottParam (k, r2[i]));
+			addKnob (tab, a, L::knobCell (i, N, row1, ks), kCool, false);
+			addKnob (tab, b, L::knobCell (i, N, row2, ks), kCool, false);
+		}
+	showOttStage (static_cast<int> (toPlain (kOttStage, param (kOttStage))));
+}
+
+void Editor::showOttStage (int stage)
+{
+	for (uint32_t id = kOttFirst; id < kOttEnd; ++id)
+		if (controls[id])
+			controls[id]->setVisible (ottStageOf (id) == stage);
+	if (tabs[2])
+		tabs[2]->invalid ();
 }
 
 bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
@@ -292,6 +342,7 @@ void PLUGIN_API Editor::close ()
 	tabBar = nullptr;
 	bpmToggle = nullptr;
 	presetView = nullptr;
+	ottPresetView = nullptr;
 	preview = nullptr;
 	graph = nullptr;
 	if (frame)
@@ -362,6 +413,8 @@ void Editor::valueChanged (CControl* control)
 		ctrl->applyStyle (static_cast<int> (toPlain (kStyle, v)));
 	if (id == kPreset) // load it (only here = a user click; never on project load)
 		ctrl->applyPreset (static_cast<int> (toPlain (kPreset, v)));
+	if (id == kOttPreset) // same for the OTT preset (SANATORIUM tab)
+		ctrl->applyOttPreset (static_cast<int> (toPlain (kOttPreset, v)));
 }
 
 void Editor::onParameterChanged (ParamID id, ParamValue value)
@@ -382,6 +435,10 @@ void Editor::onParameterChanged (ParamID id, ParamValue value)
 		graph->invalid ();
 	if (presetView && (id < kNumKickParams || id == kPreset))
 		presetView->setEdited (ctrl->presetEdited ());
+	if (ottPresetView && (isOttParam (id) || id == kOttPreset))
+		ottPresetView->setEdited (ctrl->ottPresetEdited ());
+	if (id == kOttStage)
+		showOttStage (static_cast<int> (toPlain (kOttStage, value)));
 }
 
 } // namespace UptempoKick

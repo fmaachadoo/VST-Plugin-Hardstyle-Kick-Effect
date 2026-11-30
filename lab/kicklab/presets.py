@@ -48,3 +48,31 @@ def apply_preset(name, params=None):
 def preset_matches(name, params):
     """True when every sound param equals preset `name` (the 'edited dot' is off)."""
     return all(abs(params[i] - preset_norm(name, i)) <= TOLERANCE for i in range(spec.NUM_KICK))
+
+
+# ---- SSSMASH! OTT presets (SANATORIUM tab, param "ott_preset"). MUST mirror presets.h kOttPresets. ----
+# Full 3 x 12 tables, OTT's own normalized values (spec.OTT_KEYS order). Spec: SANATORIUM_SPEC §3.1, §5.4.
+OTT_PRESETS = {
+    # Default = OTT A, B, C of the user's FL chain (§3.1)
+    "Default": np.array([
+        #  depth time  in     out  th_l  th_m      th_h  g_l    g_m  g_h  up   down
+        [1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.33],
+        [1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.51, 0.5, 0.5, 0.5, 0.15],
+        [1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155],
+    ]),
+}
+assert list(OTT_PRESETS) == spec.OTT_PRESETS, "presets.py and spec.OTT_PRESETS differ"
+assert np.array_equal(OTT_PRESETS["Default"], spec.OTT_DEFAULT), "OTT preset Default != param defaults"
+
+
+def apply_ott_preset(name, params=None):
+    """Normalized param array with OTT preset `name` loaded into the 36 OTT params (+ the OTT Preset param)."""
+    out = spec.defaults_norm() if params is None else np.array(params, dtype=np.float64)
+    out[spec.OTT_FIRST:spec.OTT_FIRST + 36] = OTT_PRESETS[name].ravel()
+    out[spec.INDEX["ott_preset"]] = spec.to_norm(spec.INDEX["ott_preset"], spec.OTT_PRESETS.index(name))
+    return out
+
+
+def ott_preset_matches(name, params):
+    """True when all 36 OTT params equal OTT preset `name` (the 'edited dot' is off)."""
+    return bool(np.all(np.abs(spec.ott_raws(params) - OTT_PRESETS[name]) <= TOLERANCE))

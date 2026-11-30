@@ -35,6 +35,12 @@ CASES = {
     "smash_defaults": dict(sssmash="On"),
     "smash_hardA_3st_8x": dict(sssmash="On", dist_type="Hard A", stages="3", quality="8x", output=-9.75),
     "smash_fold_os_off": dict(sssmash="On", dist_type="Fold", quality="Off", width=60, output=-24),
+    # SANATORIUM OTT knobs (Part 5): every control type moved, also extremes (muted band, Time 0 %, max gain)
+    "smash_ott_custom": dict(sssmash="On", ott1_depth=0.6, ott1_time=0.8, ott1_out_gain=0.7, ott1_upward=0.0,
+                             ott2_in_gain=0.3, ott2_thresh_l=0.8, ott2_thresh_m=0.2, ott2_gain_m=0.9,
+                             ott2_time=0.0, ott3_gain_h=0.0, ott3_upward=1.0, ott3_downward=0.9,
+                             ott3_in_gain=1.0, ott3_depth=0.35),
+    "ott_custom_smash_off": dict(ott1_depth=0.2, ott2_in_gain=1.0, ott3_gain_l=0.0),  # off = OTT knobs do nothing
 }
 CEIL = limiter.CEIL + 1e-6  # float32 output rounding
 
@@ -78,7 +84,7 @@ for name, over in CASES.items():
     bpm_used = bpm_used or bpm
     rms = float(np.sqrt(np.mean(y ** 2)))
     peak = float(np.max(np.abs(y)))
-    print(f"{name:18s} max|plugin-proto|={err:.2e}  lag={lag:+d}  host_bpm={bpm:.0f}  rms={rms:.3f}  "
+    print(f"{name:20s} max|plugin-proto|={err:.2e}  lag={lag:+d}  host_bpm={bpm:.0f}  rms={rms:.3f}  "
           f"peak={20 * np.log10(peak):+.2f} dBFS")
     worst = max(worst, err)
     if over.get("sssmash") == "On" and peak > CEIL:
@@ -171,7 +177,7 @@ for t, on in tog:
         gap = max(gap, abs(db))
         msg += f"  wet level 1st 1.5 ms vs steady={db:+.1f} dB"
     print(msg)
-print(f"{'smash_toggle':18s} max|plugin-proto|={err:.2e}  lag={lag:+d}  click ratio={click:.3f} (<= 1.05)  "
+print(f"{"smash_toggle":20s} max|plugin-proto|={err:.2e}  lag={lag:+d}  click ratio={click:.3f} (<= 1.05)  "
       f"turn-on gap={gap:.1f} dB (<= 6)")
 worst = max(worst, err)
 if click > 1.05 or gap > 6.0:

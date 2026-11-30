@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "ottformat.h"
 #include "params.h"
 #include "presets.h"
 #include "state.h"
@@ -29,6 +30,27 @@ public:
 	}
 };
 
+// SSSMASH! OTT knob: normalized value = OTT's own value. FL shows / types it like the real OTT
+// ("+10.4 dB", "179", "66 %"), see ottformat.h.
+class OttParameter : public Parameter
+{
+public:
+	OttParameter (const TChar* title, ParamID id, ParamValue def)
+	: Parameter (title, id, nullptr, def, 0, ParameterInfo::kCanAutomate)
+	{
+	}
+	void toString (ParamValue n, String128 out) const override
+	{
+		UString (out, 128).fromAscii (OttFormat::text (ottKeyOf (getInfo ().id), n).c_str ());
+	}
+	bool fromString (const TChar* in, ParamValue& n) const override
+	{
+		char buf[128] {};
+		UString (const_cast<TChar*> (in), 128).toAscii (buf, 128);
+		return OttFormat::parse (ottKeyOf (getInfo ().id), buf, n);
+	}
+};
+
 void toTChar (const char* s, String128 out)
 {
 	UString (out, 128).fromAscii (s);
@@ -48,11 +70,15 @@ tresult PLUGIN_API Controller::initialize (FUnknown* context)
 		String128 title, units;
 		toTChar (s.name, title);
 		toTChar (s.unit, units);
-		// Style switch + kick preset = loaders, not something to automate.
-		const int32 flags = (i == kStyle || i == kPreset) ? 0 : ParameterInfo::kCanAutomate;
+		// Loaders (style, presets) + view settings (OTT stage): not something to automate.
+		// Hysteria Preset: not automatable for now (Part 6 decides).
+		const bool loader = i == kStyle || i == kPreset || i == kHysteriaPreset || i == kOttPreset || i == kOttStage;
+		const int32 flags = loader ? 0 : ParameterInfo::kCanAutomate;
 
 		Parameter* p = nullptr;
-		if (s.scale == Scale::List)
+		if (isOttParam (i))
+			p = new OttParameter (title, i, defaultNorm (i));
+		else if (s.scale == Scale::List)
 		{
 			auto* list = new StringListParameter (title, i, nullptr, flags | ParameterInfo::kIsList);
 			for (int k = 0; k < s.numOptions; ++k)
@@ -120,6 +146,18 @@ void Controller::applyPreset (int presetIndex)
 	// editParam -> does NOT run applyStyle (that would overwrite the preset's MOD values).
 	for (uint32_t id = 0; id < kNumKickParams; ++id)
 		editParam (id, presetNorm (presetIndex, id));
+}
+
+void Controller::applyOttPreset (int presetIndex)
+{
+	for (uint32_t id = kOttFirst; id < kOttEnd; ++id)
+		editParam (id, ottPresetNorm (presetIndex, id));
+}
+
+bool Controller::ottPresetEdited ()
+{
+	const int p = static_cast<int> (toPlain (kOttPreset, getParamNormalized (kOttPreset)));
+	return !ottPresetMatches (p, [this] (uint32_t id) { return getParamNormalized (id); });
 }
 
 bool Controller::presetEdited ()
