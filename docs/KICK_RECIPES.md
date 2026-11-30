@@ -189,6 +189,9 @@ All curves start on **each kick hit** (trigger) and run for **one kick length**.
 - Exact chain, fixed values, ranges and defaults: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) §3–§5.
 - Everything in R1.4 is automatic: punch env (gain + freq sweep), sub env, OTT-mix env, tail fade. Plus 2 tempo-synced LFOs.
 - Not built yet: resonance finder (R1.6), MIDI trigger, input/output meters.
+- v0.4: gain staging from R1.5 built (−9 dB headroom before the post-EQ, post Tok + Punch bells). Before it, every stage
+  clipped to a square wave and pre-EQ knobs (Tok, Tone, Punch) changed almost nothing. Wider knob ranges with the
+  expert range shown on the knob (PLUGIN_DESIGN §3.3).
 
 ---
 

@@ -1,6 +1,6 @@
 # Plugin Design — Controls, Envelopes, LFOs
 
-> Concepts + numbers only. **No code.** Status: ✅ **v0.2 implemented** (recipe R1, 2026-11-30).
+> Concepts + numbers only. **No code.** Status: ✅ **v0.4 implemented** (recipe R1 + expert zones, 2026-11-30).
 > Recipes and the sound theory behind them: [`KICK_RECIPES.md`](KICK_RECIPES.md).
 > Visual style: [`UI_STYLE.md`](UI_STYLE.md).
 > Source of truth for values: `source/params.h` (C++) = `lab/kicklab/spec.py` (Python). Keep this doc in sync.
@@ -52,20 +52,40 @@ Root note → tail frequency (always in the 38–74 Hz zone):
 
 Row 1 = character (hot accent). Row 2 = body + tail (cool accent).
 
-| Knob | Tech name | Range | Default | Why this default |
-|---|---|---|---|---|
-| **Drive** | Pre-gain | 0–100 % (= 0 → +36 dB) | **75 %** (+27 dB) | Stage 1 near "Fast Dist at max" without full fizz |
-| **Tok** | Mid bell gain | 0 → +12 dB | **+8.4 dB** | Tutorials: +8–9 dB around 700 Hz |
-| **Tone** | Mid bell freq | 300–1500 Hz (log) | **700 Hz** | Center of the 500–1000 Hz "tone" zone. **Snaps to a harmonic of Root** |
-| **Punch** | Attack boost | 0 → +12 dB | **+8.4 dB** | Strong hit, the punch env shapes it |
-| **Crunch** | Presence bell 4 kHz | 0 → +9 dB | **+2.7 dB** | Gentle: highs get painful fast |
-| **Mud cut** | Bell @ 300 Hz | 0 → −12 dB | **−6 dB** | Recipe value |
-| **Sub** | Low res gain | 0 → +12 dB | **+6 dB** | Peak of the sub envelope |
-| **Reso** | Low res Q | Q 1–12 (log) | **Q 3** | Singing tail, not whistling. Auto bass compensation lowers gain at high Q |
-| **Density** | OTT mix | 0–100 % | **60 %** | × density env → ~12 % on hit, ~48 % on tail |
-| **Width** | Side > 200 Hz | 0–100 % | **20 %** | Little air, sub stays mono |
-| **Length** | Kick length | 50–100 % of a beat | **95 %** | Ends before the next kick |
-| **Output** | Gain before safety clip | −24 → +6 dB | **0 dB** | |
+| Knob | Tech name | Range | Expert zone | Default | Why this default |
+|---|---|---|---|---|---|
+| **Drive** | Pre-gain | 0–100 % (= 0 → +36 dB) | 60–90 % | **75 %** (+27 dB) | Stage 1 near "Fast Dist at max" without full fizz |
+| **Tok** | Mid bell gain | 0 → +24 dB | +6…+12 dB | **+8.4 dB** | Tutorials: +8–9 dB around 700 Hz |
+| **Tone** | Mid bell freq | 200–2500 Hz (log) | 500–1000 Hz | **700 Hz** | Center of the 500–1000 Hz "tone" zone. **Snaps to a harmonic of Root** |
+| **Punch** | Attack boost | 0 → +24 dB | +6…+12 dB | **+8.4 dB** | Strong hit, the punch env shapes it |
+| **Crunch** | Presence bell 4 kHz | 0 → +18 dB | 0…+6 dB | **+2.7 dB** | Gentle: highs get painful fast |
+| **Mud cut** | Bell @ 300 Hz | 0 → −18 dB | −3…−9 dB | **−6 dB** | Recipe value |
+| **Sub** | Low res gain | 0 → +18 dB | +3…+9 dB | **+6 dB** | Peak of the sub envelope |
+| **Reso** | Low res Q | Q 0.7–24 (log) | Q 2–6 | **Q 3** | Singing tail, not whistling. Auto bass compensation lowers gain at high Q |
+| **Density** | OTT mix | 0–100 % | 40–80 % | **60 %** | × density env → ~12 % on hit, ~48 % on tail |
+| **Width** | Side > 200 Hz | 0–100 % | 0–40 % | **20 %** | Little air, sub stays mono |
+| **Length** | Kick length | 25–100 % of a beat | 85–100 % | **95 %** | Ends before the next kick |
+| **Output** | Gain before safety clip | −24 → +6 dB | — | **0 dB** | Utility, no zone |
+
+### 3.3 Expert zone + knob curve (v0.4)
+
+Idea: **freedom + guidance.** Ranges are wide, the expert range is shown on the knob.
+
+```
+        ╭── thin arc = expert zone
+     ╱ ▓▓▓▓▓▓▓▓ ╲         lighter track inside the zone
+    │    (●)     │        value text turns amber outside the zone
+```
+
+| Rule | Value |
+|---|---|
+| Zone share of the knob turn | **at least 60 %** (`kZoneShare`). Below / above the zone share the other 40 %, in proportion to their real size. |
+| Inside each part | linear (or log for Hz / Q) |
+| Zone already ≥ 60 % of the range | no bending |
+| Knobs without zone | Output, LFO depth / fade (depend on the target) |
+| Source of truth | `source/params.h` (`zoneLo/zoneHi`, `warpOf`) = `lab/kicklab/spec.py` (`_warp`) |
+
+Measure how much a knob really changes the sound: `lab/knob_range_check.py` (min vs max for every knob).
 
 ## 4. MOD tab
 
@@ -76,10 +96,10 @@ Kick length = Length × one beat (host BPM; 200 BPM if the host sends none).
 
 | Envelope | Moves | Shape | Knobs (default) |
 |---|---|---|---|
-| **Punch** | Punch bell gain **and** frequency (sweeps high → low) | 1 on hit → 0 at *Time*, curved | Time 2–30 % (**10 %** ≈ 28 ms @ 200 BPM) · From 500–5000 Hz (**1.6 kHz**) · To 100–1000 Hz (**280 Hz**) |
-| **Sub** | Resonant sub bands (stage 2, 3, post-EQ) | 1 on hit → *Hold* by *Decay* → hold → slides down by *Slide* from 70 % | Decay 5–60 % (**25 %**) · Hold 0–100 % (**50 %**) · Slide 0–100 % (**30 %**) |
+| **Punch** | Punch bell gain **and** frequency (sweeps high → low) | 1 on hit → 0 at *Time*, curved | Time 1–50 % (**10 %** ≈ 28 ms @ 200 BPM) · From 300–8000 Hz (**1.6 kHz**) · To 50–1500 Hz (**280 Hz**) |
+| **Sub** | Resonant sub bands (stage 2, 3, post-EQ) | 1 on hit → *Hold* by *Decay* → hold → slides down by *Slide* from 70 % | Decay 2–90 % (**25 %**) · Hold 0–100 % (**50 %**) · Slide 0–100 % (**30 %**) |
 | **Density** | OTT mix (× Density knob) | *Start* → smooth rise between *Rise at* and *Rise to* → *End* | Start (**20 %**) · End (**80 %**) · Rise at (**25 %**) · Rise to (**60 %**) |
-| **Tail** | Output level (gate) | 1 → cosine fade over the last *Fade* → 0 after the kick, until the next hit | Fade 0–30 % (**10 %**) |
+| **Tail** | Output level (gate) | 1 → cosine fade over the last *Fade* → 0 after the kick, until the next hit | Fade 0–50 % (**10 %**) |
 
 ```
  1.0 ┤P S                                   T T T T T T T T T T T T T╲
@@ -92,6 +112,20 @@ Kick length = Length × one beat (host BPM; 200 BPM if the host sends none).
      0%   10%       25%                 60%       70%            90%   100%
      P = punch   S = sub   D = density   T = tail gate
 ```
+
+Expert zones (MOD tab):
+
+| Knob | Zone | Knob | Zone |
+|---|---|---|---|
+| Punch Time | 5–15 % | Dens Start | 10–30 % |
+| Punch From | 1–3 kHz | Dens End | 60–90 % |
+| Punch To | 180–450 Hz | Rise at | 15–45 % |
+| Sub Decay | 10–40 % | Rise to | 45–85 % |
+| Sub Hold | 30–70 % | Tail Fade | 5–15 % |
+| Sub Slide | 0–40 % | Trig Sens | 30–70 % |
+
+Note: Decay / Slide / Punch Time / density timing knobs are **subtle by nature**: they only move *when* a small swing
+happens. Make them stronger with a bigger swing: more Sub, lower Hold, more Punch, more Density.
 
 ### 4.2 LFOs (2×)
 
@@ -153,13 +187,15 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
      │
      └► [pad delay] ► UPSAMPLE ×1/2/4/8
           Stage 1: Low cut (0.7×root) ► Punch bell (env) ► Tok bell ► Sub bell (+½ Sub) ► Drive ► Shaper ► DC block
-          Stage 2: Tok bell (×0.5) ► Res sub bell (env) ► Drive ×0.6 ► Shaper ► DC block
-          Stage 3: Tok bell (×0.3) ► Res sub bell (env ×0.5) ► Drive ×0.35 ► Shaper ► DC block
-          Post-EQ: Low cut (0.55×root) ► Res sub (env ×0.5) ► Mud cut 300 Hz ► Crunch 4 kHz ► Air LP 16 kHz ► Soft clip
+          Stage 2: Tok bell (×1) ► Res sub bell (env) ► Drive ×0.6 ► Shaper ► DC block
+          Stage 3: Tok bell (×0.6) ► Res sub bell (env ×0.5) ► Drive ×0.35 ► Shaper ► DC block
+          Headroom trim −9 dB
+          Post-EQ: Low cut (0.55×root) ► Res sub (env) ► Tok bell (×0.5) ► Punch bell (env ×1.5) ► Mud cut 300 Hz
+                   ► Crunch 4 kHz ► Air LP 16 kHz ► Soft clip
        ► DOWNSAMPLE
      ► OTT-style 3-band (88 Hz / 2.5 kHz), mix = Density × density env
      ► Width: side = delayed (0.6 ms) mid, high-passed 200 Hz (48 dB/oct) × Width
-     ► × tail gate env × Output ► safety soft clip (ceiling −0.3 dBFS) ► out L/R
+     ► × tail gate env × Output × makeup +5.5 dB ► safety soft clip (ceiling −0.3 dBFS) ► out L/R
 ```
 
 ### 5.1 Fixed inner values (tune by ear later)
@@ -171,8 +207,11 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 | Tok bell | Q 0.9 (broad) |
 | Stage-1 sub bell | Q 1.0, gain = ½ Sub (static) |
 | Auto bass compensation | gain × clamp(1.15 − 0.05·Q, 0.55, 1) |
+| Headroom (v0.4) | −9 dB before the post-EQ, +5.5 dB makeup before the safety clip |
+| Post Tok bell (v0.4) | Q 1.4, gain = ½ Tok |
+| Post Punch bell (v0.4) | Q 0.7, gain = 1.5 × Punch × punch env, same frequency sweep |
 | Post soft clip | Knee 80 %, ceiling 0 dBFS |
-| OTT | Up: below −30 dB, ratio 4, max +18 dB, gated below −70 dB, amount low/mid/high = 1 / 0.8 / 0.5 · Down: above −12 dB, ratio 4, half strength · Attack 1 ms, release 60 ms |
+| OTT | Up: below −30 dB, ratio 4, max +18 dB, gated below −70 dB, amount low/mid/high = 1 / 0.8 / 0.5 · Down: above **−20 dB**, ratio 4, **¾ strength** (v0.4, was −12 dB / ½) · Attack 1 ms, release 60 ms |
 | Safety clip | Knee 90 %, ceiling **−0.3 dBFS** (always on, replaces the limiter: it never eats the attack) |
 
 ### 5.2 Distortion types
@@ -194,6 +233,8 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 | Clip + limiter | **Soft clip only** (−0.3 dBFS) | Limiter eats the attack. The clipper already guarantees the ceiling. |
 | Envelope knobs on the main page | Moved to **MOD tab** | User wants KICK tab = sound, MOD tab = technical |
 | — | **2 LFOs** added | User request: movement without automation clips |
+| EQ only before the distortion (v0.2/0.3) | **Headroom + post-EQ bells** (v0.4) | Measured: every stage clips to a square wave, so Tok / Tone / Punch / Crunch changed the sound by < 0.5 dB from min to max. Gain staging (KICK_RECIPES R1.5) fixed it. |
+| Narrow "safe" ranges | **Wide ranges + expert zone** (v0.4) | User idea: freedom, but the expert range stays visible (§3.3) |
 
 ## 6. Latency
 
@@ -205,7 +246,7 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 960 × 680. Details in [`UI_STYLE.md`](UI_STYLE.md) §5.
 
 ```
- ┌─ ● PESADO'S HARDSTYLE KICK   [ KICK | MOD ]          [↺ RESET] [V0.3.0] ─┐
+ ┌─ ● PESADO'S HARDSTYLE KICK   [ KICK | MOD ]          [↺ RESET] [V0.4.0] ─┐
  │ KICK tab                                                                   │
  │  [Recipe] [Dist type] [Stages] [Root] [Env style] [Quality]                │
  │  PREVIEW  real engine on a test 808 in key        [200 BPM | 240 BPM]      │

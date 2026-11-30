@@ -47,6 +47,14 @@ Rule: **color means something.** Hot = adds dirt/energy. Cool = clean/mix/utilit
 | `hot` | `#FF6A2B` → `#FF2E7E` | Drive, distortion, anything "dirty" |
 | `cool` | `#2EE6FF` → `#7B61FF` | Mix, clean, utility |
 
+### Expert zone (knob ring)
+
+| Token | Hex | Use |
+|---|---|---|
+| `zoneTrack` | `#343A48` | Track part inside the expert zone (a bit lighter than `track`) |
+| `zoneMark` | `#9AA3B5` @ 60 % | Thin arc just outside the ring, over the zone |
+| `zoneOutside` | `#FFB020` (= `warn`) | Value text when the value is outside the zone |
+
 ### Status (for later: meters, clip lights)
 
 | Token | Hex |
@@ -88,7 +96,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 
 ```
   0 ┌──────────────────────────────────────────────────────────────────────┐
-    │ ● PESADO'S HARDSTYLE KICK [ KICK | MOD ]       [↺ RESET] [● V0.3] │ header 56
+    │ ● PESADO'S HARDSTYLE KICK [ KICK | MOD ]       [↺ RESET] [● V0.4] │ header 56
  56 ├──────────────────────────────────────────────────────────────────────┤
     │ KICK tab                          │ MOD tab                          │
  72 │ switches card (6 selectors)  72   │ ENVELOPES graph card       184   │
@@ -142,6 +150,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 | Glow | value arc drawn 2× under itself (wide @ 10 % and wider @ 5 % alpha) |
 | Body | diameter 62 % of ring. Radial gradient `surfaceHi` (top-left) → `surface`. 1 px `border` |
 | Pointer | dot (5 / 4 px), `textPrimary`, at 70 % of body radius, + small accent glow |
+| Expert zone | Thin arc outside the ring (Medium: 2 px, gap 2.5 · Small: 1.5 px, gap 2), `zoneMark`, round caps. Track inside the zone = `zoneTrack`. Value text = `zoneOutside` when outside. Knobs without zone: no arc. See PLUGIN_DESIGN §3.3 |
 | Hover | glow alpha × 1.8, fades in over 150 ms |
 | Drag | same look as hover |
 
