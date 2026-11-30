@@ -26,7 +26,7 @@ The user thinks in **kick words**, not in EQ bands.
 | Tab | For | Contains |
 |---|---|---|
 | **KICK** | Playing / sound design | Switches, live preview (200 or 240 BPM, view-only toggle), 12 sound knobs |
-| Header | Always visible | Tabs, **RESET** (all KICK + MOD sound params back to the R1 defaults, click twice to confirm; SSSMASH! / HYSTERIA stay) |
+| Header | Always visible | Tabs, **kick preset selector** (Default · Type Alpha · Type Beta: loads all KICK + MOD params, dot = edited, not automatable), **RESET** (= preset Default, click twice to confirm; SSSMASH! / HYSTERIA stay) |
 | **MOD** | Technical, "set and forget" | Envelope graph, envelope knobs, 2 LFOs, tail + trigger |
 | **SANATORIUM SETTINGS** | SSSMASH! / HYSTERIA setup | Placeholder cards for now (v0.5.0). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
 | Bottom strip | Always visible | **SSSMASH!** and **HYSTERIA** square toggles (params exist, no sound change yet), version |
@@ -245,10 +245,10 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 
 ## 7. UI layout
 
-1008 × 784 (v0.5). Details in [`UI_STYLE.md`](UI_STYLE.md) §5.
+1008 × 784 (v0.5+). Details in [`UI_STYLE.md`](UI_STYLE.md) §5.
 
 ```
- ┌─ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM SETTINGS ]  [↺ RESET] ─┐
+ ┌─ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM ]  [● DEFAULT ›] [↺ RESET] ─┐
  │ KICK tab                                                                   │
  │  [Recipe] [Dist type] [Stages] [Root] [Env style] [Quality]                │
  │  PREVIEW  real engine on a test 808 in key        [200 BPM | 240 BPM]      │
@@ -259,7 +259,7 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
  │  PUNCH ENV (3)   │ SUB ENV (3)   │ DENSITY ENV (4)                          │
  │  LFO 1 (3 sw + 2)│ LFO 2 (3 sw + 2)│ TAIL · TRIGGER (2)                     │
  │ SANATORIUM tab: SSSMASH! card · HYSTERIA card (placeholders)                │
- │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.5.0] │
+ │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.6.0] │
  └────────────────────────────────────────────────────────────────────────────┘
 ```
 

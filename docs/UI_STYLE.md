@@ -103,7 +103,7 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 
 ```
   0 ┌────────────────────────────────────────────────────────────────────────────────┐
-    │ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM SETTINGS ]      [↺ RESET] │ header 56
+    │ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM SETTINGS ] [● PRESET ›] [↺ RESET] │ header 56
  56 ├────────────────────────────────────────────────────────────────────────────────┤
     │ KICK tab                       │ MOD tab                   │ SANATORIUM tab     │
  72 │ switches card (6 selectors) 72 │ ENVELOPES graph card 184  │ SSSMASH! card 400  │
@@ -118,8 +118,8 @@ Font: **Segoe UI** (built into Windows, no install). Fallback: system default.
 ```
 
 - Content width **960** (1008 − 2 × 24) = 6 × 160 (KICK) = 10 × 96 (MOD) → columns on whole pixels.
-- Header right: RESET only. The version pill moved to the bottom strip (right). The free header space is for the
-  preset selector (SANATORIUM_SPEC Part 2).
+- Header right: **kick preset selector** (compact selector 176 × 24, x 696 … 872) + RESET (104 × 24), 8 px apart
+  (`Layout::presetSelector`, `Size::presetWidth`, `Size::headerGap`). The version pill is in the bottom strip (right).
 - Bottom strip: 24 px under the tab content, 80 high. SSSMASH! **176 × 80** (wide), HYSTERIA 80 × 80, 16 px apart, from the left margin.
 - **Equal-column grids**: KICK = 6 columns, MOD = 10 columns. Every knob/selector is centered on a column → equal spacing everywhere.
 - Cards in one row span whole columns, with a 12 px gap between them (`Layout::cardSpan`).
@@ -194,6 +194,9 @@ Interaction (same for every knob):
 - Pill fill `surfaceHi` → `surface` gradient, 1 px `border` (accent on hover).
 - Left: 6 px accent dot (grey when disabled). Center: value (12 Bold). Right: `›` chevron.
 - Click right 70 % = next, left 30 % = previous (wraps). Wheel = step.
+- **Compact variant** (no label): the pill fills the whole view, value in Pill font (11 Bold). Used for the header
+  kick preset selector: 176 × 24, `cool` accent, names UPPERCASE.
+- **Edited mark**: `TYPE ALPHA  •` = a sound param differs from the loaded preset (`SelectorView::setEdited`).
 
 ### 6.7 Tab bar (header center)
 
@@ -220,9 +223,9 @@ Curve colors (one meaning each, `Theme::Curve`):
 
 ### 6.9 Reset button (header)
 
-- Pill 104 × 24 left of the version pill (8 px gap). Circular-arrow icon + "RESET" (11 Bold).
+- Pill 104 × 24 at the right of the header, 8 px right of the preset selector. Circular-arrow icon + "RESET" (11 Bold).
 - Click 1 = **armed**: fill `hot` @ 18 %, border + text `hot` start, text "CONFIRM?". Disarms after 3 s.
-- Click 2 while armed = reset every parameter to the recipe default.
+- Click 2 while armed = every sound parameter back to the recipe default (= preset "Default"). SSSMASH! / HYSTERIA stay.
 
 ### 6.11 Toggle buttons (bottom strip: SSSMASH!, HYSTERIA)
 
@@ -252,7 +255,7 @@ redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
 | Accent | Controls |
 |---|---|
 | `hot` | Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, LFO 1 |
-| `cool` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub/Density env, Tail, Trigger |
+| `cool` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub/Density env, Tail, Trigger, kick preset selector |
 | `amber` | LFO 2 only |
 | `smash` | SSSMASH! button only |
 
@@ -274,6 +277,6 @@ redrawn as a vector path (`Draw::warningIcon`): rounded triangle + cut-out "!".
 | `source/ui/drawing.h` | Shared drawing helpers (card, shadow, text, paths) |
 | `source/ui/background.*` | Window background + header (`BackgroundView`), cards of a tab (`PanelView`) |
 | `source/ui/knob.*` | Knob control (medium / small via `KnobStyle`) |
-| `source/ui/selector.*` | Selector (switch), tab bar, reset button, square toggle |
+| `source/ui/selector.*` | Selector (switch, + compact header variant with edited dot), tab bar, reset button, square toggle |
 | `source/ui/kickpreview.*` | KICK preview (runs the real engine) + MOD envelope graph |
 | `source/ui/editor.*` | Builds both tabs, places views, links controls ↔ parameters |

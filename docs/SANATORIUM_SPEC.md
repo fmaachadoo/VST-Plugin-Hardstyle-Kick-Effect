@@ -1,6 +1,6 @@
 # SANATORIUM Spec — Presets · SSSMASH! · HYSTERIA
 
-> Spec only. **No code here.** Status: ✅ **Part 1 done (v0.5.0)** · Parts 2–6 open (2026-11-30).
+> Spec only. **No code here.** Status: ✅ **Part 1 (v0.5.0)** · ✅ **Part 2 (v0.6.0)** · Parts 3–6 open (2026-11-30).
 > Work in **parts**. One part per request → user verifies → next part. Never one-shot.
 > Related: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) (current plugin), [`UI_STYLE.md`](UI_STYLE.md) (look).
 
@@ -173,10 +173,15 @@ Limiter look-ahead in samples depends on the sample rate (1.5 ms). The OTT has n
 
 ### 4.5 New parameters (appended → old FL projects still load)
 
-| ID block | Params | Count |
-|---|---|---|
-| after `kLfo2Fade` | Preset · SSSMASH · HYSTERIA · Hysteria Preset · OTT Preset · OTT Stage (UI page) | 6 |
-| OTT 1, 2, 3 | 12 each (§4.2) | 36 |
+| ID block | Params | Count | Status |
+|---|---|---|---|
+| 39, 40 | `kSssmash`, `kHysteria` (`sssmash`, `hysteria`) | 2 | ✅ Part 1 |
+| 41 | `kPreset` (`preset`): Default · Type Alpha · Type Beta, not automatable | 1 | ✅ Part 2 |
+| 42 → | Hysteria Preset (Part 6) · OTT Preset · OTT Stage (Part 5) | 3 | open |
+| after those | OTT 1, 2, 3: 12 each (§4.2) (Part 5) | 36 | open |
+
+- `kNumKickParams` (= `kSssmash` = 39) in `params.h` marks the end of the KICK + MOD sound params. RESET and kick
+  presets only touch IDs `0 .. kNumKickParams-1`.
 
 - New params go at the **end** of `params.h` / `spec.py` (same order = same IDs).
 - State format: count grows, old states load fine (missing params keep defaults).
@@ -190,31 +195,31 @@ Window grows from **960 × 680** to **1008 × 784** (built in Part 1). 1008 keep
 The version pill moved to the bottom strip (right) to free header room for the preset selector.
 
 ```
- ┌─ ● PESADO'S HARDSTYLE KICK  [ KICK | MOD | SANATORIUM SETTINGS ]  [● TYPE ALPHA ›] [↺ RESET] [V0.5] ─┐
- │                                                                                                    │
- │   tab content (KICK / MOD / SANATORIUM) — same as today                                            │
- │                                                                                                    │
- │   SOUND card (KICK tab)                                                                            │
- ├────────────────────────────────────────────────────────────────────────────────────────────────────┤
- │ ┌────────┐ ┌────────┐                                                                              │
- │ │   ⚠    │ │        │   bottom strip: visible on ALL tabs                                          │
- │ │SSSMASH!│ │HYSTERIA│                                                                              │
- │ └────────┘ └────────┘                                                                              │
- └────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ 0 ┌─ ● PESADO'S HARDSTYLE KICK   [ KICK | MOD | SANATORIUM SETTINGS ]   [● TYPE ALPHA ›] [↺ RESET] ─┐
+   │                                      x 336 … 672 (centered)          ▲ Part 2 slot   x 880…984 │
+56 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
+   │   tab content 72 … 656 (KICK / MOD / SANATORIUM)                                                │
+680│ ┌──────────────────┐ ┌────────┐                                                   ┌──────────┐ │
+   │ │ ⚠  SSSMASH!  OFF │ │HYSTERIA│   bottom strip: visible on ALL tabs               │ ● V0.5.0 │ │
+760│ └──────────────────┘ └────────┘                                                   └──────────┘ │
+784└──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 5.2 Square toggle buttons
+Preset selector slot (Part 2): between the tab bar (ends x 672) and RESET (starts x 880) → about **176 wide**,
+e.g. x 696 … 872, same height as RESET.
+
+### 5.2 Toggle buttons (✅ built in Part 1)
 
 | Part | SSSMASH! | HYSTERIA |
 |---|---|---|
 | Size | **176 × 80** (wide, icon left), radius 12 | 80 × 80 square |
-| Icon | **Warning triangle**, bright yellow, 32 px | none for now (label only) |
+| Icon | **Warning triangle**, bright yellow, 28 px | none for now (label only) |
 | Label | `SSSMASH!` 12 Bold | `HYSTERIA` 12 Bold |
-| Off | `surface` fill, `border`, label `textSecondary`, icon still bright | same, no icon |
-| On | fill `smash` @ 18 %, border + glow `smash`, label `textPrimary` | fill `hot` @ 18 %, hot border + glow |
+| Off | card gradient, `border`, label `textSecondary`, state "OFF", icon still bright | same, no icon |
+| On | fill `smash` @ 18 %, border + glow `smash`, label `textPrimary`, state "ON" | fill `hot` @ 18 %, hot border + glow |
 | Click | toggles the param | same |
 
-New theme token: **`smash` = `#FFD60A`** (bright yellow). Add to `theme.h` + `UI_STYLE.md`.
+Theme token: **`smash` = `#FFD60A`** (bright yellow), `Accents::smash`. In `theme.h` + `UI_STYLE.md` §2, §6.11.
 
 ### 5.3 Icon
 
@@ -224,7 +229,7 @@ New theme token: **`smash` = `#FFD60A`** (bright yellow). Add to `theme.h` + `UI
 | License | **MIT** (free, also commercial). Keep the license file. |
 | Saved at | `docs/assets/icons/warning-triangle.svg` + `docs/assets/icons/LICENSE-tabler-icons.txt` |
 | Source | https://tabler.io/icons · npm `@tabler/icons@3.24.0` |
-| How to draw | VSTGUI 4.15 **cannot draw SVG**. Port the SVG shape to a vector path in `drawing.h` (sharp at any zoom, color from `theme.h`). Fallback: render a PNG @1x/@2x with Python and load it as a bitmap. |
+| How to draw | VSTGUI 4.15 **cannot draw SVG** → ✅ redrawn as a vector path: `Draw::warningIcon` in `source/ui/drawing.h` (rounded triangle + cut-out "!"). |
 
 ### 5.4 SANATORIUM SETTINGS tab
 
@@ -250,7 +255,7 @@ Each part ends with: build ✅ · validator ✅ · all existing tests ✅ · doc
 | Part | Goal | Done when | User checks |
 |---|---|---|---|
 | ✅ **1. UI skeleton** | Bigger window, 3-tab bar, empty SANATORIUM tab, bottom strip with both square toggles + icon. New params SSSMASH, HYSTERIA exist but do nothing yet. | Screenshot OK, toggles save/load with the project | Look + feel of layout and buttons |
-| **2. Kick presets** | Header selector, Default / Type Alpha / Type Beta, edited dot, Python mirror | Choosing Type Alpha = same knobs as §3.3 (auto check) | Switch presets in FL, sound changes |
+| ✅ **2. Kick presets** | Header selector, Default / Type Alpha / Type Beta, edited dot, Python mirror | Choosing Type Alpha = same knobs as §3.3 (auto check) | Switch presets in FL, sound changes |
 | **3. OTT study (Python only)** | Measure real `OTT.vst3` (value curves, static curves per band, attack/release) → Python OTT prototype → compare test | Prototype vs real OTT on test kicks: level envelope within ~1 dB, band spectrum within ~1.5 dB | Listen: real OTT×3 vs our OTT×3 WAVs |
 | **4. SSSMASH! DSP** | C++ port of OTT + limiter, fixed §3.1 values, toggle works, constant latency (§4.4), crossfade | Plugin vs prototype test PASS, peak ≤ −0.3 dBFS, no click on toggle | Compare in FL vs old project chain |
 | **5. SANATORIUM: OTT settings** | 36 OTT params, OTT preset selector, OTT stage switch, knobs | Knobs move the sound, defaults = §3.1 | Tweak OTT knobs in FL |
@@ -275,3 +280,72 @@ New tests (added in the part that needs them):
 | 3 | HYSTERIA icon? | None (label only) |
 | 4 | Old chain had OTT D after Pesado #2 (you removed it) | Not included |
 | 5 | Limiter numbers (ceiling / look-ahead / release) | −0.3 dBFS / 1.5 ms / 60 ms |
+
+## 8. Progress log + handoff
+
+### ✅ Part 1 — UI skeleton (v0.5.0, commits `a94227e` code + `6f9a708` docs, pushed to `main`)
+
+| Done | Where |
+|---|---|
+| Window **1008 × 784** (content 960 = 6 × 160 = 10 × 96) | `theme.h` `Layout` |
+| 3 tabs, tab bar with per-tab widths (80 · 80 · 176) | `selector.*` `TabBar(widths)`, `editor.cpp` |
+| SANATORIUM tab: 2 placeholder cards with "coming soon" hint (`Layout::sanSmash`, `sanHysteria`) | `editor.cpp` `buildSanatoriumTab`, `Card::hint` |
+| Bottom strip (all tabs): SSSMASH! **176 × 80**, HYSTERIA 80 × 80, version pill bottom-right | `theme.h`, `editor.cpp` |
+| `SquareToggle` control (wide = icon left / square = stacked, ON/OFF text, glow; view has 8 px invisible margin so the glow is not clipped) | `selector.*` |
+| Warning icon as vector path | `drawing.h` `Draw::warningIcon` |
+| Params `kSssmash` (39), `kHysteria` (40): Off/On, default Off, automatable. **No DSP yet.** | `params.h` ↔ `spec.py` |
+| `kNumKickParams`; RESET resets only IDs below it | `params.h`, `controller.cpp` |
+| UI check scripts follow the new layout; reset check also verifies RESET keeps SSSMASH! on | `lab/screenshot_editor.py`, `lab/ui_reset_check.py` |
+| Docs synced | `UI_STYLE.md` §2, §5, §6.7, §6.11 · `PLUGIN_DESIGN.md` §2, §7 |
+
+Checks at the end of Part 1: validator 47/47 · plugin vs proto PASS · trigger 87/87 · stop 96/96 · reset UI check PASS.
+Installed + checked by the user in FL.
+
+Changes vs the plan: window 1008 (not ~1040) · SSSMASH! wide (user request) · version pill moved to the bottom strip.
+
+### ✅ Part 2 — kick presets (v0.6.0)
+
+| Done | Where |
+|---|---|
+| Param `kPreset` = ID **41** (`preset`), list Default · Type Alpha · Type Beta, flags 0 (not automatable) | `params.h` ↔ `spec.py` |
+| Preset table: only values ≠ default, plain values (§3.3, §3.4 → round-trip within 1e-6 of the exact normalized values) | `source/presets.h` ↔ `lab/kicklab/presets.py` |
+| `Controller::applyPreset` sets IDs `0 .. kNumKickParams-1` via `editParam` → **no** `applyStyle`. Called only from the editor click (never on project load). | `controller.cpp`, `editor.cpp` `valueChanged` |
+| RESET = `applyPreset(0)` + Preset param → Default | `Controller::resetAll` |
+| Header selector: `SelectorView` compact variant (empty label → pill = whole view, Pill font), 176 × 24 at x 696 … 872, `cool`, names UPPERCASE | `selector.*`, `theme.h` `Layout::presetSelector` |
+| Edited dot: `TYPE ALPHA  •` when any sound param differs > 1e-5 (normalized) from the selected preset | `Controller::presetEdited`, `presetMatches` (`presets.h`), `SelectorView::setEdited` |
+| New test `lab/test_presets.py`: Python mirror = spec values; real editor clicks (next, next, prev, edit, RESET×2) → host values; host-set Preset does not re-apply | `lab/` |
+| Docs synced | `UI_STYLE.md` §5, §6.6, §6.9, §6.10, §8 · `PLUGIN_DESIGN.md` §2, §7 · `CLAUDE.md` test table |
+
+Checks at the end of Part 2: validator 47/47 · plugin vs proto PASS · trigger 87/87 · stop 96/96 · reset UI check PASS ·
+**preset test PASS**. Screenshots: `lab/out/editor_preset.png`, `editor_preset_edited.png`.
+
+Notes:
+- Clicking the selector always **steps** (next / previous). To reload the same preset after edits: step away and back.
+- Edited dot only checks sound params (IDs 0 … 38), not SSSMASH! / HYSTERIA.
+
+### ➡️ Next: Part 3 — OTT study (Python only)
+
+- Spec: §3.1 (OTT values), §4.2, §6 row 3. Load the real `OTT.vst3` in pedalboard (it is in the VST3 install folder).
+- Measure: value curves per control, static curves per band, attack/release → Python OTT prototype in `lab/kicklab/`.
+- New test `lab/test_ott_vs_real.py` (§6). No C++ in this part.
+
+<details><summary>Old Part 2 handoff notes (kept for history)</summary>
+
+
+- Spec: §3.2–3.4 (values, already decoded, exact normalized values listed) + §4.1 (behavior).
+- New param **Preset** = ID **41** (append after `kHysteria`, in both `params.h` and `spec.py`). List param, **not automatable**
+  (same as `kStyle`: see `controller.cpp`, flags = 0 for it).
+- Apply a preset in the **controller** (like `Controller::applyStyle`): set IDs `0 .. kNumKickParams-1` with `editParam`.
+  Params not listed in the preset → their default.
+- ⚠️ The preset sets `kStyle` too. `Editor::valueChanged` calls `applyStyle` when `kStyle` changes from the UI. A preset
+  must set `kStyle` **without** calling `applyStyle`, or the MOD values get overwritten.
+- ⚠️ Loading a project restores the saved Preset value. It must **not** re-apply the preset (the saved knobs win).
+- Header slot: §5.1 (x ≈ 696 … 872, RESET height). Reuse `SelectorView` or a pill variant. Check with
+  `lab/screenshot_editor.py`. Click coords in the lab scripts are hard-coded: update them if the layout moves.
+- "Edited dot": compare current knob values to the loaded preset (UI only).
+- Add `lab/test_presets.py` (§6) and the Python mirror `lab/kicklab/presets.py`.
+- Test commands + build/install: see `CLAUDE.md` (build runs the validator; install needs FL closed).
+- Repo is **public**: no personal paths or user names in committed files. Separate commits for code and docs.
+
+</details>
+
