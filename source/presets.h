@@ -24,7 +24,7 @@ namespace PresetData {
 	    {kStages, 2},      {kQuality, 3},    {kDrive, 86.25},          {kCrunch, 4.35},
 	    {kPunch, 8.6},     {kOutput, -9.75}, {kTrigSens, 50.333333},
 	};
-	// Type Beta: the 2nd Pesado (after the OTTs) of the same project = what HYSTERIA rebuilds.
+	// Type Beta: the 2nd Heavy (after the OTTs) of the same project = what HYSTERIA rebuilds.
 	inline constexpr PresetValue typeBeta[] = {
 	    {kStages, 2},          {kStyle, 1},         {kQuality, 3},         {kDrive, 67.5},
 	    {kTone, 530.5},        {kCrunch, 3.95},     {kMud, 18},            {kPunch, 7.016667},

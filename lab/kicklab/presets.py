@@ -13,7 +13,7 @@ PRESETS = {
     # Mixer Track 1, slot 1 of the user's FL test project.
     "Type Alpha": dict(stages=2, quality=3, drive=86.25, crunch=4.35, punch=8.6, output=-9.75,
                        trig_sens=50.333333),
-    # The 2nd Pesado (after the OTTs) of the same project = what HYSTERIA rebuilds.
+    # The 2nd Heavy (after the OTTs) of the same project = what HYSTERIA rebuilds.
     "Type Beta": dict(stages=2, style=1, quality=3, drive=67.5, tone=530.5, crunch=3.95, mud=18,
                       punch=7.016667, reso=24, punch_time=13.333333, sub_decay=15, sub_hold=35,
                       sub_slide=20, dens_start=15, dens_end=70, dens_rise_from=20, dens_rise_to=50,

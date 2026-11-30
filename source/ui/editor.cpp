@@ -2,6 +2,7 @@
 #include "../controller.h"
 #include "../ottformat.h"
 #include "background.h"
+#include "credits.h"
 #include "kickpreview.h"
 #include "knob.h"
 #include "selector.h"
@@ -26,6 +27,7 @@ namespace S = Theme::Size;
 static constexpr int32_t kTabTag = 10000; // UI-only control, not a parameter
 static constexpr int32_t kBpmTag = 10001; // UI-only: preview BPM toggle
 static constexpr int32_t kResetTag = 10002; // UI-only: reset everything to the recipe defaults
+static constexpr int32_t kHelpTag = 10003;  // UI-only: "?" button -> credits dialog
 static int lastTab = 0;                   // remembered while FL is open
 static int lastBpm = 0;                   // index into kPreviewBpms
 static constexpr double kPreviewBpms[] = {200.0, 240.0};
@@ -318,6 +320,11 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 	};
 	addToggle (kSssmash, L::smashButton, Theme::Accents::smash, true);
 	addToggle (kHysteria, L::hysteriaButton, Theme::Accents::hot, false);
+	frame->addView (new HelpButton (L::helpButton, this, kHelpTag));
+
+	// Credits dialog: added last = drawn on top of everything, gets the clicks while open.
+	credits = new CreditsView (size);
+	frame->addView (credits);
 	tabBar->setValueNormalized (static_cast<float> (lastTab) / (kNumTabs - 1));
 	showTab (lastTab);
 	bpmToggle->setValueNormalized (static_cast<float> (lastBpm));
@@ -352,6 +359,7 @@ void PLUGIN_API Editor::close ()
 	ottPresetView = nullptr;
 	preview = nullptr;
 	graph = nullptr;
+	credits = nullptr;
 	if (frame)
 	{
 		frame->close ();
@@ -403,6 +411,12 @@ void Editor::valueChanged (CControl* control)
 	if (tag == kResetTag)
 	{
 		ctrl->resetAll (); // also updates every control via onParameterChanged
+		return;
+	}
+	if (tag == kHelpTag)
+	{
+		if (credits)
+			credits->open ();
 		return;
 	}
 	if (tag == kBpmTag)

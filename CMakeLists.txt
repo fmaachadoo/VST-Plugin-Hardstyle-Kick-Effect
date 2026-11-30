@@ -38,6 +38,11 @@ smtg_add_vst3plugin(UptempoKick
     source/ui/selector.cpp
     source/ui/kickpreview.h
     source/ui/kickpreview.cpp
+    source/ui/icons_data.h
+    source/ui/credits.h
+    source/ui/credits.cpp
+    source/ui/openurl.h
+    source/ui/openurl.cpp
     source/dsp/halfband_coefs.h
     source/dsp/biquad.h
     source/dsp/envelopes.h

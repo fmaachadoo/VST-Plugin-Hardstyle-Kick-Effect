@@ -22,35 +22,14 @@ void BackgroundView::drawHeader (CDrawContext* ctx)
 {
 	const CRect& h = L::header;
 	const CCoord cy = h.getCenter ().y;
-	const auto& hot = Theme::Accents::hot;
 
 	// Logo mark: gradient disc with a dark core.
 	const CCoord x0 = Theme::Size::margin;
-	{
-		CRect disc (x0, cy - 11, x0 + 22, cy + 11);
-		CRect glow = disc;
-		glow.extend (6, 6);
-		auto pg = Draw::path (ctx);
-		pg->addEllipse (glow);
-		auto gg = Draw::gradient2 (Theme::withAlpha (hot.start, 0.35), Theme::withAlpha (hot.end, 0.0));
-		ctx->fillRadialGradient (pg, *gg, disc.getCenter (), glow.getWidth () / 2);
-
-		auto p = Draw::path (ctx);
-		p->addEllipse (disc);
-		auto g = Draw::gradient2 (hot.start, hot.end);
-		ctx->fillLinearGradient (p, *g, disc.getTopLeft (), disc.getBottomRight ());
-
-		CRect core = disc;
-		core.inset (6.5, 6.5);
-		auto pc = Draw::path (ctx);
-		pc->addEllipse (core);
-		ctx->setFillColor (C::bgBottom);
-		ctx->drawGraphicsPath (pc, CDrawContext::kPathFilled);
-	}
+	Draw::logoMark (ctx, CRect (x0, cy - 11, x0 + 22, cy + 11));
 
 	// Title + subtitle on two lines.
 	const CCoord tx = x0 + 22 + 14;
-	Draw::text (ctx, "PESADO'S HARDSTYLE KICK", CRect (tx, cy - 18, L::tabs.left - 8, cy + 3), titleFont,
+	Draw::text (ctx, "HEAVY HARDSTYLE KICK", CRect (tx, cy - 18, L::tabs.left - 8, cy + 3), titleFont,
 	            C::textPrimary, kLeftText);
 	Draw::text (ctx, "R1  ·  staged distortion", CRect (tx, cy + 3, L::tabs.left - 8, cy + 17), subtitleFont,
 	            C::textMuted, kLeftText);

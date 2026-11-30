@@ -1,4 +1,4 @@
-"""Open the plugin editor, screenshot it, close it. Output: lab/out/editor.png
+"""Open the plugin editor, screenshot it, close it. Output: lab/out/editor*.png (+ editor_credits.png)
 
 Run (Windows Python): uv run --with pedalboard --with pillow python lab/screenshot_editor.py
 """
@@ -23,6 +23,8 @@ BPM240_XY = (928, 175)  # "240 BPM" toggle in the PREVIEW card
 SAN_TAB_XY = (584, 28)  # "SANATORIUM SETTINGS" tab
 SMASH_XY = (112, 720)  # SSSMASH! toggle (wide, bottom strip)
 OUT_SAN = ROOT / "lab/out/editor_sanatorium.png"
+HELP_XY = (884, 720)  # round "?" button (bottom strip, left of the version pill)
+OUT_CREDITS = ROOT / "lab/out/editor_credits.png"
 user32 = ctypes.windll.user32
 
 
@@ -111,6 +113,10 @@ def grab():
             time.sleep(0.8)
             capture(hwnd).save(OUT_SAN)
             print("saved", OUT_SAN, "sssmash =", plugin.parameters["sssmash"].raw_value)
+            click(child, *HELP_XY)  # opens the credits dialog
+            time.sleep(0.8)
+            capture(hwnd).save(OUT_CREDITS)
+            print("saved", OUT_CREDITS)
     else:
         print("window not found")
     close.set()

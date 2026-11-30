@@ -55,6 +55,8 @@ namespace Color {
 	inline const CColor clip = rgb (0xFF, 0x4D, 0x4D);
 
 	inline const CColor smash = rgb (0xFF, 0xD6, 0x0A); // SSSMASH! button: warning icon + "on" state
+
+	inline const CColor scrim = rgb (0x0A, 0x0B, 0x0F, 214); // dims the window behind the credits dialog (bgBottom @ 84 %)
 } // namespace Color
 
 struct Accent
@@ -89,7 +91,7 @@ namespace Font {
 	{
 		Title, Subtitle, Section, Pill, Tab,
 		KnobLabelM, KnobValueM, KnobLabelS, KnobValueS, Tech,
-		SelectorLabel, SelectorValue, Caption, Button
+		SelectorLabel, SelectorValue, Caption, Button, Quote
 	};
 
 	inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> make (Role role)
@@ -113,6 +115,7 @@ namespace Font {
 			case Role::SelectorValue: return f (12, kBoldFace);
 			case Role::Caption: return f (11, kNormalFace);
 			case Role::Button: return f (12, kBoldFace);
+			case Role::Quote: return f (13, VSTGUI::kItalicFace);
 		}
 		return f (12, kNormalFace);
 	}
@@ -143,6 +146,12 @@ namespace Size {
 	inline constexpr CCoord presetWidth = 176;  // header kick preset selector (compact selector)
 	inline constexpr CCoord ottStageWidth = 240; // OTT 1 | OTT 2 | OTT 3 switch (3 x 80)
 	inline constexpr CCoord headerGap = 8;      // gap between header pills
+	inline constexpr CCoord helpButton = 24;    // round "?" button (bottom strip, left of the version pill)
+	inline constexpr CCoord creditsWidth = 576, creditsHeight = 416; // credits dialog card
+	inline constexpr CCoord dialogPadding = 24; // inner padding of the credits dialog
+	inline constexpr CCoord linkRowHeight = 40; // GitHub / LinkedIn rows in the credits dialog
+	inline constexpr CCoord linkIcon = 20;
+	inline constexpr CCoord quoteLine = 20;     // line height of the quote text
 } // namespace Size
 
 // ---- Knobs (UI_STYLE.md §6.3) ---------------------------------------------------------------
@@ -214,6 +223,14 @@ namespace Layout {
 	                                   smashButton.right + Size::squareGap + Size::squareButton, stripBottom};
 	inline const CRect versionPill {right - Size::versionPillWidth, (stripTop + stripBottom - Size::pillHeight) / 2,
 	                                right, (stripTop + stripBottom + Size::pillHeight) / 2};
+
+	// "?" button: left of the version pill, same center line (opens the credits dialog).
+	inline const CRect helpButton {versionPill.left - Size::headerGap - Size::helpButton,
+	                               versionPill.getCenter ().y - Size::helpButton / 2, versionPill.left - Size::headerGap,
+	                               versionPill.getCenter ().y + Size::helpButton / 2};
+	// Credits dialog: centered over the whole window (216, 184 ... 792, 600).
+	inline const CRect creditsCard {(width - Size::creditsWidth) / 2, (height - Size::creditsHeight) / 2,
+	                                (width + Size::creditsWidth) / 2, (height + Size::creditsHeight) / 2};
 
 	// KICK tab
 	inline const CRect kickSwitches {left, 72, right, 144};

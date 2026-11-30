@@ -20,6 +20,7 @@ class KickPreview;
 class EnvelopeGraph;
 class TabBar;
 class SelectorView;
+class CreditsView;
 
 class Editor : public Steinberg::Vst::VSTGUIEditor, public VSTGUI::IControlListener
 {
@@ -58,6 +59,7 @@ private:
 	SelectorView* ottPresetView = nullptr; // SANATORIUM tab OTT preset selector (same dot)
 	KickPreview* preview = nullptr;
 	EnvelopeGraph* graph = nullptr;
+	CreditsView* credits = nullptr; // "?" dialog (top-most view, hidden until opened)
 	VSTGUI::SharedPointer<VSTGUI::CVSTGUITimer> pulseTimer; // expert-zone pulse (UI only)
 };
 
