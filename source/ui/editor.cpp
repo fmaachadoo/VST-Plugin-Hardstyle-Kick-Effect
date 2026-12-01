@@ -264,7 +264,7 @@ void Editor::buildCapacitorTab (CViewContainer* tab)
 	}
 	addMirror (tab, {kOutput, dial, {}, {}});
 	outputVisor = new VisorView (visor, [this] { return formatValue (kOutput, param (kOutput)); },
-	                             Theme::Accents::spark.fill);
+	                             Theme::Nixie::tube); // v0.16: nixie digits
 	tab->addView (outputVisor);
 }
 

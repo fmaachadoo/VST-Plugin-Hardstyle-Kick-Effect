@@ -96,8 +96,10 @@ void KnobView::draw (CDrawContext* ctx)
 		arc (arcRect, a0, aV, C::inkMuted, style.arcWidth);
 	else if (v > 0.001f && !ghost)
 	{
-		arc (arcRect, a0, aV, Theme::withAlpha (accent.fill, K::glowAlpha * glowBoost), style.glow1);
-		arc (arcRect, a0, aV, accent.line, style.arcWidth);
+		// Neon tube (v0.16): saturated halo -> tube -> hot pale core = bright in the middle.
+		auto p = Draw::path (ctx);
+		p->addArc (arcRect, a0, aV, true);
+		Draw::neonStroke (ctx, p, accent, style.arcWidth, style.glow1, std::min (1.0, K::glowAlpha * glowBoost));
 	}
 
 	// --- Expert zone: thin arc just outside the ring ------------------------------------------------

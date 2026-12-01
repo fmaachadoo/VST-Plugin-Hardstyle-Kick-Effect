@@ -360,7 +360,7 @@ void SquareToggle::draw (CDrawContext* ctx)
 		{
 			CRect g = r;
 			g.extend (i * 2.0, i * 2.0);
-			Draw::strokeRect (ctx, g, Theme::withAlpha (accent.fill, 0.15 * (4 - i)), 2);
+			Draw::strokeRect (ctx, g, Theme::withAlpha (accent.neon, 0.15 * (4 - i)), 2);
 		}
 	Draw::dropShadow (ctx, r);
 	Draw::surface (ctx, r, on ? accent.fill : C::paper, Theme::Grad::raised);
@@ -377,7 +377,8 @@ void SquareToggle::draw (CDrawContext* ctx)
 		Halftone::drawTiled (ctx, on ? halftoneOn : halftoneOff, r, T::tileScale, phase,
 		                    on ? T::toggleOnOpacity : T::toggleOffOpacity);
 	}
-	Draw::strokeRect (ctx, r, on ? accent.line : hovered ? C::inkSoft : C::paperEdge, on ? 1.5 : 1);
+	if (on || hovered) // v0.16: no resting border (cards / panels have none)
+		Draw::strokeRect (ctx, r, on ? accent.line : C::inkSoft, on ? 1.5 : 1);
 
 	const CCoord labelH = 16, stateH = 14;
 	const CColor labelColor = on ? C::inkOnFill : hovered ? C::ink : C::inkSoft;

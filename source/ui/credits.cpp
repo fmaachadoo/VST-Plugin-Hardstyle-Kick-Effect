@@ -23,6 +23,10 @@ static constexpr const char* kQuote =
     "plugin in less than a day. And I'd rather use AI to build something free and open-source for everyone than "
     "pay hundreds of dollars for a license to use a plugin." "\xE2\x80\x9D";
 static constexpr const char* kSignature = "\xE2\x80\x94  HeavyOneDev";
+static constexpr const char* kTheme1 =
+    "Visual theme inspired by the Capacitor item from Deadlock, made with love for the game. Art: own drawing.";
+static constexpr const char* kTheme2 =
+    "Deadlock and Valve are trademarks of Valve Corporation. Fan tribute, not affiliated with or endorsed by Valve.";
 static constexpr const char* kFoot1 =
     "Built with the Steinberg VST3 SDK (MIT) and VSTGUI (BSD)  \xC2\xB7  Icons: Tabler Icons (MIT)";
 static constexpr const char* kFoot2 =
@@ -90,7 +94,7 @@ static constexpr CCoord kTitleTop = 48;  // logo 32 px + title / subtitle
 static constexpr CCoord kLinksTop = 104; // link rows, 40 high, 8 apart
 static constexpr CCoord kNoteTop = 216;  // "A NOTE ON AI" label
 static constexpr CCoord kQuoteTop = 240; // quote text
-static constexpr CCoord kFootHeight = 32; // two footer lines at the bottom
+static constexpr CCoord kFootHeight = 64; // four footer lines at the bottom (theme credit + licenses)
 
 CreditsView::CreditsView (const CRect& size) : CView (size)
 {
@@ -283,8 +287,12 @@ void CreditsView::draw (CDrawContext* ctx)
 		ctx->setFrameColor (C::paperShade);
 		ctx->setLineWidth (1);
 		ctx->drawLine (CPoint (x0, fy - 11.5), CPoint (x1, fy - 11.5));
-		Draw::text (ctx, kFoot1, CRect (x0, fy, x1, fy + 16), footFont, C::inkMuted, kLeftText);
-		Draw::text (ctx, kFoot2, CRect (x0, fy + 16, x1, fy + 32), footFont, C::inkMuted, kLeftText);
+		CCoord y = fy;
+		for (const char* line : {kTheme1, kTheme2, kFoot1, kFoot2})
+		{
+			Draw::text (ctx, line, CRect (x0, y, x1, y + 16), footFont, C::inkMuted, kLeftText);
+			y += 16;
+		}
 	}
 	setDirty (false);
 }

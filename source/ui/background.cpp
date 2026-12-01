@@ -145,7 +145,7 @@ void VisorView::draw (CDrawContext* ctx)
 	const CRect& r = getViewSize ();
 	Draw::well (ctx, r);
 	{
-		// Pastel glow behind the value (an old valve readout), then dark scanlines, then the text.
+		// Nixie glow behind the value, then dark scanlines (anode mesh), then the digits.
 		auto p = Draw::path (ctx);
 		p->addRect (r);
 		auto g = Draw::gradient2 (Theme::withAlpha (color, R::visorGlowAlpha), Theme::withAlpha (color, 0.0));
@@ -155,8 +155,9 @@ void VisorView::draw (CDrawContext* ctx)
 	ctx->setFrameColor (Theme::withAlpha (C::shadow, R::scanlineAlpha));
 	for (CCoord y = r.top + 2.5; y < r.bottom - 1; y += R::scanlineStep)
 		ctx->drawLine (CPoint (r.left + 1, y), CPoint (r.right - 1, y));
-	if (text)
-		Draw::text (ctx, text (), r, font, color);
+	if (text) // nixie digits: hot core over a saturated halo (UI_STYLE.md §6.18)
+		Draw::neonText (ctx, text (), r, font, Theme::lerp (color, Theme::Nixie::core, 0.4), Theme::Nixie::glow,
+		                Theme::Nixie::glowAlpha);
 	// Glass reflection over the top half.
 	Draw::fillVertical (ctx, CRect (r.left + 1, r.top + 1, r.right - 1, r.getCenter ().y),
 	                    Theme::withAlpha (CColor (255, 255, 255), R::glassAlpha), Theme::withAlpha (CColor (255, 255, 255), 0.0));

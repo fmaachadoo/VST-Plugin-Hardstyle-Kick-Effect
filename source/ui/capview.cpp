@@ -10,6 +10,11 @@
 #include <algorithm>
 #include <cmath>
 
+#if WINDOWS
+#include "vstgui/lib/platform/win32/direct2d/d2dgraphicscontext.h"
+#include <d2d1_1.h>
+#endif
+
 using namespace VSTGUI;
 
 namespace UptempoKick {
@@ -280,7 +285,20 @@ void GlowView::draw (CDrawContext* ctx)
 	const double sx = C::glowWidth / bmp->getWidth (), sy = C::glowHeight / bmp->getHeight ();
 	const CGraphicsTransform t (sx, 0, 0, sy, center.x - C::glowWidth / 2, center.y - C::glowHeight / 2);
 	CDrawContext::Transform tr (*ctx, t);
+	// ADD blend (Linear Dodge): VSTGUI has no blend modes, so set it on the Direct2D context for this one draw.
+	// Works because VSTGUI clips with PushAxisAlignedClip (no layers). Other platforms: normal alpha blend.
+#if WINDOWS
+	ID2D1DeviceContext* d2d = nullptr;
+	if (auto* dc = dynamic_cast<D2DGraphicsDeviceContext*> (ctx->getPlatformDeviceContext ().get ()))
+		d2d = dc->getID2D1DeviceContext ();
+	if (d2d)
+		d2d->SetPrimitiveBlend (D2D1_PRIMITIVE_BLEND_ADD);
+#endif
 	ctx->drawBitmap (bmp, CRect (0, 0, bmp->getWidth (), bmp->getHeight ()), CPoint (0, 0), static_cast<float> (alpha));
+#if WINDOWS
+	if (d2d)
+		d2d->SetPrimitiveBlend (D2D1_PRIMITIVE_BLEND_SOURCE_OVER);
+#endif
 }
 
 } // namespace UptempoKick

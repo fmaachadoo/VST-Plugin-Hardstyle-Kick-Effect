@@ -38,54 +38,108 @@ CRect VuMeterView::faceRect () const
 
 void VuMeterView::draw (CDrawContext* ctx)
 {
+	// v0.16: Nixie BARGRAPH tube (UI_STYLE.md §6.15 + §6.18). Gunmetal bezel (no border), dark glass face,
+	// a glass tube with an orange neon column rising from the bottom. Scale digits light up like nixie digits.
+	namespace N = Theme::Nixie;
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	const CRect& r = getViewSize ();
 	const CRect face = faceRect ();
 	const CCoord y0 = face.bottom - V::scalePad, y1 = face.top + V::scalePad; // -20 VU ... +3 VU
 	auto yOf = [&] (double vu) { return y0 + (y1 - y0) * Meter::scalePos (vu); };
+	const CCoord yZero = yOf (0.0);
+	// pos 0 = at or below -20 VU -> the column is out (only the ghost wire shows).
+	const double p = std::clamp (pos, 0.0, 1.0);
+	const CCoord yLevel = y0 + (y1 - y0) * p;
 
-	// Bezel = a card (§6.2), no halftone (small part).
+	// Bezel = a card (§6.2), no halftone (small part), no border.
 	Draw::dropShadow (ctx, r);
 	Draw::surface (ctx, r, C::paper, Theme::Grad::card);
-	Draw::strokeRect (ctx, r, C::paperEdge);
 
-	// Peak lamp (top): dark glass bead, lit = rose glow.
+	// Peak lamp (top): a neon indicator bulb. Off = dark glass bead, on = red-orange glow.
 	{
 		const CPoint c (r.getCenter ().x, r.top + V::lampArea / 2);
-		const CCoord h = V::lampSize / 2;
-		const CRect bead (c.x - h, c.y - h, c.x + h, c.y + h);
+		const CRect bulb (c.x - V::lampW / 2, c.y - V::lampH / 2, c.x + V::lampW / 2, c.y + V::lampH / 2);
 		if (lamp)
 		{
-			CRect g = bead;
-			g.extend (8, 8);
+			CRect g = bulb;
+			g.extend (10, 10);
 			auto pg = Draw::path (ctx);
 			pg->addEllipse (g);
-			auto gg = Draw::gradient2 (Theme::withAlpha (V::lampOn, 0.55), Theme::withAlpha (V::lampOn, 0.0));
+			auto gg = Draw::gradient2 (Theme::withAlpha (N::hot, 0.6), Theme::withAlpha (N::hot, 0.0));
 			ctx->fillRadialGradient (pg, *gg, c, g.getWidth () / 2);
 		}
-		Draw::knobBody (ctx, bead, lamp ? V::lampOn : V::lampOff);
-		auto pr = Draw::path (ctx);
-		CRect rim = bead;
-		rim.inset (0.5, 0.5);
-		pr->addEllipse (rim);
-		ctx->setFrameColor (C::edge);
+		auto pb = Draw::path (ctx);
+		pb->addEllipse (bulb);
+		if (lamp)
+		{
+			auto gb = Draw::gradient2 (N::core, N::hot);
+			ctx->fillRadialGradient (pb, *gb, c, V::lampH / 2);
+		}
+		else // dark glass with a faint ghost of the unlit gas
+		{
+			auto gb = Draw::gradient2 (Theme::lerp (N::glass, N::ghost, 0.6), N::glass);
+			ctx->fillRadialGradient (pb, *gb, c, V::lampH / 2);
+		}
+		// glass rim + highlight
+		ctx->setFrameColor (Theme::withAlpha (CColor (255, 255, 255), 0.18));
 		ctx->setLineWidth (1);
-		ctx->drawGraphicsPath (pr, CDrawContext::kPathStroked);
+		ctx->drawGraphicsPath (pb, CDrawContext::kPathStroked);
 	}
 
-	// Face: backlit amber, bright in the middle (3-stop vertical gradient) + a thin dark frame.
+	// Face: dark glass panel (recessed), no border.
+	Draw::fillVertical (ctx, face, N::glass, Theme::lighten (N::glass, 0.03));
+
+	// Tube: glass cylinder (darker edges, slightly lighter middle).
+	const CRect tube (face.left + V::tubeX, y1 - 6, face.left + V::tubeX + V::tubeWidth, y0 + 6);
+	const CCoord cx = tube.getCenter ().x;
 	{
-		auto p = Draw::path (ctx);
-		p->addRect (face);
-		auto g = owned (CGradient::create ({{0.0, V::faceEnd}, {0.5, V::faceMid}, {1.0, V::faceEnd}}));
-		ctx->fillLinearGradient (p, *g, CPoint (face.left, face.top), CPoint (face.left, face.bottom));
+		auto pt = Draw::path (ctx);
+		pt->addRect (tube);
+		auto gt = owned (CGradient::create ({{0.0, Theme::darken (N::glass, 0.5)},
+		                                     {0.5, Theme::lighten (N::glass, 0.06)},
+		                                     {1.0, Theme::darken (N::glass, 0.5)}}));
+		ctx->fillLinearGradient (pt, *gt, CPoint (tube.left, tube.top), CPoint (tube.right, tube.top));
+	}
+	// Ghost cathode wire: the whole scale, unlit.
+	Draw::fillRect (ctx, CRect (cx - V::wireWidth / 2, y1, cx + V::wireWidth / 2, y0), N::ghost);
+
+	// Lit neon column, clipped to [level, bottom]. Above 0 VU it turns red-orange ("hot").
+	if (p > 0.0)
+	{
+		auto column = [&] (CCoord top, CCoord bottom, const CColor& body) {
+			if (bottom <= top)
+				return;
+			// halo (wide, soft) -> body -> hot core = bright in the middle, saturated at the edges
+			Draw::fillRect (ctx, CRect (cx - V::glowWidth / 2, top - 2, cx + V::glowWidth / 2, bottom + 2),
+			                Theme::withAlpha (N::glow, N::glowAlpha * 0.6));
+			Draw::fillRect (ctx, CRect (cx - V::columnWidth, top - 1, cx + V::columnWidth, bottom + 1),
+			                Theme::withAlpha (N::glow, N::glowAlpha));
+			Draw::fillRect (ctx, CRect (cx - V::columnWidth / 2, top, cx + V::columnWidth / 2, bottom), body);
+			Draw::fillRect (ctx, CRect (cx - V::columnWidth / 4, top, cx + V::columnWidth / 4, bottom),
+			                Theme::lerp (body, N::core, 0.5));
+			Draw::fillRect (ctx, CRect (cx - V::coreWidth / 2, top, cx + V::coreWidth / 2, bottom), N::core);
+		};
+		column (std::max (yLevel, yZero), y0, N::tube);
+		if (yLevel < yZero)
+			column (yLevel, yZero, N::hot);
+		// Bright tip: the glow is strongest where the discharge ends.
+		CRect tip (cx - V::glowWidth / 2, yLevel - 6, cx + V::glowWidth / 2, yLevel + 6);
+		auto ptip = Draw::path (ctx);
+		ptip->addEllipse (tip);
+		auto gtip = Draw::gradient2 (Theme::withAlpha (N::core, 0.55), Theme::withAlpha (N::glow, 0.0));
+		ctx->fillRadialGradient (ptip, *gtip, CPoint (cx, yLevel), V::glowWidth / 2);
+		// Anode mesh: fine dark lines across the lit part.
+		ctx->setLineWidth (1);
+		ctx->setFrameColor (Theme::withAlpha (N::glass, N::meshAlpha));
+		for (CCoord y = y0 - 1.5; y > yLevel; y -= N::meshStep)
+			ctx->drawLine (CPoint (cx - V::columnWidth / 2, y), CPoint (cx + V::columnWidth / 2, y));
 	}
 
-	// Red zone: band on the right edge from 0 VU to the top.
-	const CCoord tickX = face.right - 3; // ticks grow left from here
-	Draw::fillRect (ctx, CRect (tickX - V::redWidth, yOf (Meter::kVuMax), tickX, yOf (0.0)), V::redZone);
+	// Glass reflection: a thin vertical highlight on the left of the tube.
+	Draw::fillRect (ctx, CRect (tube.left + 2, tube.top + 2, tube.left + 3.5, tube.bottom - 2),
+	                Theme::withAlpha (CColor (255, 255, 255), N::glassAlpha));
 
-	// Ticks + numbers.
+	// Scale: ticks + nixie digits. A mark lights up once the column reaches it; above = dim ghost.
 	ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapButt, CLineStyle::kLineJoinMiter));
 	auto isLabeled = [] (double v) {
 		for (double l : V::labeled)
@@ -93,45 +147,32 @@ void VuMeterView::draw (CDrawContext* ctx)
 				return true;
 		return false;
 	};
+	const CCoord tickX = tube.right + V::tickGap; // ticks grow right from here
 	for (double v : V::marks)
 	{
 		const bool major = isLabeled (v);
 		const CCoord y = yOf (v);
-		const CColor col = v > 0 ? V::redZone : V::faceInk;
+		const bool lit = p > 0.0 && yLevel <= y + 0.5;
+		const CColor on = v > 0 ? N::hot : N::tube;
+		const CColor col = lit ? on : Theme::withAlpha (v > 0 ? Theme::darken (N::hot, 0.45) : N::ghost, 1.0);
 		ctx->setFrameColor (col);
 		ctx->setLineWidth (major ? 1.5 : 1.0);
-		ctx->drawLine (CPoint (tickX - (major ? V::tickMajor : V::tickMinor), y), CPoint (tickX, y));
+		ctx->drawLine (CPoint (tickX, y), CPoint (tickX + (major ? V::tickMajor : V::tickMinor), y));
 		if (major)
 		{
 			char buf[8];
 			std::snprintf (buf, sizeof (buf), v > 0 ? "+%d" : "%d", static_cast<int> (std::abs (v)));
-			Draw::text (ctx, buf, CRect (face.left + 1, y - 6, tickX - V::tickMajor - 2, y + 6), scaleFont, col,
-			            kRightText);
+			const CRect tr (tickX + V::tickMajor + 1, y - 6, r.right - 2, y + 6);
+			if (lit)
+				Draw::neonText (ctx, buf, tr, scaleFont, Theme::lerp (on, N::core, 0.45), N::glow, N::glowAlpha, kLeftText);
+			else
+				Draw::text (ctx, buf, tr, scaleFont, Theme::withAlpha (col, N::ghostTextAlpha + 0.3), kLeftText);
 		}
 	}
-	{
-		// "VU" in the big gap between -20 and -10 (the scale is linear in amplitude).
-		const CCoord y = (yOf (-20.0) + yOf (-10.0)) / 2;
-		Draw::text (ctx, "VU", CRect (face.left, y - 7, face.right, y + 7), labelFont, Theme::withAlpha (V::faceInk, 0.55));
-	}
 
-	// Pointer: an ink bar across the face (edgewise meter), with a soft shadow under it.
-	{
-		// pos 0 = at or below -20 VU -> the needle rests a little under the -20 tick (keeps the "20" readable).
-		const CCoord y = pos <= 0.0 ? y0 + V::restDrop : y0 + (y1 - y0) * std::min (pos, 1.0);
-		Draw::fillRect (ctx, CRect (face.left + 2, y + 1, face.right - 2, y + 1 + V::pointerWidth),
-		                Theme::withAlpha (C::shadow, V::pointerShadowAlpha));
-		Draw::fillRect (ctx, CRect (face.left + 2, y - V::pointerWidth / 2, face.right - 2, y + V::pointerWidth / 2),
-		                V::faceInk);
-	}
-
-	// Glass: a faint reflection over the top third, then the frame.
-	Draw::fillVertical (ctx, CRect (face.left, face.top, face.right, face.top + face.getHeight () / 3),
-	                    Theme::withAlpha (CColor (255, 255, 255), V::glossAlpha), Theme::withAlpha (CColor (255, 255, 255), 0.0));
-	Draw::strokeRect (ctx, face, Theme::withAlpha (C::shadow, 0.6));
-
-	// Channel label under the face.
-	Draw::text (ctx, label, CRect (r.left, face.bottom + 4, r.right, r.bottom - 4), labelFont, C::inkSoft);
+	// Channel label under the face: a lit nixie letter.
+	Draw::neonText (ctx, label, CRect (r.left, face.bottom + 4, r.right, r.bottom - 4), labelFont,
+	                Theme::lerp (N::tube, N::core, 0.35), N::glow, N::glowAlpha);
 	setDirty (false);
 }
 

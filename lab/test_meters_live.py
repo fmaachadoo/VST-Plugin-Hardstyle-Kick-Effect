@@ -1,10 +1,11 @@
 """VU meters end to end (CAPACITOR_SPEC §6.1): processor -> Data Exchange -> controller -> editor -> pixels.
 
 Opens the real editor (CAPACITOR page), plays a kick loop through the plugin in ~real time from a second
-thread, and reads the needle + peak lamp from window captures (PrintWindow):
-  1. silence before playing  -> needle at rest (under -20), lamp off
-  2. while playing           -> needle well above rest (both L and R), lamp lit in at least one capture
-  3. after the audio stops   -> needle falls back to rest (no frozen meter)
+thread, and reads the nixie column + peak lamp from window captures (PrintWindow). v0.16: the meter is a
+nixie bargraph tube (UI_STYLE §6.15): "needle" = top of the lit orange column, rest = column out.
+  1. silence before playing  -> column out (rest), lamp off
+  2. while playing           -> column well above rest (both L and R), lamp lit in at least one capture
+  3. after the audio stops   -> column falls back to rest (no frozen meter)
 Writes lab/out/editor_meters.png (a capture while playing).
 
 Run (Windows Python): uv run --with pedalboard --with pillow --with numba --with numpy python lab/test_meters_live.py
@@ -22,11 +23,11 @@ from kicklab import meter, synth  # noqa: E402
 import pedalboard  # noqa: E402
 
 FS = 44100.0
-# Layout (theme.h): VU L = x 200..248, VU R = x 760..808, y 160..640. Face = bezel inset 6, from y 188 to 612.
+# Layout (theme.h): VU L = x 200..248, VU R = x 760..808, y 160..640. Face = bezel inset 5, from y 188 to 612.
 VU_X = {"L": 200, "R": 760}
 FACE_TOP, FACE_BOTTOM = 160 + 28, 640 - 28
-SCALE_PAD, REST_DROP = 16, 9
-PROBE_DX = 10  # a column inside the face, left of the numbers: only the pointer is dark there
+SCALE_PAD = 16
+TUBE_CX = 5 + 3 + 6  # Vu::faceInset + tubeX + tubeWidth / 2: the hot core line of the column
 
 plugin = pedalboard.load_plugin(str(se.DLL))
 close = threading.Event()
@@ -41,17 +42,18 @@ def check(name, ok, info=""):
 
 
 def needle_y(img, ch):
-    """y of the pointer (darkest run of rows in the probe column), or None."""
-    x = VU_X[ch] + 6 + PROBE_DX
-    px = np.asarray(img.convert("L"))[FACE_TOP + 2:FACE_BOTTOM - 2, x - 1:x + 2].mean(axis=1)
-    rows = np.where(px < 70)[0]
-    return None if len(rows) == 0 else float(FACE_TOP + 2 + rows.min())
+    """y of the top of the lit column (bright orange core on the tube center line); rest (scale bottom) if out."""
+    x = VU_X[ch] + TUBE_CX
+    a = np.asarray(img.convert("RGB")).astype(int)[FACE_TOP + 2:FACE_BOTTOM - 2, x - 1:x + 1]
+    lit = ((a[..., 0] > 140) & (a[..., 1] > 60)).any(axis=1)
+    rows = np.where(lit)[0]
+    return float(FACE_BOTTOM - SCALE_PAD) if len(rows) == 0 else float(FACE_TOP + 2 + rows.min())
 
 
 def lamp_on(img, ch):
     x, y = VU_X[ch] + 24, 160 + 14
     r, g, b = img.getpixel((x, y))
-    return r > 180 and g > 90  # lampOn = #FF8A7A, lampOff = #3A160E
+    return r > 180 and g > 90  # lit = Nixie core #FFD8A0 in the middle, off = Nixie glass #0B0705
 
 
 def y_of_vu(vu):
@@ -88,7 +90,7 @@ def run():
     # 1. rest
     img = se.capture(hwnd)
     rest = {ch: needle_y(img, ch) for ch in VU_X}
-    want_rest = FACE_BOTTOM - SCALE_PAD + REST_DROP
+    want_rest = FACE_BOTTOM - SCALE_PAD
     for ch in VU_X:
         check(f"rest {ch}", rest[ch] is not None and abs(rest[ch] - want_rest) <= 3, f"y {rest[ch]} (want ~{want_rest:.0f})")
     # 2. play

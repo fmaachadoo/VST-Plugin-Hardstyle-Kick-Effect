@@ -8,6 +8,7 @@
 #include "vstgui/lib/cgradient.h"
 #include "vstgui/lib/cgraphicspath.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <utility>
@@ -104,7 +105,7 @@ inline void dropShadow (CDrawContext* ctx, const CRect& r, CCoord dx = Theme::Sh
 	}
 }
 
-// A card / panel = dark orange sheet (slight top-light gradient) with a drop shadow (UI_STYLE.md §6.2). `halftone` = the big texture baked for paper
+// A card / panel = gunmetal sheet (slight top-light gradient) with a drop shadow, NO border (UI_STYLE.md §6.2). `halftone` = the big texture baked for paper
 // (optional, §6.13): one blob in a corner chosen by `variant`.
 inline void card (CDrawContext* ctx, const CRect& r, const std::string& label, CFontDesc* labelFont,
                   CBitmap* halftone = nullptr, int variant = 0)
@@ -114,7 +115,6 @@ inline void card (CDrawContext* ctx, const CRect& r, const std::string& label, C
 	surface (ctx, r, Color::paper, Grad::card);
 	if (halftone)
 		Halftone::drawCardBlob (ctx, halftone, r, variant);
-	strokeRect (ctx, r, Color::paperEdge);
 	if (!label.empty ())
 	{
 		CRect lr (r.left + Size::cardPadding, r.top + Size::cardPadding - 5,
@@ -123,13 +123,51 @@ inline void card (CDrawContext* ctx, const CRect& r, const std::string& label, C
 	}
 }
 
-// A dark recessed window (displays, tab bars, version pill): bgDeep + thin light edge (UI_STYLE.md §6.4).
+// A dark recessed window (displays, tab bars, version pill): bgDeep, no border (UI_STYLE.md §6.4).
 // Recessed = the top is a little darker than the bottom (the reverse of a raised surface).
 inline void well (CDrawContext* ctx, const CRect& r)
 {
 	using namespace Theme;
 	fillVertical (ctx, r, darken (Color::bgDeep, Grad::well), lighten (Color::bgDeep, Grad::well * 0.5));
-	strokeRect (ctx, r, Theme::Color::wellEdge);
+}
+
+// Neon text (UI_STYLE.md §6.18): soft halo (8 offset copies in `glow`) under the text in `body`.
+inline void neonText (CDrawContext* ctx, const std::string& s, const CRect& r, CFontDesc* font,
+                      const CColor& body, const CColor& glow, double glowAlpha, CHoriTxtAlign align = kCenterText)
+{
+	if (glowAlpha > 0.0)
+	{
+		const CColor g = Theme::withAlpha (glow, glowAlpha);
+		for (CCoord d : {1.5, 0.75})
+			for (auto [dx, dy] : {std::pair {-d, 0.0}, {d, 0.0}, {0.0, -d}, {0.0, d}})
+			{
+				CRect o = r;
+				o.offset (dx, dy);
+				text (ctx, s, o, font, g, align);
+			}
+	}
+	text (ctx, s, r, font, body, align);
+}
+
+// A lit neon stroke along path p: wide saturated halo -> tube body -> thin hot core (bright middle).
+inline void neonStroke (CDrawContext* ctx, CGraphicsPath* p, const Theme::Accent& a, CCoord width,
+                        CCoord haloWidth, double haloAlpha)
+{
+	ctx->setFrameColor (Theme::withAlpha (a.neon, haloAlpha * 0.5));
+	ctx->setLineWidth (haloWidth * 1.6);
+	ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+	ctx->setFrameColor (Theme::withAlpha (a.neon, haloAlpha));
+	ctx->setLineWidth (haloWidth);
+	ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+	ctx->setFrameColor (a.neon);
+	ctx->setLineWidth (width);
+	ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+	ctx->setFrameColor (a.line);
+	ctx->setLineWidth (width * 0.6);
+	ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+	ctx->setFrameColor (a.core);
+	ctx->setLineWidth (std::max<CCoord> (1.0, width * 0.28));
+	ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
 }
 
 // Diamond marker (art-deco accent dot), centered on c, w = full width.

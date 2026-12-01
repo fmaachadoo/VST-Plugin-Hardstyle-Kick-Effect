@@ -33,15 +33,16 @@ inline CColor lighten (const CColor& c, double t) { return lerp (c, CColor (255,
 inline CColor darken (const CColor& c, double t) { return lerp (c, CColor (0, 0, 0, c.alpha), t); }
 
 namespace Color {
-	// v0.14: dark window (radial vignette), DARK BURNT-ORANGE cards, light cream "ink" on the cards.
+	// v0.14: dark window (radial vignette), light cream "ink" on the cards.
+	// v0.16: cards = warm GUNMETAL (the old burnt orange at 15 % saturation), no borders on cards / panels.
 	// Token names keep their role: paper = card surface, ink = text / lines on a card.
 	inline const CColor bg = rgb (0x16, 0x0A, 0x05);         // window background (mid tone of the radial gradient)
 	inline const CColor bgCenter = rgb (0x22, 0x10, 0x08);   // radial gradient: center (= Capacitor image center)
 	inline const CColor bgEdge = rgb (0x0A, 0x04, 0x02);     // radial gradient: window corners
 	inline const CColor bgDeep = rgb (0x0C, 0x05, 0x02);     // wells: displays, tab bars, version pill
-	inline const CColor paper = rgb (0x54, 0x27, 0x10);      // card fill (dark burnt orange)
-	inline const CColor paperHi = rgb (0x68, 0x33, 0x1A);    // raised parts on a card: knob body, pills, active tab
-	inline const CColor paperShade = rgb (0x2E, 0x15, 0x0A); // knob track, dividers on a card (darker than the card)
+	inline const CColor paper = rgb (0x37, 0x30, 0x2D);      // card fill (warm gunmetal)
+	inline const CColor paperHi = rgb (0x47, 0x3F, 0x3B);    // raised parts on a card: knob body, pills, active tab
+	inline const CColor paperShade = rgb (0x1F, 0x1B, 0x19); // knob track, dividers on a card (darker than the card)
 	inline const CColor ink = rgb (0xF6, 0xE7, 0xCC);        // text + lines on a card (cream, 11:1)
 	inline const CColor inkSoft = rgb (0xE2, 0xC6, 0xA0);    // knob + selector labels (8:1)
 	inline const CColor inkMuted = rgb (0xB8, 0x97, 0x7A);   // tech names, hints (5:1)
@@ -52,41 +53,58 @@ namespace Color {
 	inline const CColor halftoneTint = rgb (0x0C, 0x05, 0x02); // halftone dots on cards (Multiply = darker dots)
 
 	inline const CColor edge = rgb (0xF6, 0xE7, 0xCC, 64);      // 1 px border of pills / buttons on a card (ink @ 25 %)
-	inline const CColor paperEdge = rgb (0xF4, 0xA8, 0x72, 46); // 1 px card border (pumpkin fill @ 18 %: warm rim)
-	inline const CColor wellEdge = rgb (0xEF, 0xE2, 0xC8, 38);  // 1 px border of wells (cream @ 15 %)
+	inline const CColor wellEdge = rgb (0xEF, 0xE2, 0xC8, 38);  // header bottom divider (cream @ 15 %). v0.16: no border on wells / cards
 	inline const CColor grid = rgb (0xEF, 0xE2, 0xC8, 20);      // display grid lines (cream @ 8 %)
 
 	// Expert zone on the knob ring (UI_STYLE.md §6.3)
-	inline const CColor zoneTrack = rgb (0x7A, 0x46, 0x28);   // track part inside the zone (lighter than paperShade)
+	inline const CColor zoneTrack = rgb (0x57, 0x4F, 0x4B);   // track part inside the zone (lighter than paperShade)
 	inline const CColor zoneMark = rgb (0xB8, 0x97, 0x7A);    // thin outer arc, value outside (= inkMuted)
 	inline const CColor zoneOutside = rgb (0xF0, 0x7A, 0x78); // value text outside the zone (= rose line)
-	inline const CColor zoneActive = rgb (0x6B, 0xCF, 0x91);  // zone arc while the value is inside (= mint line), pulses
-	inline const CColor zoneGlow = rgb (0xA9, 0xDD, 0xB9);    // its pulsing glow (= mint fill)
+	inline const CColor zoneActive = rgb (0x3E, 0xE0, 0x8A);  // zone arc while the value is inside (= mint line), pulses
+	inline const CColor zoneGlow = rgb (0x00, 0xD4, 0x6A);    // its pulsing glow (= mint neon)
 
-	inline const CColor ok = rgb (0xA9, 0xDD, 0xB9);   // mint fill: version dot
-	inline const CColor warn = rgb (0xF0, 0x7A, 0x78); // rose line
-	inline const CColor clip = rgb (0xF0, 0x7A, 0x78); // rose line
+	inline const CColor ok = rgb (0x8C, 0xF0, 0xB4);   // mint fill: version dot
+	inline const CColor warn = rgb (0xFF, 0x5C, 0x70); // rose line
+	inline const CColor clip = rgb (0xFF, 0x5C, 0x70); // rose line
 
 	inline const CColor scrim = rgb (0x0A, 0x04, 0x02, 214); // dims the window behind the credits dialog (@ 84 %)
-	inline const CColor glowCore = rgb (0xFF, 0xF4, 0xD8);   // Capacitor image glow: center (baked, gen_capacitor_mask.py)
-	inline const CColor glowEdge = rgb (0xFF, 0xA8, 0x5C);   // Capacitor image glow: outer ring
+	inline const CColor glowCore = rgb (0xFF, 0xB0, 0x5A);   // output glow: center (baked, gen_capacitor_mask.py). v0.16: saturated (ADD blend)
+	inline const CColor glowEdge = rgb (0xFF, 0x50, 0x0A);   // output glow: outer ring (deep orange)
 } // namespace Color
 
-// Accent = pastel fill + deeper line (pastel lines vanish on paper). UI_STYLE.md §2.
+// Accent (UI_STYLE.md §2). v0.16: NEON. A lit tube = hot pale `core` in the middle -> saturated `neon` at the edges.
 struct Accent
 {
-	CColor fill; // pastel: glows, ON fills, curves in dark wells
-	CColor line; // brighter mid tone: arcs, markers, borders + text on the dark cards (>= 4:1 on paperHi)
+	CColor fill; // light tint: ON fills, curves in dark wells
+	CColor line; // strong mid tone: arcs, markers, borders + text on the cards
+	CColor neon; // fully saturated: the outer glow / halo of a lit tube
+	CColor core; // hot, almost white: the thin bright center line of a lit tube
 };
 
 namespace Accents {
-	inline const Accent pumpkin {rgb (0xF4, 0xA8, 0x72), rgb (0xF5, 0x9A, 0x5C)}; // dirt / energy, AGGRO
-	inline const Accent spark {rgb (0x9F, 0xD8, 0xE6), rgb (0x62, 0xC6, 0xDE)};   // electricity, BODY, utility
-	inline const Accent lilac {rgb (0xC2, 0xAE, 0xEA), rgb (0xAE, 0x95, 0xEE)};   // LFO 1, WOBBLE
-	inline const Accent rose {rgb (0xEE, 0x9A, 0x9A), rgb (0xF0, 0x7A, 0x78)};    // LFO 2, clip, warn, RESET armed
-	inline const Accent mint {rgb (0xA9, 0xDD, 0xB9), rgb (0x6B, 0xCF, 0x91)};    // ok, expert zone active
-	inline const Accent candle {rgb (0xF6, 0xDC, 0x8C), rgb (0xEB, 0xC5, 0x55)};  // SSSMASH! only
+	//                       fill                        line                        neon                        core
+	inline const Accent pumpkin {rgb (0xFF, 0xAA, 0x66), rgb (0xFF, 0x8A, 0x3D), rgb (0xFF, 0x62, 0x0A), rgb (0xFF, 0xE8, 0xCC)}; // dirt / energy, AGGRO
+	inline const Accent spark {rgb (0x8F, 0xE4, 0xFF), rgb (0x3C, 0xCB, 0xFF), rgb (0x00, 0xA8, 0xFF), rgb (0xDD, 0xF7, 0xFF)};   // electricity, BODY, utility
+	inline const Accent lilac {rgb (0xC9, 0xA8, 0xFF), rgb (0xA9, 0x7C, 0xFF), rgb (0x86, 0x45, 0xFF), rgb (0xEE, 0xE2, 0xFF)};   // LFO 1, WOBBLE
+	inline const Accent rose {rgb (0xFF, 0x9A, 0xA6), rgb (0xFF, 0x5C, 0x70), rgb (0xFF, 0x24, 0x48), rgb (0xFF, 0xE0, 0xE4)};    // LFO 2, clip, warn, RESET armed
+	inline const Accent mint {rgb (0x8C, 0xF0, 0xB4), rgb (0x3E, 0xE0, 0x8A), rgb (0x00, 0xD4, 0x6A), rgb (0xDB, 0xFF, 0xEA)};    // ok, expert zone active
+	inline const Accent candle {rgb (0xFF, 0xE2, 0x7A), rgb (0xFF, 0xCF, 0x33), rgb (0xFF, 0xB0, 0x00), rgb (0xFF, 0xF6, 0xD6)};  // SSSMASH! only
 } // namespace Accents
+
+// Nixie tube look (UI_STYLE.md §6.18, v0.16): orange neon glow behind dark glass. VU meters, OUTPUT visor.
+namespace Nixie {
+	inline const CColor glow = rgb (0xFF, 0x55, 0x00);   // saturated outer glow
+	inline const CColor tube = rgb (0xFF, 0x7A, 0x1A);   // lit column / digit body
+	inline const CColor core = rgb (0xFF, 0xD8, 0xA0);   // hot center line / digit core
+	inline const CColor hot = rgb (0xFF, 0x30, 0x14);    // above 0 VU + peak lamp (red-orange)
+	inline const CColor ghost = rgb (0x5A, 0x24, 0x0C);  // unlit cathode wire / dim digits ("off but visible")
+	inline const CColor glass = rgb (0x0B, 0x07, 0x05);  // dark tube glass behind the glow
+	inline constexpr double glowAlpha = 0.32;            // wide halo around a lit column / digit
+	inline constexpr double meshAlpha = 0.35;            // dark anode mesh lines over the lit column
+	inline constexpr CCoord meshStep = 3;
+	inline constexpr double glassAlpha = 0.10;           // vertical glass reflection on the tube
+	inline constexpr double ghostTextAlpha = 0.55;       // unlit scale numbers
+} // namespace Nixie
 
 // Curve colors in the dark display wells (UI_STYLE.md §6.8): pastel fills glow on bgDeep.
 namespace Curve {
@@ -109,24 +127,19 @@ namespace Shadow {
 // VU meters on the CAPACITOR page (UI_STYLE.md §6.15, CAPACITOR_SPEC §6.1). Ballistics + calibration live in
 // source/dsp/meter.h (mirror of lab/kicklab/meter.py); this is only the look.
 namespace Vu {
-	// Backlit amber face (an old edgewise meter with a lamp behind it): darker at the ends, bright in the middle.
-	inline const CColor faceEnd = rgb (0x9A, 0x62, 0x32);
-	inline const CColor faceMid = rgb (0xD9, 0xAA, 0x6A);
-	inline const CColor faceInk = rgb (0x1F, 0x0E, 0x07);  // scale, numbers, pointer (= inkOnFill)
-	inline const CColor redZone = rgb (0xB8, 0x3A, 0x32);  // band above 0 VU + its numbers
-	inline const CColor lampOff = rgb (0x3A, 0x16, 0x0E);  // peak lamp, dark
-	inline const CColor lampOn = rgb (0xFF, 0x8A, 0x7A);   // peak lamp, lit (+ glow)
-	inline constexpr double glossAlpha = 0.14;             // glass reflection on the top of the face
-	inline constexpr double pointerShadowAlpha = 0.30;
-	inline constexpr CCoord lampArea = 28;   // top part of the meter: peak lamp
-	inline constexpr CCoord lampSize = 10;
+	// v0.16: Nixie BARGRAPH tube (like an IN-13): a dark glass tube, an orange neon column rises from the
+	// bottom. Colors = Theme::Nixie. Scale numbers light up (nixie digits) once the column reaches them.
+	inline constexpr CCoord lampArea = 28;   // top part of the meter: peak lamp (neon bulb)
+	inline constexpr CCoord lampW = 10, lampH = 10; // neon indicator bulb (round glass bead)
 	inline constexpr CCoord labelArea = 28;  // bottom part: "L" / "R"
-	inline constexpr CCoord faceInset = 6;   // face inside the bezel (left / right)
+	inline constexpr CCoord faceInset = 5;   // dark glass face inside the bezel (left / right)
 	inline constexpr CCoord scalePad = 16;   // scale ends inside the face (top / bottom)
-	inline constexpr CCoord restDrop = 9;    // needle at rest (below -20 VU) sits this far under the -20 tick
-	inline constexpr CCoord tickMajor = 9, tickMinor = 6, redWidth = 3, pointerWidth = 2.5;
+	inline constexpr CCoord tubeX = 3, tubeWidth = 12;   // tube inside the face (from the face left)
+	inline constexpr CCoord columnWidth = 6, coreWidth = 2, glowWidth = 20; // lit column: body / hot core / halo
+	inline constexpr CCoord wireWidth = 1.5; // unlit cathode wire (ghost) along the whole tube
+	inline constexpr CCoord tickGap = 3, tickMajor = 6, tickMinor = 3;
 	inline constexpr uint32_t frameMs = 33;  // UI refresh (~30 fps, = report rate)
-	inline constexpr uint32_t staleMs = 250; // no report for this long (transport off, FL smart-disable) -> needle falls
+	inline constexpr uint32_t staleMs = 250; // no report for this long (transport off, FL smart-disable) -> column falls
 	// Scale marks (VU dB). Labeled ones get a number.
 	inline constexpr double marks[] = {-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3};
 	inline constexpr double labeled[] = {-20, -10, -7, -5, -3, 0, 3};
@@ -136,7 +149,7 @@ namespace Vu {
 namespace Regulator {
 	inline constexpr double ticksDb[] = {-24, -18, -12, -6, 0, 6}; // 0 dB = major tick
 	inline constexpr CCoord tickGap = 3, tickLen = 4, tickLenMajor = 7;
-	inline constexpr double visorGlowAlpha = 0.20; // pastel glow behind the value
+	inline constexpr double visorGlowAlpha = 0.22; // nixie glow behind the value
 	inline constexpr double scanlineAlpha = 0.18;  // dark scanlines every `scanlineStep` px
 	inline constexpr CCoord scanlineStep = 3;
 	inline constexpr double glassAlpha = 0.06;     // top-half reflection
@@ -145,7 +158,7 @@ namespace Regulator {
 // Slight, almost invisible gradients (UI_STYLE.md §6.14): surfaces are lit from the top.
 // Each value = how far the top goes toward white and the bottom toward black (0 = flat).
 namespace Grad {
-	inline constexpr double card = 0.05;    // paper cards
+	inline constexpr double card = 0.08;    // cards (v0.16: a bit more sheen = metal)
 	inline constexpr double raised = 0.07;  // pills, selectors, buttons, active tab, toggles
 	inline constexpr double well = 0.06;    // wells: top darker, bottom lighter (recessed)
 	inline constexpr double knobHi = 0.16;  // knob body: radial highlight (top-left) ...
@@ -178,6 +191,8 @@ namespace Capacitor {
 	inline constexpr double maskClear = 0.55;     // mask: fully clear up to this x half-size, smoothstep to 1.0
 	// Glow (GlowView): over the WHOLE window, on top of every tab. Opacity = real-time output level
 	// (VU needle position 0 ... 1, same ballistics as the meters) x glowMaxOpacity.
+	// v0.16: blend = ADD (Linear Dodge, Direct2D primitive blend): the light is ADDED to the pixels below
+	// -> dark parts get lit orange, colors shift warm. Not a see-through layer on top.
 	inline constexpr double glowRadius = 1.0;      // baked glow: alpha 1 in the center -> 0 at the ellipse edge
 	inline constexpr double glowCurve = 1.2;       // falloff power (lower = fuller, wider light)
 	inline constexpr double glowMaxOpacity = 0.60; // VU at the top (+3) -> glow at this opacity, at rest -> 0
@@ -279,7 +294,7 @@ namespace Size {
 	inline constexpr CCoord ottStageWidth = 240; // OTT 1 | OTT 2 | OTT 3 switch (3 x 80)
 	inline constexpr CCoord headerGap = 8;      // gap between header pills
 	inline constexpr CCoord helpButton = 24;    // round "?" button (bottom strip, left of the version pill)
-	inline constexpr CCoord creditsWidth = 576, creditsHeight = 416; // credits dialog card
+	inline constexpr CCoord creditsWidth = 576, creditsHeight = 448; // credits dialog card
 	inline constexpr CCoord dialogPadding = 24; // inner padding of the credits dialog
 	inline constexpr CCoord linkRowHeight = 40; // GitHub / LinkedIn rows in the credits dialog
 	inline constexpr CCoord linkIcon = 20;
@@ -312,7 +327,7 @@ inline const KnobStyle kKnobDial {72, 24, 4, 8, 12, 4, 72, 0, 0, 0, 0,
                                   Font::Role::KnobLabelS, Font::Role::KnobValueS, Font::Role::Tech, 2.5, 2};
 
 namespace Knob {
-	inline constexpr double glowAlpha = 0.55;      // pastel halo under the value arc (accent fill)
+	inline constexpr double glowAlpha = 0.40;      // v0.16 neon halo under the value arc (accent neon; outer ring = half)
 	inline constexpr double hoverGlowBoost = 1.6;
 	inline constexpr double bodyRatio = 0.62;
 	inline constexpr double pointerFrom = 0.30, pointerTo = 0.80; // ink pointer line, part of the body radius
@@ -370,7 +385,7 @@ namespace Layout {
 	inline const CRect helpButton {versionPill.left - Size::headerGap - Size::helpButton,
 	                               versionPill.getCenter ().y - Size::helpButton / 2, versionPill.left - Size::headerGap,
 	                               versionPill.getCenter ().y + Size::helpButton / 2};
-	// Credits dialog: centered over the whole window (216, 224 ... 792, 640).
+	// Credits dialog: centered over the whole window (216, 208 ... 792, 656).
 	inline const CRect creditsCard {(width - Size::creditsWidth) / 2, (height - Size::creditsHeight) / 2,
 	                                (width + Size::creditsWidth) / 2, (height + Size::creditsHeight) / 2};
 
