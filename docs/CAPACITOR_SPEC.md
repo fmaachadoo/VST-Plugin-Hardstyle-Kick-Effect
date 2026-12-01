@@ -1,6 +1,6 @@
 # CAPACITOR Spec — Macro page · Capacitor image · new theme
 
-> Spec only. **No code here.** Status: ✅ **spec agreed** (2026-12-01). ✅ Part 1 done (v0.10.0). ✅ Part 2 done (v0.11.0). ✅ Part 3 done (v0.12.0). ✅ Part 4 done (v0.13.0). ✅ Part 5 done (v0.14.0). ✅ Part 6 done (v0.15.0) → user check in FL. Next: Part 7.
+> Spec only. **No code here.** Status: ✅ **spec agreed** (2026-12-01). ✅ Part 1 done (v0.10.0). ✅ Part 2 done (v0.11.0). ✅ Part 3 done (v0.12.0). ✅ Part 4 done (v0.13.0). ✅ Part 5 done (v0.14.0). ✅ Part 6 done (v0.15.0). ⏭️ **Part 7 skipped** (theme already reviewed + updated in v0.16; only the Valve credits were done). **Spec complete.**
 > Work in **parts** (§10). One part per request → user checks → next part. Never one-shot.
 > Related: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) (today's controls) · [`UI_STYLE.md`](UI_STYLE.md) ("Capacitor" theme since Part 2 / v0.11.0) · [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) (presets, SSSMASH!, HYSTERIA).
 
@@ -426,7 +426,7 @@ Each part ends with: build ✅ · validator ✅ · all existing tests ✅ · doc
 | **4. Macros** | AGGRO, BODY, WOBBLE + 10 anchors (§4). **Python mirror first** (`macros.py`), then C++. Effective values in processor + display. | no | New test `lab/test_macros.py` (lerp math, re-anchor, presets, RESET, old-project load) + plugin-vs-proto with macros ≠ 50 % PASS. FL: only the macro is recorded. | 0.13.0 |
 | **5. Meters + Output dial** | VU L/R (§6.1) via Data Exchange, Output dial + visor (§6.2) | no | Meters move with the sound in FL, CPU check OK | 0.14.0 |
 | **6. Capacitor image** | Python preview → mask bake → C++ layers + mapping §5 | **yes** (placeholders until then) | Preview sheet approved by the user, then the plugin image = preview | 0.15.0 |
-| **7. Credits + release** | Valve credits §9, README screenshot, docs sync | — | Credits screenshot, release zip | **1.0.0** |
+| ~~**7. Credits + release**~~ | ⏭️ **Skipped** (user, 2026-12-01). Only the Valve credits §9 were done (credits dialog + README) | — | — | — |
 
 - Parts 1–5 do not need the art → the user can draw in parallel.
 - Part 4 is the riskiest (VST3 macro handling). Test it in FL early: record automation of AGGRO, check that Drive / Punch / Crunch are **not** recorded.
@@ -596,3 +596,7 @@ Handoff notes (Part 7):
 
 Follow-up (same day, user): **TOK inverted** (more Tok = smaller rays). **Glow** layer added: opacity = OUTPUT knob (−24 dB → 0 %, +6 dB → 30 %), colors `Color::glowCore` / `glowEdge`, shape `Theme::Capacitor::glow*`, baked by `gen_capacitor_mask.py`. Quick check only (build + validator + screenshot), full tests not re-run.
 Second follow-up: glow moved to its own full-window view on top of everything (all tabs, under the credits dialog, clicks pass through), driven by the **real-time output level** (VU position × `glowMaxOpacity` 0.60), stretched to a 1200 × 1000 ellipse, fuller falloff (`glowCurve` 1.2). `test_meters_live` PASS. CPU note: while sound plays the glow repaints the window ~30 × / s.
+
+| Date | Part | Result |
+|---|---|---|
+| 2026-12-01 | **v0.16 look + Part 7 skipped** | ⏭️ Part 7 skipped by the user: the theme was reviewed + updated instead (gunmetal cards, no borders, neon accents, Nixie VU + visor → `UI_STYLE.md` v0.16). ✅ **Valve credits** (§9) in the credits dialog (4 footer lines, dialog 576 × 448) + README "Credits". ✅ Output glow blend = **ADD** (Linear Dodge via the Direct2D primitive blend), saturated orange glow colors, re-baked. Tests: build + validator 47/47 · `test_meters_live` · `test_capacitor_tab` · `test_capacitor_image` · `test_macros` · `test_presets` · `ui_reset_check` PASS |

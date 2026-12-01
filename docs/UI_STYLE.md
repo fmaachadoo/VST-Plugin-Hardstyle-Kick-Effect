@@ -3,6 +3,8 @@
 > The single source of truth for how the plugin looks. Since **v0.11.0** (replaces the old "Forge" dark theme).
 > **v0.14.0:** cards are **dark burnt orange** (was light paper), text on cards is **cream**, window has a **radial vignette**,
 > surfaces get slight gradients (§6.14). Token names kept their **role** (`paper` = card surface, `ink` = text on a card).
+> **v0.16.0:** cards = **warm gunmetal** (old burnt orange at 15 % saturation), **no borders** on cards / panels / wells,
+> accents are **neon** (hot pale core → saturated halo), VU meters + OUTPUT visor are **orange Nixie tubes** (§6.18).
 > Read this **before any UI work**. Do not search the web for styling — decide here.
 > Code mirror: `source/ui/theme.h` (all colors, sizes, fonts). **Doc and theme.h must match.**
 > Background + plan: [`CAPACITOR_SPEC.md`](CAPACITOR_SPEC.md) §7.
@@ -17,7 +19,7 @@
 | **Card** sheets | **Dark burnt orange** sheets with **cream** text and a **hard drop shadow** behind |
 | Slight gradients | Almost invisible top-light gradients on cards, pills, buttons, wells and knob bodies (§6.14) |
 | **Straight corners** | 0 px radius for cards, pills, buttons, selectors, tabs. Only knobs, dots and the logo are round |
-| Electric = glow | Only "electric" things glow: knob value arcs (pastel halo), ON toggles, curves in the dark displays |
+| Electric = glow | Only "electric" things glow: knob value arcs (**neon**), ON toggles, curves in the dark displays, **Nixie** VU + visor |
 | Art deco | Display fonts (Limelight, Federo), diamond markers |
 | Printed paper | Low-opacity **halftone** dots on cards and bottom toggles (§6.13) |
 
@@ -33,9 +35,9 @@ Rule: **color means something.** One accent per control (§6.10). Everything els
 | `bgCenter` | `#221008` | Radial gradient center (= Capacitor image center) |
 | `bgEdge` | `#0A0402` | Radial gradient at the window corners |
 | `bgDeep` | `#0C0502` | **Wells**: displays, tab bars, version pill, OUTPUT visor |
-| `paper` | `#542710` | Card fill (**dark burnt orange**), toggle OFF fill |
-| `paperHi` | `#68331A` | Raised parts: knob body, selector / RESET / "?" pills, active tab, link rows |
-| `paperShade` | `#2E150A` | Knob track, dividers on a card (darker than the card), Tail curve |
+| `paper` | `#37302D` | Card fill (**warm gunmetal**, v0.16), toggle OFF fill |
+| `paperHi` | `#473F3B` | Raised parts: knob body, selector / RESET / "?" pills, active tab, link rows |
+| `paperShade` | `#1F1B19` | Knob track, dividers on a card (darker than the card), Tail curve |
 | `ink` | `#F6E7CC` | Text + primary lines on a card (cream, 11 : 1) |
 | `inkSoft` | `#E2C6A0` | Knob + selector labels, captions on a card |
 | `inkMuted` | `#B8977A` | Tech names, hints (≈ 5 : 1 on a card) |
@@ -45,23 +47,23 @@ Rule: **color means something.** One accent per control (§6.10). Everything els
 | `shadow` | `#000000` | Drop shadows (alpha in §4) |
 | `halftoneTint` | `#0C0502` | Halftone dots on cards / toggles (Multiply → darker dots) |
 | `edge` | ink @ 25 % | 1 px border of pills / buttons |
-| `paperEdge` | pumpkin fill @ 18 % | 1 px card border (warm rim) |
-| `wellEdge` | cream @ 15 % | 1 px well border, header bottom line |
+| `wellEdge` | cream @ 15 % | Header bottom line only. **v0.16: no border on cards, panels, wells** (`paperEdge` removed) |
 | `grid` | cream @ 8 % | Display grid lines |
 | `scrim` | `bgEdge` @ 84 % | Dims the window behind the credits dialog |
 
-### Accents (pastel **fill** + brighter **line**)
+### Accents (**neon**, v0.16: 4 tones each)
 
-Every accent has two colors. Since v0.14 (dark cards) the **line** is a bright mid tone with **≥ 4 : 1** on `paperHi`.
+A lit neon tube = **hot pale `core` in the middle → saturated `neon` at the edges** (`Draw::neonStroke`).
+`fill` = light tint (ON fills, curves in wells), `line` = strong mid tone (markers, borders, text on cards).
 
-| Accent | Fill | Line | Meaning |
-|---|---|---|---|
-| `pumpkin` | `#F4A872` | `#F59A5C` | dirt / energy, AGGRO |
-| `spark` | `#9FD8E6` | `#62C6DE` | electricity, body, utility |
-| `lilac` | `#C2AEEA` | `#AE95EE` | LFO 1 · WOBBLE |
-| `rose` | `#EE9A9A` | `#F07A78` | LFO 2, clip / warn, RESET armed |
-| `mint` | `#A9DDB9` | `#6BCF91` | ok, expert zone active |
-| `candle` | `#F6DC8C` | `#EBC555` | SSSMASH! only |
+| Accent | Fill | Line | Neon | Core | Meaning |
+|---|---|---|---|---|---|
+| `pumpkin` | `#FFAA66` | `#FF8A3D` | `#FF620A` | `#FFE8CC` | dirt / energy, AGGRO |
+| `spark` | `#8FE4FF` | `#3CCBFF` | `#00A8FF` | `#DDF7FF` | electricity, body, utility |
+| `lilac` | `#C9A8FF` | `#A97CFF` | `#8645FF` | `#EEE2FF` | LFO 1 · WOBBLE |
+| `rose` | `#FF9AA6` | `#FF5C70` | `#FF2448` | `#FFE0E4` | LFO 2, clip / warn, RESET armed |
+| `mint` | `#8CF0B4` | `#3EE08A` | `#00D46A` | `#DBFFEA` | ok, expert zone active |
+| `candle` | `#FFE27A` | `#FFCF33` | `#FFB000` | `#FFF6D6` | SSSMASH! only |
 
 - **Fill** = halos, ON fills, curves inside dark wells. **Line** = arcs, markers, borders and text on a card.
 
@@ -69,18 +71,18 @@ Every accent has two colors. Since v0.14 (dark cards) the **line** is a bright m
 
 | Token | Value | Use |
 |---|---|---|
-| `zoneTrack` | `#7A4628` | Track part inside the expert zone (lighter than `paperShade`) |
+| `zoneTrack` | `#574F4B` | Track part inside the expert zone (lighter than `paperShade`) |
 | `zoneMark` | `#B8977A` (= `inkMuted`) | Thin arc outside the ring, value **outside** the zone |
-| `zoneActive` | `#6BCF91` (= mint line) | Same arc while the value is **inside** the zone, pulsing |
-| `zoneGlow` | `#A9DDB9` (= mint fill) | Its pulsing glow |
-| `zoneOutside` | `#F07A78` (= rose line) | Value text when the value is outside the zone |
+| `zoneActive` | `#3EE08A` (= mint line) | Same arc while the value is **inside** the zone, pulsing |
+| `zoneGlow` | `#00D46A` (= mint neon) | Its pulsing glow |
+| `zoneOutside` | `#F07A78` (old rose line, kept) | Value text when the value is outside the zone |
 
 ### Status
 
 | Token | Value |
 |---|---|
-| `ok` | `#A9DDB9` (mint fill: version dot) |
-| `warn`, `clip` | `#F07A78` (rose line) |
+| `ok` | `#8CF0B4` (mint fill: version dot) |
+| `warn`, `clip` | `#FF5C70` (rose line) |
 
 ## 3. Typography
 
@@ -221,7 +223,7 @@ Two header tabs: **CAPACITOR** (default, macro page) and **INNER WORKINGS** (sub
 ### 6.2 Card (dark orange sheet)
 
 1. Drop shadow behind (§4: 4 / 6 px, 45 % + 1 px ring 15 %).
-2. Fill `paper` with a slight top-light gradient (`Grad::card`, §6.14), 1 px `paperEdge`. Straight corners.
+2. Fill `paper` with a slight top-light gradient (`Grad::card` 0.08 = a little metal sheen, §6.14). **No border** (v0.16). Straight corners.
 3. Section label top-left (Federo 13, `ink`).
 
 ### 6.3 Knob (main control)
@@ -241,7 +243,7 @@ Two header tabs: **CAPACITOR** (default, macro page) and **INNER WORKINGS** (sub
 | Size | **Medium**: ring 80, arc radius 34, stroke 5, cell 140 × 138 · **Small**: ring 64, arc radius 27, stroke 4, cell 88 × 116 |
 | Arc range | 270°, from 135° to 405° (screen angles, 0° = right). **Butt caps** (straight ends) |
 | Track | `paperShade`; zone part `zoneTrack` |
-| Value | Halo: accent **fill** @ 55 % (× 1.6 on hover), width = `glow1` (11 / 9). Arc: accent **line**, solid |
+| Value | **Neon** (`Draw::neonStroke`): halo accent **neon** @ 40 % (× 1.6 on hover, max 100 %), width `glow1` (11 / 9) + outer ring 1.6× wider at half alpha → tube `neon` (stroke) → `line` (60 %) → hot `core` (28 %, ≥ 1 px) |
 | Body | 62 % of ring. `paperHi` with a **radial** highlight from the top-left (`Grad::knobHi` / `knobLo`), 1 px rim `edge` (→ `ink` on hover), small drop shadow (2 / 3 px) |
 | Pointer | `ink` line, 2.5 px, from 30 % to 80 % of the body radius |
 | Expert zone | Thin arc outside the ring (M: 3 px, gap 2.5 · S: 2.5 px, gap 2). **Inside:** `zoneActive` (alpha 70 → 100 %) + `zoneGlow` 3× wider (alpha 35 → 85 %), pulse 1.6 s, all knobs in sync (one 25 fps timer). **Outside:** `zoneMark`, value text `zoneOutside`. No zone → no arc |
@@ -251,7 +253,7 @@ Interaction (every knob): drag up / down (200 px = full range) · Shift = fine (
 
 ### 6.4 Display (well)
 
-- A **well** = `bgDeep` fill (recessed gradient: top darker, `Grad::well`) + 1 px `wellEdge`, straight corners (`Draw::well`). Sits inside a card.
+- A **well** = `bgDeep` fill (recessed gradient: top darker, `Grad::well`), **no border** (v0.16), straight corners (`Draw::well`). Sits inside a card.
 - Grid: `grid` 1 px lines. Captions `textOnBgMuted`, PEAK `textOnBg`.
 - Curves = accent **fills** (they glow on the dark): 2 px + glow (width + 6 @ 22 %). LFOs dashed 1.5 px.
 - KICK preview: dry band `textOnBgMuted` @ 30 %, processed band pumpkin fill (95 % edges → 45 % center) + thin line.
@@ -339,7 +341,7 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
 
 | State | Look |
 |---|---|
-| Off | Card (§6.2, `Grad::raised`). Border `paperEdge` (hover `inkSoft`). Label `inkSoft` (hover `ink`), state `inkMuted`. Icon: accent **line**, "!" hole `paper` |
+| Off | Card (§6.2, `Grad::raised`). No border (hover: 1 px `inkSoft`). Label `inkSoft` (hover `ink`), state `inkMuted`. Icon: accent **line**, "!" hole `paper` |
 | On | Fill = accent **fill**, 1.5 px accent **line** border, 3 glow rings (accent fill @ 15 / 30 / 45 %). Label + state `inkOnFill`. Icon `inkOnFill`, hole = accent fill |
 | Accent | SSSMASH! = `candle` · HYSTERIA = `pumpkin` |
 
@@ -349,7 +351,7 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
 ### 6.12 Credits ("?" button + dialog)
 
 ```
- 216,224 ┌ CREDITS ─────────────────────────────────────── × ┐
+ 216,208 ┌ CREDITS ─────────────────────────────────────── × ┐
          │ (logo 32)  HEAVY HARDSTYLE KICK                    │ Limelight 20, ink
          │            Made by … · V0.11.0 · free & open-source │ Segoe 11, inkMuted
          │ [ [gh]  GITHUB    github.com/…                 ↗ ] │ link rows 40 high, pill §6.5
@@ -358,8 +360,10 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
          │ ▌ "Yes, I did use AI …"  (Quote, word-wrapped)     │ 3 px pumpkin line bar
          │ ▌ — HeavyOneDev                                    │
          │ ───────────────────────────────────────────────── │ paperShade
-         │ Built with … · Fonts: Federo, Limelight (SIL OFL) … │ Segoe 10, inkMuted
-         └────────────────────────────────────────────────────┘ 576 × 416
+         │ Visual theme … Capacitor item from Deadlock …      │ 4 footer lines, Segoe 10, inkMuted:
+         │ Deadlock and Valve are trademarks … not affiliated │ Valve credit (CAPACITOR_SPEC §9) +
+         │ Built with … · Fonts: Federo, Limelight (SIL OFL) … │ licenses
+         └────────────────────────────────────────────────────┘ 576 × 448
 ```
 
 - **"?" button**: 24 × 24 square, `paperHi`, 1 px `edge` (hover `ink`), "?" `inkSoft` (hover `ink`).
@@ -380,38 +384,39 @@ Goal: surfaces feel less flat. Must be **almost invisible**. Strengths in `Theme
 | Well (displays, tab bars, VU) | `Draw::well` | top `darken` → bottom `lighten × 0.5` (recessed) | `well` 0.06 |
 | Knob body | `Draw::knobBody` | radial, light top-left → darker rim | `knobHi` 0.16 · `knobLo` 0.22 |
 
-### 6.15 VU meter (CAPACITOR, `VuMeterView`, v0.14)
+### 6.15 VU meter (CAPACITOR, `VuMeterView`, v0.16 = Nixie bargraph tube)
+
+Like an IN-13 bargraph Nixie: a glass tube, an **orange neon column** rises from the bottom. Colors = `Theme::Nixie` (§6.18).
 
 ```
- ┌──────┐  bezel = card (paper + Grad::card, drop shadow)
- │  ●   │  peak lamp (bead 10, lampOff / lampOn + rose glow), top 28 px
+ ┌──────┐  bezel = card (paper + Grad::card, drop shadow, no border)
+ │  ●   │  peak lamp: neon bulb (round 10 px). Off = dark glass bead, on = core → hot gradient + hot glow. Top 28 px
  │┌────┐│
- ││ +3▐││  red band (redZone) from 0 VU to +3, red numbers / ticks
- ││  0─││  ticks on the right: major 9 px (labeled), minor 6 px
- ││ ━━━━││  ← pointer: faceInk bar 2.5 px + soft shadow, across the face
- ││  3─││  numbers: VuScale (Segoe 9 Bold), no minus sign (old VU style)
- ││ 10─││
- ││ VU ││  "VU" between -20 and -10
- ││ 20─││
- │└────┘│  face: backlit amber, 3-stop gradient faceEnd → faceMid → faceEnd, glass gloss on the top third
- │  L   │  channel label (KnobLabelS, inkSoft), bottom 28 px
+ ││▐ ─+3│  above 0 VU: column + ticks + digits turn `hot` (red-orange)
+ ││▐ ─0 │  ticks on the right of the tube: major 6 px, minor 3 px
+ ││█ ─3 │  ← lit column: halo (20 px, glow) → body (6 px, tube) → hot core (2 px), bright tip, anode mesh every 3 px
+ ││█ ─10│  digits (VuScale, no minus sign) LIGHT UP (neon text) once the column reaches them; above = dim ghost
+ ││█ ─20│  unlit: 1.5 px ghost cathode wire along the whole scale
+ │└────┘│  face: dark glass (Nixie glass), tube 12 px = glass cylinder (dark edges, lighter middle) + reflection
+ │  L   │  channel label: lit nixie letter (neon text), bottom 28 px
  └──────┘  48 × 480
 ```
 
 | Item | Value |
 |---|---|
 | Scale | −20 … +3 VU, **linear in amplitude** (`Dsp::Meter::scalePos`): 0 VU at 69 %. Ends `scalePad` 16 px inside the face |
-| Rest | Below −20 VU the needle rests `restDrop` 9 px under the −20 tick |
-| Refresh | Editor timer `Vu::frameMs` 33 ms. No report for `staleMs` 250 ms → needle falls with the VU ballistics |
+| Rest | At or below −20 VU the column is **out** (only the ghost wire shows) |
+| Refresh | Editor timer `Vu::frameMs` 33 ms. No report for `staleMs` 250 ms → column falls with the VU ballistics |
 | Peak lamp | On when a report's peak ≥ −0.5 dBFS, held `kPeakHoldS` 100 ms |
-| Tokens | `Theme::Vu` (look). Ballistics + calibration: `source/dsp/meter.h` (mirror of `lab/kicklab/meter.py`) |
+| Tokens | `Theme::Vu` (geometry) + `Theme::Nixie` (colors). Ballistics + calibration: `source/dsp/meter.h` (mirror of `lab/kicklab/meter.py`) |
+| Test | `lab/test_meters_live.py` reads the top of the lit column on the tube center line (x = VU left + 14) |
 
 ### 6.16 OUTPUT regulator dial + visor (CAPACITOR, v0.14)
 
 - **Dial** = Output knob, `kKnobDial` (ring 72, arc radius 24). `KnobView::setTicks`: ticks at −24, −18, −12, −6, 0, +6 dB
   (`Regulator::ticksDb`), `tickGap` 3 outside the arc, length 4 (`inkMuted`, 1.25 px), **0 dB = major** (7 px, `ink`, 2 px).
-- **Visor** (`VisorView`) = a well (§6.4) + pastel glow (accent fill radial, `visorGlowAlpha` 20 %) + dark scanlines every 3 px
-  (`scanlineAlpha` 18 %) + value (KnobValueM, `spark` fill) + glass reflection on the top half (`glassAlpha` 6 %).
+- **Visor** (`VisorView`) = a well (§6.4) + Nixie glow (radial, `visorGlowAlpha` 22 %) + dark scanlines every 3 px
+  (`scanlineAlpha` 18 %) + value as **Nixie digits** (KnobValueM, `Draw::neonText`, §6.18) + glass reflection on the top half (`glassAlpha` 6 %).
 - Captions (SelectorLabel, `inkSoft`): "OUTPUT" above, "VOLTAGE APPLIED" below.
 
 ### 6.17 Capacitor image (CAPACITOR, `CapacitorView`, v0.15)
@@ -420,7 +425,7 @@ Spec + mapping: `CAPACITOR_SPEC.md` §5. Numbers: `Theme::Capacitor` (read by `l
 
 | Part | Look |
 |---|---|
-| Layers | body → skeleton → rays (mirror-tiled, endless) → baked fade mask , 600 px art drawn at 480 × 480. **Glow** = separate `GlowView` over the whole window (all tabs): radial warm light, 1200 × 1000 ellipse on the image center, opacity = real-time output level (VU) × 60 % |
+| Layers | body → skeleton → rays (mirror-tiled, endless) → baked fade mask , 600 px art drawn at 480 × 480. **Glow** = separate `GlowView` over the whole window (all tabs): radial orange light (`glowCore` `#FFB05A` → `glowEdge` `#FF500A`), 1200 × 1000 ellipse on the image center, opacity = real-time output level (VU) × 60 %. **Blend = ADD** (Linear Dodge, v0.16): Direct2D primitive blend set around the one `drawBitmap` → the light is added to the pixels below, so colors shift warm (not a see-through layer) |
 | Placement | **Directly on the window background** (no card, no texture): the mask is baked in the bg gradient colors |
 | Mask | clear to 55 % of the half-size, smoothstep to 100 % at the border, corners = bg |
 | Colors | body + skeleton: hue (TONE); body: saturation + contrast (BODY). Rays: always their own color |
@@ -429,14 +434,30 @@ Spec + mapping: `CAPACITOR_SPEC.md` §5. Numbers: `Theme::Capacitor` (read by `l
 - Changed a bg color, the gradient or `maskClear` → run `lab/gen_capacitor_mask.py` (else a visible ring).
 - Tune the mapping → `lab/capacitor_preview.py` (contact sheet) → `lab/test_capacitor_image.py` (plugin = preview).
 
+### 6.18 Nixie look (v0.16, `Theme::Nixie`)
+
+Orange neon behind dark glass. Used by: VU meters (§6.15), OUTPUT visor (§6.16).
+
+| Token | Hex | Use |
+|---|---|---|
+| `glow` | `#FF5500` | Saturated halo (alpha `glowAlpha` 32 %) |
+| `tube` | `#FF7A1A` | Lit column / digit body |
+| `core` | `#FFD8A0` | Hot center line / digit core |
+| `hot` | `#FF3014` | Above 0 VU, peak lamp |
+| `ghost` | `#5A240C` | Unlit wire, dim digits (`ghostTextAlpha`) |
+| `glass` | `#0B0705` | Dark tube glass |
+
+- **Neon text** (`Draw::neonText`): 8 offset copies (±1.5, ±0.75 px) in `glow` @ `glowAlpha`, then the text in `tube` → `core` mix.
+- Mesh: dark lines every `meshStep` 3 px over a lit column (`meshAlpha` 35 %). Glass reflection `glassAlpha` 10 %.
+
 ## 7. Do / Don't
 
 | ✅ Do | ❌ Don't |
 |---|---|
 | Use tokens from `theme.h` | Hard-code colors in a view |
 | Straight corners (`Draw::fillRect`, `strokeRect`) | Round rects on cards, pills, buttons, tabs |
-| Accent **line** for anything on a card, **fill** for glows, ON fills and dark wells | `ink` (cream) on a pastel fill → use `inkOnFill` |
-| Glow only on electric things (value arcs, ON toggles, display curves) | Glow on text, borders, static parts |
+| Accent **line** for anything on a card, **neon** + **core** for lit arcs (`neonStroke`), **fill** for ON fills and dark wells | `ink` (cream) on a pastel fill → use `inkOnFill` |
+| Glow only on electric things (value arcs, ON toggles, display curves, Nixie digits) | Glow on normal text, borders, static parts |
 | Gradients only slight (§6.14), radial bg centered on the image | Strong gradients, textures behind the Capacitor image |
 | Halftone only on big paper areas + bottom toggles, low opacity | Halftone on knobs, text, displays, small pills |
 | Keep every position on the 8 px grid | Random offsets |
@@ -449,7 +470,7 @@ Spec + mapping: `CAPACITOR_SPEC.md` §5. Numbers: `Theme::Capacitor` (read by `l
 | `source/ui/drawing.h` | Shared helpers: `fillRect`, `fillVertical`, `surface`, `raised`, `knobBody`, `strokeRect`, `dropShadow`, `card`, `well`, `diamond`, `logoMark`, icons, text |
 | `source/ui/background.*` | Window background (radial) + header (`BackgroundView`), cards + small captions of a tab (`PanelView`), empty slots (`SlotView`), OUTPUT visor (`VisorView`) |
 | `source/ui/capview.*`, `capimage.h` | Capacitor image (`CapacitorView`, §6.17): layers, recolor, mirror-tiled rays, flicker. `capimage.h` = math mirror of `lab/kicklab/capimage.py` |
-| `source/ui/vumeter.*` | Edgewise VU meter (`VuMeterView`, §6.15); fed by `Editor::updateMeters` |
+| `source/ui/vumeter.*` | Nixie bargraph VU meter (`VuMeterView`, §6.15); fed by `Editor::updateMeters` |
 | `source/ui/knob.*` | Knob control (medium / small via `KnobStyle`) |
 | `source/ui/selector.*` | Selector (+ compact header variant), tab bar / segmented switch, reset button, toggle |
 | `source/ui/kickpreview.*` | KICK preview (runs the real engine) + MOD envelope graph |
