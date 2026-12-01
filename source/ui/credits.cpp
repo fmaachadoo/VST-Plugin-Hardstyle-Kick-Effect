@@ -24,9 +24,9 @@ static constexpr const char* kQuote =
     "pay hundreds of dollars for a license to use a plugin." "\xE2\x80\x9D";
 static constexpr const char* kSignature = "\xE2\x80\x94  HeavyOneDev";
 static constexpr const char* kTheme1 =
-    "Visual theme inspired by the Capacitor item from Deadlock, made with love for the game. Art: own drawing.";
+    "Theme + art: the Capacitor item from Deadlock (original image, edited), made with love for the game.";
 static constexpr const char* kTheme2 =
-    "Deadlock and Valve are trademarks of Valve Corporation. Fan tribute, not affiliated with or endorsed by Valve.";
+    "Deadlock and its art \xC2\xA9 Valve Corporation. Fan tribute, not affiliated with or endorsed by Valve.";
 static constexpr const char* kFoot1 =
     "Built with the Steinberg VST3 SDK (MIT) and VSTGUI (BSD)  \xC2\xB7  Icons: Tabler Icons (MIT)";
 static constexpr const char* kFoot2 =

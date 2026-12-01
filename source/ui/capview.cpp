@@ -64,36 +64,40 @@ CapacitorView::CapacitorView (const CRect& size, std::function<double (uint32_t)
 	paramsChanged ();
 }
 
+// Load the art as straight RGBA (recolor always starts from it). Needs the platform factory (editor open).
+bool CapLayer::load (const char* file)
+{
+	bmp = makeOwned<CBitmap> (CResourceDescription (file));
+	if (bmp->getWidth () <= 0 || bmp->getHeight () <= 0)
+		return false;
+	auto access = owned (CBitmapPixelAccess::create (bmp, false));
+	if (!access)
+		return false;
+	auto* pa = access->getPlatformBitmapPixelAccess ();
+	const Order o = orderOf (pa->getPixelFormat ());
+	w = access->getBitmapWidth ();
+	h = access->getBitmapHeight ();
+	src.resize (size_t (w) * h * 4);
+	const uint8_t* base = pa->getAddress ();
+	const uint32_t bpr = pa->getBytesPerRow ();
+	for (uint32_t y = 0; y < h; ++y)
+		for (uint32_t x = 0; x < w; ++x)
+		{
+			const uint8_t* p = base + size_t (y) * bpr + x * 4;
+			uint8_t* d = src.data () + (size_t (y) * w + x) * 4;
+			d[0] = p[o.r], d[1] = p[o.g], d[2] = p[o.b], d[3] = p[o.a];
+		}
+	hue = 0.0, sat = 1.0, con = 1.0; // bitmap = the art as drawn
+	return true;
+}
+
 // Needs the platform factory (editor open) -> called on the first draw.
 bool CapacitorView::load ()
 {
 	const char* files[kNumLayers] = {C::bodyFile, C::skeletonFile, C::raysFile};
 	for (int i = 0; i < kNumLayers; ++i)
-	{
-		Layer& l = layers[i];
-		l.bmp = makeOwned<CBitmap> (CResourceDescription (files[i]));
-		if (l.bmp->getWidth () <= 0 || l.bmp->getHeight () <= 0)
+		if (!layers[i].load (files[i]))
 			return false;
-		// Keep the art as straight RGBA (recolor always starts from it).
-		auto access = owned (CBitmapPixelAccess::create (l.bmp, false));
-		if (!access)
-			return false;
-		auto* pa = access->getPlatformBitmapPixelAccess ();
-		const Order o = orderOf (pa->getPixelFormat ());
-		l.w = access->getBitmapWidth ();
-		l.h = access->getBitmapHeight ();
-		l.src.resize (size_t (l.w) * l.h * 4);
-		const uint8_t* base = pa->getAddress ();
-		const uint32_t bpr = pa->getBytesPerRow ();
-		for (uint32_t y = 0; y < l.h; ++y)
-			for (uint32_t x = 0; x < l.w; ++x)
-			{
-				const uint8_t* p = base + size_t (y) * bpr + x * 4;
-				uint8_t* d = l.src.data () + (size_t (y) * l.w + x) * 4;
-				d[0] = p[o.r], d[1] = p[o.g], d[2] = p[o.b], d[3] = p[o.a];
-			}
-		l.hue = 0.0, l.sat = 1.0, l.con = 1.0; // bitmap = the art as drawn
-	}
 	// Rays: a 2 x 2 mirrored mosaic bitmap, filled by the first recolor.
 	Layer& rays = layers[kLayerRays];
 	rays.mosaic = true;
@@ -105,19 +109,19 @@ bool CapacitorView::load ()
 
 // Color matrix over every pixel, written premultiplied (the platform format, no conversion pass).
 // ~360 k pixels per layer; runs only when TONE / BODY change, on the next draw (<= frame rate). Rays: once.
-void CapacitorView::recolor (Layer& l, double h, double s, double c)
+void CapLayer::recolor (double hh, double s, double c)
 {
-	auto access = owned (CBitmapPixelAccess::create (l.bmp, true));
+	auto access = owned (CBitmapPixelAccess::create (bmp, true));
 	if (!access)
 		return;
 	auto* pa = access->getPlatformBitmapPixelAccess ();
 	const Order o = orderOf (pa->getPixelFormat ());
 	uint8_t* base = pa->getAddress ();
 	const uint32_t bpr = pa->getBytesPerRow ();
-	const bool same = CapImage::isIdentity (h, s, c);
-	const CapImage::Matrix m = CapImage::colorMatrix (h, s, c);
+	const bool same = CapImage::isIdentity (hh, s, c);
+	const CapImage::Matrix m = CapImage::colorMatrix (hh, s, c);
 	const uint32_t bw = access->getBitmapWidth (), bh = access->getBitmapHeight ();
-	if (bw != (l.mosaic ? 2 * l.w : l.w) || bh != (l.mosaic ? 2 * l.h : l.h))
+	if (bw != (mosaic ? 2 * w : w) || bh != (mosaic ? 2 * h : h))
 		return;
 	auto put = [&] (uint32_t x, uint32_t y, const uint8_t* rgb, uint32_t a) {
 		uint8_t* p = base + size_t (y) * bpr + x * 4;
@@ -126,10 +130,10 @@ void CapacitorView::recolor (Layer& l, double h, double s, double c)
 		p[o.b] = static_cast<uint8_t> ((rgb[2] * a + 127) / 255);
 		p[o.a] = static_cast<uint8_t> (a);
 	};
-	for (uint32_t y = 0; y < l.h; ++y)
-		for (uint32_t x = 0; x < l.w; ++x)
+	for (uint32_t y = 0; y < h; ++y)
+		for (uint32_t x = 0; x < w; ++x)
 		{
-			const uint8_t* sp = l.src.data () + (size_t (y) * l.w + x) * 4;
+			const uint8_t* sp = src.data () + (size_t (y) * w + x) * 4;
 			const uint32_t a = sp[3];
 			uint8_t rgb[3] = {sp[0], sp[1], sp[2]};
 			if (a == 0)
@@ -141,15 +145,15 @@ void CapacitorView::recolor (Layer& l, double h, double s, double c)
 					rgb[i] = byte (m.m[i][0] * r + m.m[i][1] * g + m.m[i][2] * b + m.off);
 			}
 			put (x, y, rgb, a);
-			if (l.mosaic) // mirror copies: right = flip-x, bottom = flip-y, bottom-right = both
+			if (mosaic) // mirror copies: right = flip-x, bottom = flip-y, bottom-right = both
 			{
-				put (2 * l.w - 1 - x, y, rgb, a);
-				put (x, 2 * l.h - 1 - y, rgb, a);
-				put (2 * l.w - 1 - x, 2 * l.h - 1 - y, rgb, a);
+				put (2 * w - 1 - x, y, rgb, a);
+				put (x, 2 * h - 1 - y, rgb, a);
+				put (2 * w - 1 - x, 2 * h - 1 - y, rgb, a);
 			}
 		}
-	l.hue = h, l.sat = s, l.con = c;
-	l.filled = true;
+	hue = hh, sat = s, con = c;
+	filled = true;
 }
 
 void CapacitorView::paramsChanged ()
@@ -232,11 +236,11 @@ void CapacitorView::draw (CDrawContext* ctx)
 	Layer& skel = layers[kLayerSkeleton];
 	Layer& rays = layers[kLayerRays];
 	if (body.hue != hue || body.sat != sat || body.con != con)
-		recolor (body, hue, sat, con);
+		body.recolor (hue, sat, con);
 	if (skel.hue != hue)
-		recolor (skel, hue, 1.0, 1.0);
+		skel.recolor (hue, 1.0, 1.0);
 	if (!rays.filled) // rays keep their own color (no TONE hue): fill the mosaic once
-		recolor (rays, 0.0, 1.0, 1.0);
+		rays.recolor (0.0, 1.0, 1.0);
 
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	ClipScope cs (ctx, getViewSize ());
@@ -259,13 +263,22 @@ GlowView::GlowView (const CRect& size, const CPoint& center) : CView (size), cen
 	setMouseEnabled (false); // clicks go to the views below
 }
 
-void GlowView::setLevel (double vuPos)
+void GlowView::setLevel (double vuDb)
 {
-	const double a = CapImage::glowOpacity (vuPos);
+	const double a = CapImage::glowOpacity (vuDb);
 	if (std::abs (a - alpha) < 0.004 && !(a == 0.0 && alpha > 0.0))
 		return;
 	alpha = a;
 	invalid ();
+}
+
+void GlowView::setHue (double h)
+{
+	if (h == hue)
+		return;
+	hue = h;
+	if (alpha > 0.0)
+		invalid ();
 }
 
 void GlowView::draw (CDrawContext* ctx)
@@ -274,12 +287,13 @@ void GlowView::draw (CDrawContext* ctx)
 	if (!loadTried)
 	{
 		loadTried = true;
-		bmp = makeOwned<CBitmap> (CResourceDescription (C::glowFile));
-		if (bmp->getWidth () <= 0)
-			bmp = nullptr;
+		loaded = glow.load (C::glowFile);
 	}
-	if (!bmp || alpha <= 0.0)
+	if (!loaded || alpha <= 0.0)
 		return;
+	if (glow.hue != hue) // same TONE hue as the body (only while visible)
+		glow.recolor (hue, 1.0, 1.0);
+	auto& bmp = glow.bmp;
 	ClipScope cs (ctx, getViewSize ());
 	ctx->setBitmapInterpolationQuality (BitmapInterpolationQuality::kHigh);
 	const double sx = C::glowWidth / bmp->getWidth (), sy = C::glowHeight / bmp->getHeight ();

@@ -98,14 +98,20 @@ def smoothstep(e0, e1, x):
 
 def glow_rgba(size=ART_SIZE):
     """Baked radial light: glowCore -> glowEdge color, alpha (1 - r / glowRadius) ** glowCurve, 0 outside.
-    Drawn by GlowView over the whole window (glowWidth x glowHeight ellipse), opacity = real-time output level.
-    VSTGUI has no blend modes: drawn normally (a bright light = like Hard Light)."""
+    Drawn by GlowView over the whole window (glowWidth x glowHeight ellipse) with an ADD blend (Direct2D),
+    opacity = glow_opacity(real-time VU), hue = TONE hue (recolor(glow, hue_deg(...)), same as the body)."""
     g = (np.arange(size) + 0.5) / size * 2.0 - 1.0
     r = np.hypot(g[None, :], g[:, None]) / CAP["glowRadius"]
     alpha = np.clip(1.0 - r, 0.0, 1.0) ** CAP["glowCurve"]
     t = np.clip(r, 0.0, 1.0)[..., None]
     rgb = np.array(theme_color("glowCore")) * (1 - t) + np.array(theme_color("glowEdge")) * t
     return np.dstack([rgb, alpha * 255.0])
+
+
+def glow_opacity(vu_db):
+    """Real-time output level (VU dB) -> glow opacity: 0 up to glowStartVu, smoothstep to glowMaxOpacity at
+    glowFullVu. = CapImage::glowOpacity."""
+    return CAP["glowMaxOpacity"] * float(smoothstep(CAP["glowStartVu"], CAP["glowFullVu"], vu_db))
 
 
 def mask_rgba(size=ART_SIZE):

@@ -12,6 +12,21 @@
 
 namespace UptempoKick {
 
+// One recolorable art bitmap (Capacitor layers + the output glow).
+struct CapLayer
+{
+	VSTGUI::SharedPointer<VSTGUI::CBitmap> bmp; // drawn (recolored in place)
+	std::vector<uint8_t> src;                   // the art: straight R, G, B, A per pixel
+	uint32_t w = 0, h = 0;                      // art size
+	bool mosaic = false; // bmp = 2w x 2h: art | flip-x / flip-y | flip-both (mirror tiling = translation only;
+	                     // VSTGUI's D2D drawBitmap clips a bitmap drawn with a negative scale away)
+	double hue = 0.0, sat = 1.0, con = 1.0;     // what bmp holds now
+	bool filled = true;                         // false = bmp is empty (rays mosaic before the first recolor)
+
+	bool load (const char* file);               // needs the platform factory (editor open)
+	void recolor (double hue, double sat, double con); // color matrix (capimage.h) over src -> bmp
+};
+
 class CapacitorView : public VSTGUI::CView
 {
 public:
@@ -21,22 +36,13 @@ public:
 	void paramsChanged ();   // any param changed: re-read the knobs, redraw if the image changes
 	void tick (double dtS);  // UI timer (~30 fps): WOBBLE flicker
 	void draw (VSTGUI::CDrawContext* context) override;
+	double hueDeg () const { return hue; } // TONE hue (also tints the output glow)
 
 private:
-	struct Layer
-	{
-		VSTGUI::SharedPointer<VSTGUI::CBitmap> bmp; // drawn (recolored in place)
-		std::vector<uint8_t> src;                   // the art: straight R, G, B, A per pixel
-		uint32_t w = 0, h = 0;                      // art size
-		bool mosaic = false; // bmp = 2w x 2h: art | flip-x / flip-y | flip-both (mirror tiling = translation only;
-		                     // VSTGUI's D2D drawBitmap clips a bitmap drawn with a negative scale away)
-		double hue = 0.0, sat = 1.0, con = 1.0;     // what bmp holds now
-		bool filled = true;                         // false = bmp is empty (rays mosaic before the first recolor)
-	};
+	using Layer = CapLayer;
 	enum { kLayerBody, kLayerSkeleton, kLayerRays, kNumLayers }; // not kBody: that is the BODY param id
 
 	bool load ();
-	void recolor (Layer& l, double hue, double sat, double con);
 	void drawLayer (VSTGUI::CDrawContext* ctx, const Layer& l, double scale, double dy, double alpha, bool tiled);
 
 	std::function<double (uint32_t)> shown;
@@ -53,19 +59,21 @@ private:
 };
 
 // Output glow (CAPACITOR_SPEC §5.6): baked radial light over the WHOLE window, on top of every tab
-// (under the credits dialog). Opacity = real-time output level (VU needle position) x glowMaxOpacity.
+// (under the credits dialog). ADD blend. Opacity = real-time output level in VU (CapImage::glowOpacity:
+// off below glowStartVu, full at glowFullVu). Color = baked glow, hue-shifted by TONE like the body.
 class GlowView : public VSTGUI::CView
 {
 public:
 	GlowView (const VSTGUI::CRect& size, const VSTGUI::CPoint& center);
-	void setLevel (double vuPos); // meter timer; redraws only on a visible change
+	void setLevel (double vuDb);  // meter timer; redraws only on a visible change
+	void setHue (double hueDeg);  // TONE hue (CapacitorView::hueDeg); recolors on the next visible draw
 	void draw (VSTGUI::CDrawContext* context) override;
 
 private:
 	VSTGUI::CPoint center;
-	VSTGUI::SharedPointer<VSTGUI::CBitmap> bmp;
-	bool loadTried = false;
-	double alpha = 0.0;
+	CapLayer glow;
+	bool loadTried = false, loaded = false;
+	double alpha = 0.0, hue = 0.0;
 };
 
 } // namespace UptempoKick

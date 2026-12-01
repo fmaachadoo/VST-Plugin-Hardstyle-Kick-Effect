@@ -1,7 +1,7 @@
 """VU meter prototype test (CAPACITOR_SPEC §6.1, lab/kicklab/meter.py <-> source/dsp/meter.h).
 
 Checks: calibration (sine at CALIB_DBFS RMS = 0 VU), ballistics (99 % of the needle after ~300 ms, same fall),
-scale (amplitude-linear, -20 bottom, +3 top), peak lamp, report rate. Prints what a default kick reads.
+scale (amplitude-linear, -20 bottom, +6 top), peak lamp, report rate. Prints what a default kick reads.
 """
 import math
 import sys
@@ -54,10 +54,10 @@ check("rise 99 % in ~300 ms", 0.27 <= rise <= 0.33, f"{rise * 1000:.0f} ms")
 check("fall to 1 % in ~ 2 x rise", 0.5 <= fall <= 0.8, f"{fall * 1000:.0f} ms (one-pole on x^2)")
 
 # 3. Scale: amplitude-linear, ends + monotonic.
-pos = [meter.scale_pos(v) for v in np.linspace(-25, 6, 200)]
-check("scale ends", meter.scale_pos(-20) == 0.0 and abs(meter.scale_pos(3) - 1.0) < 1e-12 and meter.scale_pos(-40) == 0.0)
+pos = [meter.scale_pos(v) for v in np.linspace(-25, 9, 200)]
+check("scale ends", meter.scale_pos(-20) == 0.0 and abs(meter.scale_pos(6) - 1.0) < 1e-12 and meter.scale_pos(9) == 1.0 and meter.scale_pos(-40) == 0.0)
 check("scale monotonic", all(b >= a for a, b in zip(pos, pos[1:])))
-check("0 VU at ~70 %", 0.65 < meter.scale_pos(0.0) < 0.75, f"{meter.scale_pos(0.0):.3f}")
+check("0 VU at ~47 %", 0.44 < meter.scale_pos(0.0) < 0.50, f"{meter.scale_pos(0.0):.3f}")
 
 # 4. Peak lamp + report rate.
 check("peak lamp", meter.peak_lamp(0.95) and not meter.peak_lamp(0.9) and not meter.peak_lamp(0.0))

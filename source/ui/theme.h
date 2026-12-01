@@ -141,8 +141,8 @@ namespace Vu {
 	inline constexpr uint32_t frameMs = 33;  // UI refresh (~30 fps, = report rate)
 	inline constexpr uint32_t staleMs = 250; // no report for this long (transport off, FL smart-disable) -> column falls
 	// Scale marks (VU dB). Labeled ones get a number.
-	inline constexpr double marks[] = {-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3};
-	inline constexpr double labeled[] = {-20, -10, -7, -5, -3, 0, 3};
+	inline constexpr double marks[] = {-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6};
+	inline constexpr double labeled[] = {-20, -10, -7, -5, -3, 0, 3, 6};
 } // namespace Vu
 
 // OUTPUT "voltage regulator" dial ticks + visor (UI_STYLE.md §6.16, CAPACITOR_SPEC §6.2).
@@ -189,13 +189,16 @@ namespace Capacitor {
 	inline constexpr double conMax = 1.5;
 	inline constexpr double lengthDropMax = 0.30; // LENGTH 25 % -> all layers this x size down (100 % -> 0)
 	inline constexpr double maskClear = 0.55;     // mask: fully clear up to this x half-size, smoothstep to 1.0
-	// Glow (GlowView): over the WHOLE window, on top of every tab. Opacity = real-time output level
-	// (VU needle position 0 ... 1, same ballistics as the meters) x glowMaxOpacity.
+	// Glow (GlowView): over the WHOLE window, on top of every tab. Opacity = real-time output level in VU
+	// (same ballistics as the meters): off up to glowStartVu, smoothstep to glowMaxOpacity at glowFullVu.
+	// Color = baked glow, hue-shifted by TONE (same hue as the body).
 	// v0.16: blend = ADD (Linear Dodge, Direct2D primitive blend): the light is ADDED to the pixels below
 	// -> dark parts get lit orange, colors shift warm. Not a see-through layer on top.
 	inline constexpr double glowRadius = 1.0;      // baked glow: alpha 1 in the center -> 0 at the ellipse edge
 	inline constexpr double glowCurve = 1.2;       // falloff power (lower = fuller, wider light)
-	inline constexpr double glowMaxOpacity = 0.60; // VU at the top (+3) -> glow at this opacity, at rest -> 0
+	inline constexpr double glowStartVu = -1.0;    // glow starts just under 0 VU ...
+	inline constexpr double glowFullVu = 4.0;      // ... full at +4 VU
+	inline constexpr double glowMaxOpacity = 0.60; // full glow opacity
 	inline constexpr double glowWidth = 1200.0;    // glow ellipse, centered on the image center (stretched out)
 	inline constexpr double glowHeight = 1000.0;
 	inline constexpr double flickerDip = 0.9;     // WOBBLE: ray opacity dips to 1 - this x LFO 1 depth

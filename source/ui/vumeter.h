@@ -13,7 +13,7 @@ class VuMeterView : public VSTGUI::CView
 {
 public:
 	VuMeterView (const VSTGUI::CRect& size, std::string label);
-	// pos = needle 0 (bottom, -20 VU) ... 1 (top, +3 VU), see Dsp::Meter::scalePos. Redraws only on a change.
+	// pos = column 0 (bottom, -20 VU) ... 1 (top, +6 VU), see Dsp::Meter::scalePos. Redraws only on a change.
 	void setLevel (double pos, bool lamp);
 	void draw (VSTGUI::CDrawContext* context) override;
 

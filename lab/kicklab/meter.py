@@ -12,7 +12,7 @@ import numpy as np
 TAU_S = 0.0765          # one-pole on x^2: the needle reaches 99 % of its final reading after ~300 ms
 CALIB_DBFS = -10.0      # 0 VU = -10 dBFS RMS (spec start -8: the default kick read only -3.5 VU)
 REPORT_HZ = 30.0        # reports per second to the UI
-VU_MIN, VU_MAX = -20.0, 3.0  # scale range
+VU_MIN, VU_MAX = -20.0, 6.0  # scale range (v0.16: up to +6 VU)
 PEAK_LAMP_DBFS = -0.5   # peak lamp on at / above this
 PEAK_HOLD_S = 0.1       # lamp hold time (UI). Spec start 300 ms: lamp stayed lit (safety clip = -0.3 dBFS on every kick)
 FLOOR = 1e-12           # mean square floor (= -120 dB)
@@ -51,8 +51,8 @@ def vu_db(ms):
 
 
 def scale_pos(vu):
-    """VU dB -> needle position 0 (bottom, -20) ... 1 (top, +3). A real VU scale is linear in AMPLITUDE:
-    -20 sits at the very bottom, 0 VU at ~70 %."""
+    """VU dB -> needle position 0 (bottom, -20) ... 1 (top, +6). A real VU scale is linear in AMPLITUDE:
+    -20 sits at the very bottom, 0 VU at ~47 % (v0.16 scale to +6; was ~70 % with +3)."""
     v = min(max(vu, VU_MIN), VU_MAX)
     lo, hi = 10.0 ** (VU_MIN / 20.0), 10.0 ** (VU_MAX / 20.0)
     return (10.0 ** (v / 20.0) - lo) / (hi - lo)

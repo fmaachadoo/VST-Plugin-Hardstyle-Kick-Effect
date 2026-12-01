@@ -296,7 +296,7 @@ void Editor::updateMeters ()
 	if (Meter::peakLamp (m.peakR))
 		lampUntil[1] = now + hold;
 	if (glowView) // every tab: real-time output level, same ballistics as the needles
-		glowView->setLevel (Meter::scalePos (Meter::vuDb (std::max (meterMs[0], meterMs[1]))));
+		glowView->setLevel (Meter::vuDb (std::max (meterMs[0], meterMs[1])));
 	if (!capTab || !capTab->isVisible () || !vuL || !vuR)
 		return;
 	if (capView)
@@ -533,6 +533,8 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 
 	// Output glow: over everything (all tabs), under the credits dialog. Mouse disabled = clicks pass through.
 	glowView = new GlowView (size, L::capImage.getCenter ());
+	if (capView)
+		glowView->setHue (capView->hueDeg ());
 	frame->addView (glowView);
 
 	// Credits dialog: added last = drawn on top of everything, gets the clicks while open.
@@ -745,6 +747,8 @@ void Editor::onParameterChanged (ParamID id, ParamValue value)
 		preview->markDirty ();
 	if (capView)
 		capView->paramsChanged ();
+	if (capView && glowView)
+		glowView->setHue (capView->hueDeg ());
 	if (graph)
 		graph->invalid ();
 	if (presetView && (isPresetParam (id) || id == kPreset))
