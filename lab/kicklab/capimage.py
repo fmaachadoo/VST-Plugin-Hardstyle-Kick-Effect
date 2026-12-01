@@ -7,7 +7,7 @@ Layers (bottom -> top): body, skeleton, rays, then the baked mask overlay (gen_c
 
 | Knob   | Effect                                          |
 |--------|-------------------------------------------------|
-| TOK    | rays scale around the canvas center (rays are mirror-tiled = endless) |
+| TOK    | rays scale around the canvas center, more Tok = smaller (mirror-tiled = endless) |
 | TONE   | hue rotation, body + skeleton (snapped Tone, log). Rays keep their color. |
 | BODY   | body saturation + contrast                       |
 | AGGRO  | skeleton opacity                                 |
@@ -96,6 +96,18 @@ def smoothstep(e0, e1, x):
     return t * t * (3.0 - 2.0 * t)
 
 
+def glow_rgba(size=ART_SIZE):
+    """Baked radial light: glowCore -> glowEdge color, alpha (1 - r / glowRadius) ** glowCurve, 0 outside.
+    Drawn by GlowView over the whole window (glowWidth x glowHeight ellipse), opacity = real-time output level.
+    VSTGUI has no blend modes: drawn normally (a bright light = like Hard Light)."""
+    g = (np.arange(size) + 0.5) / size * 2.0 - 1.0
+    r = np.hypot(g[None, :], g[:, None]) / CAP["glowRadius"]
+    alpha = np.clip(1.0 - r, 0.0, 1.0) ** CAP["glowCurve"]
+    t = np.clip(r, 0.0, 1.0)[..., None]
+    rgb = np.array(theme_color("glowCore")) * (1 - t) + np.array(theme_color("glowEdge")) * t
+    return np.dstack([rgb, alpha * 255.0])
+
+
 def mask_rgba(size=ART_SIZE):
     """Baked fade overlay: bg color at that pixel, alpha 0 in the middle -> 1 at the border (+ corners)."""
     s = IMAGE_SIZE / size
@@ -137,8 +149,9 @@ def hue_deg(tone_hz, root_idx):
 
 
 def rays_scale(tok_db):
-    """TOK 0 ... 24 dB -> rays scale (1.0 at the Tok default)."""
-    return piecewise(tok_db, 0.0, CAP["tokDbMid"], 24.0, CAP["raysScaleMin"], 1.0, CAP["raysScaleMax"])
+    """TOK 0 ... 24 dB -> rays scale. More Tok = SMALLER rays (1.0 at the Tok default)."""
+    return piecewise(tok_db, 0.0, CAP["tokDbMid"], 24.0, CAP["raysScaleMax"], 1.0, CAP["raysScaleMin"])
+
 
 
 def body_sat_con(body):

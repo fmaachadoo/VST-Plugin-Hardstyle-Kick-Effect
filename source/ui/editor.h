@@ -31,6 +31,7 @@ class KnobView;
 class VisorView;
 class VuMeterView;
 class CapacitorView;
+class GlowView;
 
 class Editor : public Steinberg::Vst::VSTGUIEditor, public VSTGUI::IControlListener
 {
@@ -97,6 +98,7 @@ private:
 	VuMeterView* vuL = nullptr;
 	VuMeterView* vuR = nullptr;
 	CapacitorView* capView = nullptr; // CAPACITOR page image (Part 6)
+	GlowView* glowView = nullptr;     // output glow over the whole window
 	uint32_t meterReports = 0;            // controller report counter seen last
 	double meterMs[2] {};                 // mean square shown (L, R)
 	std::chrono::steady_clock::time_point lastReport {}, lampUntil[2] {};

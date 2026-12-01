@@ -33,6 +33,9 @@ def main():
 
     mask = np.floor(np.clip(ci.mask_rgba(), 0, 255) + 0.5).astype(np.uint8)
     Image.fromarray(mask, "RGBA").save(ci.ART_DIR / "capacitor_mask.png", optimize=True)
+    glow = np.floor(np.clip(ci.glow_rgba(), 0, 255) + 0.5).astype(np.uint8)
+    Image.fromarray(glow, "RGBA").save(ci.ART_DIR / "capacitor_glow.png", optimize=True)
+    print("baked    capacitor_glow.png")
     a = mask[..., 3]
     print(f"baked    capacitor_mask.png  center alpha {a[300, 300]}  edge-mid alpha {a[300, 0]}  "
           f"corner {tuple(mask[0, 0])}")

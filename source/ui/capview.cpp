@@ -248,4 +248,39 @@ void CapacitorView::draw (CDrawContext* ctx)
 	ctx->drawBitmap (mask, CRect (0, 0, mask->getWidth (), mask->getHeight ()), CPoint (0, 0), 1.f);
 }
 
+// ---------------------------------------------------------------------------------------------
+GlowView::GlowView (const CRect& size, const CPoint& center) : CView (size), center (center)
+{
+	setMouseEnabled (false); // clicks go to the views below
+}
+
+void GlowView::setLevel (double vuPos)
+{
+	const double a = CapImage::glowOpacity (vuPos);
+	if (std::abs (a - alpha) < 0.004 && !(a == 0.0 && alpha > 0.0))
+		return;
+	alpha = a;
+	invalid ();
+}
+
+void GlowView::draw (CDrawContext* ctx)
+{
+	setDirty (false);
+	if (!loadTried)
+	{
+		loadTried = true;
+		bmp = makeOwned<CBitmap> (CResourceDescription (C::glowFile));
+		if (bmp->getWidth () <= 0)
+			bmp = nullptr;
+	}
+	if (!bmp || alpha <= 0.0)
+		return;
+	ClipScope cs (ctx, getViewSize ());
+	ctx->setBitmapInterpolationQuality (BitmapInterpolationQuality::kHigh);
+	const double sx = C::glowWidth / bmp->getWidth (), sy = C::glowHeight / bmp->getHeight ();
+	const CGraphicsTransform t (sx, 0, 0, sy, center.x - C::glowWidth / 2, center.y - C::glowHeight / 2);
+	CDrawContext::Transform tr (*ctx, t);
+	ctx->drawBitmap (bmp, CRect (0, 0, bmp->getWidth (), bmp->getHeight ()), CPoint (0, 0), static_cast<float> (alpha));
+}
+
 } // namespace UptempoKick

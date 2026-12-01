@@ -97,6 +97,7 @@ smtg_target_add_plugin_resources(UptempoKick
         resource/capacitor/capacitor_skeleton.png
         resource/capacitor/capacitor_rays.png
         resource/capacitor/capacitor_mask.png
+        resource/capacitor/capacitor_glow.png
     OUTPUT_SUBDIRECTORY Capacitor
 )
 # Font licenses: NOT in Fonts/ (VSTGUI tries to load every file there as a font).

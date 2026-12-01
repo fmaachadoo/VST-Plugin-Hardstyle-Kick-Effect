@@ -49,8 +49,11 @@ inline double hueDeg (double toneHz, int root)
 	return -C::hueRangeDeg * std::log (f / mid) / std::log (C::toneHzMin / mid);
 }
 
-// TOK 0 ... 24 dB -> rays scale (1.0 at the Tok default).
-inline double raysScale (double tokDb) { return piecewise (tokDb, 0.0, C::tokDbMid, 24.0, C::raysScaleMin, 1.0, C::raysScaleMax); }
+// TOK 0 ... 24 dB -> rays scale. More Tok = SMALLER rays (1.0 at the Tok default).
+inline double raysScale (double tokDb) { return piecewise (tokDb, 0.0, C::tokDbMid, 24.0, C::raysScaleMax, 1.0, C::raysScaleMin); }
+
+// Real-time output level (VU needle position 0 ... 1) -> glow opacity 0 ... glowMaxOpacity.
+inline double glowOpacity (double vuPos) { return C::glowMaxOpacity * std::clamp (vuPos, 0.0, 1.0); }
 
 // BODY macro 0..1 -> body saturation + contrast (1.0 at 50 %).
 inline double bodySat (double body) { return piecewise (body, 0.0, 0.5, 1.0, C::satMin, 1.0, C::satMax); }

@@ -68,6 +68,8 @@ namespace Color {
 	inline const CColor clip = rgb (0xF0, 0x7A, 0x78); // rose line
 
 	inline const CColor scrim = rgb (0x0A, 0x04, 0x02, 214); // dims the window behind the credits dialog (@ 84 %)
+	inline const CColor glowCore = rgb (0xFF, 0xF4, 0xD8);   // Capacitor image glow: center (baked, gen_capacitor_mask.py)
+	inline const CColor glowEdge = rgb (0xFF, 0xA8, 0x5C);   // Capacitor image glow: outer ring
 } // namespace Color
 
 // Accent = pastel fill + deeper line (pastel lines vanish on paper). UI_STYLE.md §2.
@@ -160,8 +162,9 @@ namespace Capacitor {
 	inline constexpr const char* skeletonFile = "Capacitor/capacitor_skeleton.png";
 	inline constexpr const char* raysFile = "Capacitor/capacitor_rays.png";
 	inline constexpr const char* maskFile = "Capacitor/capacitor_mask.png";         // baked bg-colored fade overlay
-	inline constexpr double raysScaleMin = 0.6;   // BODY 0 % (50 % = 1.0, as drawn)
-	inline constexpr double raysScaleMax = 1.5;   // BODY 100 %
+	inline constexpr const char* glowFile = "Capacitor/capacitor_glow.png";         // baked radial light (GlowView)
+	inline constexpr double raysScaleMin = 0.6;   // TOK 24 dB (more Tok = smaller rays; 8.4 dB = 1.0, as drawn)
+	inline constexpr double raysScaleMax = 1.5;   // TOK 0 dB
 	inline constexpr double toneHzMin = 500.0;    // TONE (snapped to Root, like the DSP) -> hue: log scale
 	inline constexpr double toneHzMid = 700.0;    // = 0 deg (Tone default)
 	inline constexpr double toneHzMax = 1000.0;
@@ -173,6 +176,13 @@ namespace Capacitor {
 	inline constexpr double conMax = 1.5;
 	inline constexpr double lengthDropMax = 0.30; // LENGTH 25 % -> all layers this x size down (100 % -> 0)
 	inline constexpr double maskClear = 0.55;     // mask: fully clear up to this x half-size, smoothstep to 1.0
+	// Glow (GlowView): over the WHOLE window, on top of every tab. Opacity = real-time output level
+	// (VU needle position 0 ... 1, same ballistics as the meters) x glowMaxOpacity.
+	inline constexpr double glowRadius = 1.0;      // baked glow: alpha 1 in the center -> 0 at the ellipse edge
+	inline constexpr double glowCurve = 1.2;       // falloff power (lower = fuller, wider light)
+	inline constexpr double glowMaxOpacity = 0.60; // VU at the top (+3) -> glow at this opacity, at rest -> 0
+	inline constexpr double glowWidth = 1200.0;    // glow ellipse, centered on the image center (stretched out)
+	inline constexpr double glowHeight = 1000.0;
 	inline constexpr double flickerDip = 0.9;     // WOBBLE: ray opacity dips to 1 - this x LFO 1 depth
 	inline constexpr double flickerBpm = 72.0;    // LFO 1 rate (beats) -> flicker Hz at this "visual" tempo ...
 	inline constexpr double flickerMaxHz = 10.0;  // ... capped (the UI draws ~30 fps)

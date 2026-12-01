@@ -295,6 +295,8 @@ void Editor::updateMeters ()
 		lampUntil[0] = now + hold;
 	if (Meter::peakLamp (m.peakR))
 		lampUntil[1] = now + hold;
+	if (glowView) // every tab: real-time output level, same ballistics as the needles
+		glowView->setLevel (Meter::scalePos (Meter::vuDb (std::max (meterMs[0], meterMs[1]))));
 	if (!capTab || !capTab->isVisible () || !vuL || !vuR)
 		return;
 	if (capView)
@@ -529,6 +531,10 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 	addToggle (kHysteria, L::hysteriaButton, Theme::Accents::pumpkin, false);
 	frame->addView (new HelpButton (L::helpButton, this, kHelpTag));
 
+	// Output glow: over everything (all tabs), under the credits dialog. Mouse disabled = clicks pass through.
+	glowView = new GlowView (size, L::capImage.getCenter ());
+	frame->addView (glowView);
+
 	// Credits dialog: added last = drawn on top of everything, gets the clicks while open.
 	credits = new CreditsView (size);
 	frame->addView (credits);
@@ -574,6 +580,7 @@ void PLUGIN_API Editor::close ()
 	}
 	vuL = vuR = nullptr;
 	capView = nullptr;
+	glowView = nullptr;
 	controls.fill (nullptr);
 	mirrors.clear ();
 	capTab = nullptr;

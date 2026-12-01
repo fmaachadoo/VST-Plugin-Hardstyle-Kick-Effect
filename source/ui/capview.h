@@ -41,7 +41,7 @@ private:
 
 	std::function<double (uint32_t)> shown;
 	Layer layers[kNumLayers];
-	VSTGUI::SharedPointer<VSTGUI::CBitmap> mask;
+	VSTGUI::SharedPointer<VSTGUI::CBitmap> mask; // static overlay (same size as the art)
 	bool loadTried = false, loaded = false;
 
 	// Knob-derived state (paramsChanged)
@@ -50,6 +50,22 @@ private:
 	int shape = 0;
 	bool targetOff = false;
 	double phase = 0.0, raysAlpha = 1.0;
+};
+
+// Output glow (CAPACITOR_SPEC §5.6): baked radial light over the WHOLE window, on top of every tab
+// (under the credits dialog). Opacity = real-time output level (VU needle position) x glowMaxOpacity.
+class GlowView : public VSTGUI::CView
+{
+public:
+	GlowView (const VSTGUI::CRect& size, const VSTGUI::CPoint& center);
+	void setLevel (double vuPos); // meter timer; redraws only on a visible change
+	void draw (VSTGUI::CDrawContext* context) override;
+
+private:
+	VSTGUI::CPoint center;
+	VSTGUI::SharedPointer<VSTGUI::CBitmap> bmp;
+	bool loadTried = false;
+	double alpha = 0.0;
 };
 
 } // namespace UptempoKick
