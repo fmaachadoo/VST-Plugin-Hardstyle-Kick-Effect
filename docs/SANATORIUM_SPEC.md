@@ -9,7 +9,7 @@
 | Feature | Where | What it does |
 |---|---|---|
 | **Preset selector** | Header (top bar) | Loads all KICK + MOD knob values. Presets: **Default**, **Type Alpha**, **Type Beta**. Only we add presets (in code). |
-| **SSSMASH!** | Bottom-left square toggle | Sends the plugin output through **3 OTTs → safe limiter**. Off by default. |
+| **SSSMASH!** | Bottom-left square toggle | Sends the plugin output through **3 OTTs → safe limiter**. **On** by default since v0.10.0 (was off). |
 | **HYSTERIA** | Square toggle next to SSSMASH! | Runs a **second Heavy engine** after everything (own preset, no SSSMASH). Off by default. |
 | **SANATORIUM SETTINGS** | New 3rd tab | OTT settings for SSSMASH! (as an OTT preset) + which preset HYSTERIA uses |
 
@@ -97,8 +97,16 @@ Only values that differ from Default. Everything else = Default.
 | Punch | **8.60 dB** | 8.4 dB |
 | Output | **−9.75 dB** | 0 dB |
 | Trig Sens | **50.33 %** | 50 % |
+| LFO 1 Target | **Crunch** | Tone |
+| LFO 1 Shape | **Saw Up** | Triangle |
+| LFO 1 Rate | 1/16 | 1/16 |
+| LFO 1 Depth | **50 %** | 15 % |
+| LFO 1 Fade In | **100 %** | 30 % |
 
-Exact normalized values: stages 1.0 · quality 1.0 · drive 0.867857 · crunch 0.435000 · punch 0.393333 · output 0.475000 · trig_sens 0.505000.
+LFO 1 rows: changed in v0.10.0 ([`CAPACITOR_SPEC.md`](CAPACITOR_SPEC.md) §8.3), not from the FL save.
+
+Exact normalized values: stages 1.0 · quality 1.0 · drive 0.867857 · crunch 0.435000 · punch 0.393333 · output 0.475000 · trig_sens 0.505000 ·
+lfo1_target 0.714286 · lfo1_shape 0.666667 · lfo1_depth 0.5 · lfo1_fade 1.0.
 
 ### 3.4 Kick preset "Type Beta" (old slot 5 = the 2nd Heavy, from an FL backup of the same project)
 
@@ -138,7 +146,7 @@ lfo1_rate 1.0 · lfo1_depth 1.0 · lfo1_fade 0.365 · lfo2_target 0.285714 · lf
 | Edited mark | Name shows a dot when any knob differs from the loaded preset: `TYPE ALPHA •` |
 | Gotcha | Loading a preset sets Env Style too → must **not** trigger the Env Style loader (it would overwrite MOD values) |
 | Project load | Restores the saved knobs + the saved preset name. Does **not** re-apply the preset. |
-| RESET button | Stays. Same as choosing "Default". |
+| RESET button | Stays. Same as choosing "Default" **+ 36 OTT knobs → OTT preset Default** (v0.10.0, [`CAPACITOR_SPEC.md`](CAPACITOR_SPEC.md) §8.2). Keeps SSSMASH! / HYSTERIA / Hysteria Preset. |
 
 ### 4.2 SSSMASH! (OTT ×3 + limiter)
 
@@ -180,8 +188,8 @@ Limiter look-ahead in samples depends on the sample rate (1.5 ms). Each OTT has 
 | 42, 43, 44 | `kHysteriaPreset` (`hysteria_preset`, default Type Beta, DSP + UI ✅ Part 6) · `kOttPreset` (`ott_preset`) · `kOttStage` (`ott_stage`). All 3 not automatable. | 3 | ✅ Part 5 |
 | 45 … 80 | OTT 1, 2, 3: 12 each, `ottParam(stage, key)` = `kOttFirst + 12·stage + key` (`ott1_depth` … `ott3_downward`). Value = OTT's own normalized value. Automatable. | 36 | ✅ Part 5 |
 
-- `kNumKickParams` (= `kSssmash` = 39) in `params.h` marks the end of the KICK + MOD sound params. RESET and kick
-  presets only touch IDs `0 .. kNumKickParams-1`.
+- `kNumKickParams` (= `kSssmash` = 39) in `params.h` marks the end of the KICK + MOD sound params. Kick
+  presets only touch IDs `0 .. kNumKickParams-1`. RESET also resets the 36 OTT params (v0.10.0).
 
 - New params go at the **end** of `params.h` / `spec.py` (same order = same IDs).
 - State format: count grows, old states load fine (missing params keep defaults).

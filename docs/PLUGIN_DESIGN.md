@@ -1,5 +1,6 @@
 # Plugin Design — Controls, Envelopes, LFOs
 
+> ⚠️ **Coming:** CAPACITOR macro tab + INNER WORKINGS tab: see [`CAPACITOR_SPEC.md`](CAPACITOR_SPEC.md). v0.10.0: SSSMASH! on by default, RESET also resets the OTT knobs.
 > Concepts + numbers only. **No code.** Status: ✅ **v0.4 implemented** (recipe R1 + expert zones, 2026-11-30).
 > Recipes and the sound theory behind them: [`KICK_RECIPES.md`](KICK_RECIPES.md).
 > Visual style: [`UI_STYLE.md`](UI_STYLE.md).
@@ -26,10 +27,10 @@ The user thinks in **kick words**, not in EQ bands.
 | Tab | For | Contains |
 |---|---|---|
 | **KICK** | Playing / sound design | Switches, live preview (200 or 240 BPM, view-only toggle), 12 sound knobs |
-| Header | Always visible | Tabs, **kick preset selector** (Default · Type Alpha · Type Beta: loads all KICK + MOD params, dot = edited, not automatable), **RESET** (= preset Default, click twice to confirm; SSSMASH! / HYSTERIA stay) |
+| Header | Always visible | Tabs, **kick preset selector** (Default · Type Alpha · Type Beta: loads all KICK + MOD params, dot = edited, not automatable), **RESET** (= preset Default + OTT preset Default, click twice to confirm; SSSMASH! / HYSTERIA / Hysteria Preset stay) |
 | **MOD** | Technical, "set and forget" | Envelope graph, envelope knobs, 2 LFOs, tail + trigger |
 | **SANATORIUM SETTINGS** | SSSMASH! / HYSTERIA setup | **SSSMASH! card** (v0.8.0): OTT preset (Default, dot = edited, click = reload), OTT 1 / 2 / 3 stage switch, the 12 OTT knobs of that stage (values shown like the real OTT). **HYSTERIA card** (v0.9.0): Hysteria Preset (Default · Type Alpha · Type Beta = engine B sound, not automatable). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
-| Bottom strip | Always visible | **SSSMASH!** (OTT ×3 → limiter, works since v0.7.0) and **HYSTERIA** (2nd kick engine after SSSMASH!, works since v0.9.0) toggles, version |
+| Bottom strip | Always visible | **SSSMASH!** (OTT ×3 → limiter, works since v0.7.0, **on by default** since v0.10.0) and **HYSTERIA** (2nd kick engine after SSSMASH!, works since v0.9.0) toggles, version |
 
 ## 3. KICK tab
 
