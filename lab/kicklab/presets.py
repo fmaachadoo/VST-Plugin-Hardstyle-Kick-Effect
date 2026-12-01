@@ -11,8 +11,10 @@ from . import spec
 PRESETS = {
     "Default": {},
     # Mixer Track 1, slot 1 of the user's FL test project.
+    # LFO 1: CAPACITOR_SPEC §8.3 (Crunch, Saw Up, 1/16 = default rate, 50 %, Fade In 100 %).
     "Type Alpha": dict(stages=2, quality=3, drive=86.25, crunch=4.35, punch=8.6, output=-9.75,
-                       trig_sens=50.333333),
+                       trig_sens=50.333333,
+                       lfo1_target=5, lfo1_shape=2, lfo1_depth=50, lfo1_fade=100),  # Crunch, Saw Up
     # The 2nd Heavy (after the OTTs) of the same project = what HYSTERIA rebuilds.
     "Type Beta": dict(stages=2, style=1, quality=3, drive=67.5, tone=530.5, crunch=3.95, mud=18,
                       punch=7.016667, reso=24, punch_time=13.333333, sub_decay=15, sub_hold=35,

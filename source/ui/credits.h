@@ -2,6 +2,7 @@
 // Credits: round "?" button (bottom strip) + the dialog it opens (author, links, a note on AI, licenses).
 // Spec: docs/UI_STYLE.md §6.12. Text + links live at the top of credits.cpp.
 
+#include "vstgui/lib/cbitmap.h"
 #include "vstgui/lib/controls/ccontrol.h"
 #include "vstgui/lib/cview.h"
 
@@ -52,6 +53,8 @@ private:
 	Hit hover = kNone;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> sectionFont, titleFont, subtitleFont, nameFont, urlFont, quoteFont,
 	    footFont;
+	VSTGUI::SharedPointer<VSTGUI::CBitmap> halftone; // card texture (UI_STYLE §6.13), baked on first draw
+	bool halftoneTried = false;
 };
 
 } // namespace UptempoKick

@@ -10,6 +10,10 @@
 
 #include "vstgui/lib/cframe.h"
 #include "vstgui/lib/cviewcontainer.h"
+#if defined(_WIN32)
+#include "vstgui/lib/platform/platformfactory.h"
+#include "vstgui/lib/platform/win32/win32factory.h"
+#endif
 
 #include <cctype>
 #include <cstdio>
@@ -32,10 +36,12 @@ static int lastTab = 0;                   // remembered while FL is open
 static int lastBpm = 0;                   // index into kPreviewBpms
 static constexpr double kPreviewBpms[] = {200.0, 240.0};
 
-enum AccentId { kHot, kCool, kAmber };
+// Accent per control (UI_STYLE.md §6.10): pumpkin = dirt / energy, spark = body / utility, lilac = LFO 1, rose = LFO 2.
+enum AccentId { kPumpkin, kSpark, kLilac, kRose };
 static const Theme::Accent& accentOf (int a)
 {
-	return a == kHot ? Theme::Accents::hot : a == kCool ? Theme::Accents::cool : Theme::Accents::amber;
+	using namespace Theme::Accents;
+	return a == kPumpkin ? pumpkin : a == kSpark ? spark : a == kLilac ? lilac : rose;
 }
 
 // Value text under a knob, e.g. "+8.4 dB", "700 Hz", "Q 3.0", "75 %".
@@ -61,6 +67,22 @@ static std::string formatValue (uint32_t id, float norm)
 	else
 		std::snprintf (buf, sizeof (buf), "%.0f %%", v);
 	return buf;
+}
+
+// Load the bundled fonts (Resources/Fonts). Works around a VSTGUI 4.15 bug: Win32Factory::setResourceBasePath
+// hands the path WITHOUT its trailing '\' to the font loader, which then looks in "...\ResourcesFonts\".
+// Setting the stored path (which has the '\') once more re-runs the loader with the right folder.
+static void loadBundleFonts ()
+{
+#if defined(_WIN32)
+	static bool done = false;
+	if (done)
+		return;
+	done = true;
+	if (auto* f = getPlatformFactory ().asWin32Factory ())
+		if (auto path = f->getResourceBasePath ())
+			f->setResourceBasePath (*path);
+#endif
 }
 
 static ViewRect makeViewRect ()
@@ -114,11 +136,11 @@ void Editor::buildKickTab (CViewContainer* tab)
 	// Switches row: Recipe (fixed for now) + 5 switches, on 6 equal columns.
 	const CCoord selTop = L::kickSwitches.top + (L::kickSwitches.getHeight () - S::selectorLabel - S::selectorHeight) / 2;
 	auto* recipe = new SelectorView (L::selectorCell (L::colCenter (0, 6), selTop), nullptr, -1, "RECIPE",
-	                                 {"R1 Staged"}, Theme::Accents::hot);
+	                                 {"R1 Staged"}, Theme::Accents::pumpkin);
 	recipe->setMouseEnabled (false);
 	tab->addView (recipe);
-	const std::pair<ParamIds, int> sw[] = {{kDistType, kHot}, {kStages, kHot}, {kRoot, kCool}, {kStyle, kCool},
-	                                       {kQuality, kCool}};
+	const std::pair<ParamIds, int> sw[] = {{kDistType, kPumpkin}, {kStages, kPumpkin}, {kRoot, kSpark}, {kStyle, kSpark},
+	                                       {kQuality, kSpark}};
 	for (int i = 0; i < 5; ++i)
 		addSelector (tab, sw[i].first, L::selectorCell (L::colCenter (i + 1, 6), selTop), sw[i].second);
 
@@ -137,14 +159,14 @@ void Editor::buildKickTab (CViewContainer* tab)
 	bpmToggle = new TabBar (tg, this, kBpmTag, {"200 BPM", "240 BPM"});
 	tab->addView (bpmToggle);
 
-	// Sound knobs: 2 rows x 6 equal columns. Row 1 = character (hot), row 2 = body & tail (cool).
+	// Sound knobs: 2 rows x 6 equal columns. Row 1 = character (pumpkin), row 2 = body & tail (spark).
 	const auto& ks = Theme::kKnobMedium;
 	const CCoord row1 = L::kickSound.top + S::cardLabelStrip;
 	const CCoord row2 = row1 + ks.cellHeight () + 14;
-	const std::pair<ParamIds, int> r1[] = {{kDrive, kHot}, {kTok, kHot}, {kTone, kHot},
-	                                       {kPunch, kHot}, {kCrunch, kHot}, {kMud, kCool}};
-	const std::pair<ParamIds, int> r2[] = {{kSub, kCool}, {kReso, kCool}, {kDensity, kCool},
-	                                       {kWidth, kCool}, {kLength, kCool}, {kOutput, kCool}};
+	const std::pair<ParamIds, int> r1[] = {{kDrive, kPumpkin}, {kTok, kPumpkin}, {kTone, kPumpkin},
+	                                       {kPunch, kPumpkin}, {kCrunch, kPumpkin}, {kMud, kSpark}};
+	const std::pair<ParamIds, int> r2[] = {{kSub, kSpark}, {kReso, kSpark}, {kDensity, kSpark},
+	                                       {kWidth, kSpark}, {kLength, kSpark}, {kOutput, kSpark}};
 	for (int i = 0; i < 6; ++i)
 	{
 		addKnob (tab, r1[i].first, L::knobCell (i, L::kickColumns, row1, ks), r1[i].second, false);
@@ -181,7 +203,7 @@ void Editor::buildModTab (CViewContainer* tab)
 	const ParamIds envKnobs[10] = {kPunchTime, kPunchFrom, kPunchTo, kSubDecay, kSubHold, kSubSlide,
 	                               kDensStart, kDensEnd, kDensRiseFrom, kDensRiseTo};
 	for (int i = 0; i < 10; ++i)
-		addKnob (tab, envKnobs[i], L::knobCell (i, N, row1, ks), i < 3 ? kHot : kCool, true);
+		addKnob (tab, envKnobs[i], L::knobCell (i, N, row1, ks), i < 3 ? kPumpkin : kSpark, true);
 
 	// LFO cards: 3 stacked switches over 2 columns + Depth/Fade knobs.
 	const CCoord row2Inner = L::modRow2Bottom - L::modRow2Top - S::cardLabelStrip - S::cardPadding;
@@ -191,7 +213,7 @@ void Editor::buildModTab (CViewContainer* tab)
 	for (int l = 0; l < 2; ++l)
 	{
 		const uint32_t base = l == 0 ? kLfo1Target : kLfo2Target;
-		const int accent = l == 0 ? kHot : kAmber;
+		const int accent = l == 0 ? kLilac : kRose;
 		const int c0 = l * 4;
 		const CCoord cx = 0.5 * (L::colCenter (c0, N) + L::colCenter (c0 + 1, N));
 		for (int k = 0; k < 3; ++k)
@@ -202,8 +224,8 @@ void Editor::buildModTab (CViewContainer* tab)
 		addKnob (tab, static_cast<ParamIds> (base + 3), L::knobCell (c0 + 2, N, knobTop, ks), accent, true);
 		addKnob (tab, static_cast<ParamIds> (base + 4), L::knobCell (c0 + 3, N, knobTop, ks), accent, true);
 	}
-	addKnob (tab, kTailFade, L::knobCell (8, N, knobTop, ks), kCool, true);
-	addKnob (tab, kTrigSens, L::knobCell (9, N, knobTop, ks), kCool, true);
+	addKnob (tab, kTailFade, L::knobCell (8, N, knobTop, ks), kSpark, true);
+	addKnob (tab, kTrigSens, L::knobCell (9, N, knobTop, ks), kSpark, true);
 }
 
 // ---- SANATORIUM SETTINGS tab: SSSMASH! OTT settings (Part 5) + HYSTERIA placeholder (Part 6) -------
@@ -227,15 +249,15 @@ void Editor::buildSanatoriumTab (CViewContainer* tab)
 	                                      "\xE2\x86\x92  LIMITER"},
 	                              {hystChain, "SSSMASH!  \xE2\x86\x92  ENGINE B  \xE2\x86\x92  OUT"}}));
 
-	addSelector (tab, kOttPreset, L::selectorCell (L::colCenter (0, N), L::sanCtrlTop), kCool);
+	addSelector (tab, kOttPreset, L::selectorCell (L::colCenter (0, N), L::sanCtrlTop), kSpark);
 	ottPresetView = static_cast<SelectorView*> (controls[kOttPreset]);
 	ottPresetView->setEdited (ctrl->ottPresetEdited ());
 
 	// Engine B's sound = a kick preset (read-only). Not automatable (same as the header preset).
-	addSelector (tab, kHysteriaPreset, L::selectorCell (L::colCenter (0, N), L::sanHystCtrlTop), kHot);
+	addSelector (tab, kHysteriaPreset, L::selectorCell (L::colCenter (0, N), L::sanHystCtrlTop), kPumpkin);
 
 	auto* stageBar = new TabBar (stage, this, static_cast<int32_t> (kOttStage), {"OTT 1", "OTT 2", "OTT 3"}, {},
-	                             Theme::Accents::cool);
+	                             Theme::Accents::spark);
 	stageBar->setValueNormalized (static_cast<float> (param (kOttStage)));
 	tab->addView (stageBar);
 	controls[kOttStage] = stageBar;
@@ -253,8 +275,8 @@ void Editor::buildSanatoriumTab (CViewContainer* tab)
 		{
 			const auto a = static_cast<ParamIds> (ottParam (k, r1[i]));
 			const auto b = static_cast<ParamIds> (ottParam (k, r2[i]));
-			addKnob (tab, a, L::knobCell (i, N, row1, ks), kCool, false);
-			addKnob (tab, b, L::knobCell (i, N, row2, ks), kCool, false);
+			addKnob (tab, a, L::knobCell (i, N, row1, ks), kSpark, false);
+			addKnob (tab, b, L::knobCell (i, N, row2, ks), kSpark, false);
 		}
 	showOttStage (static_cast<int> (toPlain (kOttStage, param (kOttStage))));
 }
@@ -272,10 +294,11 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 {
 	if (frame)
 		return false;
+	loadBundleFonts (); // before any view creates a font
 
 	const CRect size (0, 0, L::width, L::height);
 	frame = new CFrame (size, this);
-	frame->setBackgroundColor (Theme::Color::bgBottom);
+	frame->setBackgroundColor (Theme::Color::bg);
 	frame->addView (new BackgroundView (size));
 
 	for (int i = 0; i < kNumTabs; ++i)
@@ -303,7 +326,7 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 			names.push_back (std::move (n));
 		}
 		presetView = new SelectorView (L::presetSelector, this, static_cast<int32_t> (kPreset), "", std::move (names),
-		                               Theme::Accents::cool);
+		                               Theme::Accents::spark);
 		presetView->setDefaultValue (0.f);
 		presetView->setValueNormalized (static_cast<float> (param (kPreset)));
 		presetView->setEdited (ctrl->presetEdited ());
@@ -318,8 +341,8 @@ bool PLUGIN_API Editor::open (void* parent, const PlatformType& platformType)
 		frame->addView (t);
 		controls[id] = t;
 	};
-	addToggle (kSssmash, L::smashButton, Theme::Accents::smash, true);
-	addToggle (kHysteria, L::hysteriaButton, Theme::Accents::hot, false);
+	addToggle (kSssmash, L::smashButton, Theme::Accents::candle, true);
+	addToggle (kHysteria, L::hysteriaButton, Theme::Accents::pumpkin, false);
 	frame->addView (new HelpButton (L::helpButton, this, kHelpTag));
 
 	// Credits dialog: added last = drawn on top of everything, gets the clicks while open.

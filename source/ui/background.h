@@ -2,6 +2,7 @@
 // Static drawing: window background + header (BackgroundView), and cards of one tab (PanelView).
 // Spec: docs/UI_STYLE.md §6.1, §6.2, §6.5
 
+#include "vstgui/lib/cbitmap.h"
 #include "vstgui/lib/cview.h"
 
 #include <string>
@@ -44,6 +45,8 @@ private:
 	std::vector<Card> cards;
 	std::vector<Caption> captions;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> sectionFont, hintFont, captionFont;
+	VSTGUI::SharedPointer<VSTGUI::CBitmap> halftone; // big texture baked for paper (UI_STYLE §6.13), lazy
+	bool halftoneTried = false;
 };
 
 } // namespace UptempoKick

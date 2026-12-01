@@ -43,6 +43,8 @@ smtg_add_vst3plugin(UptempoKick
     source/ui/credits.cpp
     source/ui/openurl.h
     source/ui/openurl.cpp
+    source/ui/texture.h
+    source/ui/texture.cpp
     source/dsp/halfband_coefs.h
     source/dsp/biquad.h
     source/dsp/envelopes.h
@@ -65,3 +67,26 @@ endif()
 if(SMTG_WIN)
     target_sources(UptempoKick PRIVATE resource/win32resource.rc)
 endif()
+
+# Display fonts (SIL OFL) -> <bundle>/Contents/Resources/Fonts. VSTGUI loads every font in that folder
+# on Windows 10+ (DirectWrite font set). Licenses ship next to them. See docs/UI_STYLE.md §3.
+smtg_target_add_plugin_resources(UptempoKick
+    RESOURCES
+        resource/fonts/Federo-Regular.ttf
+        resource/fonts/Limelight-Regular.ttf
+    OUTPUT_SUBDIRECTORY Fonts
+)
+# Halftone textures (UI_STYLE.md §6.13): black dots + alpha, blends baked at editor open (texture.cpp).
+smtg_target_add_plugin_resources(UptempoKick
+    RESOURCES
+        resource/textures/halftone_big.png
+        resource/textures/halftone_tile.png
+    OUTPUT_SUBDIRECTORY Textures
+)
+# Font licenses: NOT in Fonts/ (VSTGUI tries to load every file there as a font).
+smtg_target_add_plugin_resources(UptempoKick
+    RESOURCES
+        resource/fonts/OFL-Federo.txt
+        resource/fonts/OFL-Limelight.txt
+    OUTPUT_SUBDIRECTORY Licenses
+)

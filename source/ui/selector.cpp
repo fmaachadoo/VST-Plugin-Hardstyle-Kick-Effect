@@ -70,28 +70,16 @@ void SelectorView::draw (CDrawContext* ctx)
 	if (!label.empty ())
 	{
 		CRect lr (r.left, r.top, r.right, r.top + S::selectorLabel - 2);
-		Draw::text (ctx, label, lr, labelFont, C::textMuted);
+		Draw::text (ctx, label, lr, labelFont, C::inkSoft);
 		pill = CRect (r.left, r.top + S::selectorLabel, r.right, r.top + S::selectorLabel + S::selectorHeight);
 	}
-	const CCoord rad = pill.getHeight () / 2;
-	{
-		auto p = Draw::path (ctx);
-		p->addRoundRect (pill, rad);
-		auto g = Draw::gradient2 (C::surfaceHi, C::surface);
-		ctx->fillLinearGradient (p, *g, CPoint (0, pill.top), CPoint (0, pill.bottom));
-	}
-	CRect b = pill;
-	b.inset (0.5, 0.5);
-	Draw::strokeRoundRect (ctx, b, rad, hovered ? Theme::withAlpha (accent.start, 0.8) : C::border);
+	// Raised paper slip: small drop shadow, paperHi, ink edge (accent line on hover).
+	Draw::dropShadow (ctx, pill, Theme::Shadow::smallDx, Theme::Shadow::smallDy);
+	Draw::fillRect (ctx, pill, C::paperHi);
+	Draw::strokeRect (ctx, pill, hovered && active ? accent.line : C::edge);
 
-	// Small accent dot on the left = "this is a switch of the <accent> family".
-	{
-		const CPoint dc (pill.left + 14, pill.getCenter ().y);
-		auto p = Draw::path (ctx);
-		p->addEllipse (CRect (dc.x - 3, dc.y - 3, dc.x + 3, dc.y + 3));
-		ctx->setFillColor (active ? accent.start : C::textMuted);
-		ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
-	}
+	// Diamond accent marker on the left = "this is a switch of the <accent> family".
+	Draw::diamond (ctx, CPoint (pill.left + 14, pill.getCenter ().y), S::marker, active ? accent.line : C::inkMuted);
 
 	std::string value = options.empty () ? std::string () : options[index ()];
 	if (edited)
@@ -99,13 +87,10 @@ void SelectorView::draw (CDrawContext* ctx)
 	CRect vr = pill;
 	vr.left += 18;
 	vr.right -= 14;
-	Draw::text (ctx, value, vr, valueFont, active ? C::textPrimary : C::textSecondary);
+	Draw::text (ctx, value, vr, valueFont, active ? C::ink : C::inkMuted);
 
 	if (active && (options.size () > 1 || edited)) // 1 option: chevron only when a click reloads it
-	{
-		const CColor cc = hovered ? C::textSecondary : C::textMuted;
-		chevron (ctx, CPoint (pill.right - 14, pill.getCenter ().y), true, cc);
-	}
+		chevron (ctx, CPoint (pill.right - 14, pill.getCenter ().y), true, hovered ? C::ink : C::inkMuted);
 	setDirty (false);
 }
 
@@ -197,11 +182,7 @@ void TabBar::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	const CRect& r = getViewSize ();
-	const CCoord rad = r.getHeight () / 2;
-	Draw::fillRoundRect (ctx, r, rad, Theme::withAlpha (C::bgBottom, 0.7));
-	CRect b = r;
-	b.inset (0.5, 0.5);
-	Draw::strokeRoundRect (ctx, b, rad, C::border);
+	Draw::well (ctx, r); // dark slot, on the header bg and on paper alike
 
 	const int n = static_cast<int> (tabs.size ());
 	for (int i = 0; i < n; ++i)
@@ -211,19 +192,11 @@ void TabBar::draw (CDrawContext* ctx)
 		const bool on = i == index ();
 		if (on)
 		{
-			auto p = Draw::path (ctx);
-			p->addRoundRect (seg, seg.getHeight () / 2);
-			auto g = Draw::gradient2 (Theme::lerp (C::surfaceHi, C::textMuted, 0.25), C::surfaceHi);
-			ctx->fillLinearGradient (p, *g, CPoint (0, seg.top), CPoint (0, seg.bottom));
-			// accent underline
-			const auto& a = accent;
-			auto pl = Draw::path (ctx);
+			Draw::fillRect (ctx, seg, C::paperHi); // active = a paper slip in the slot
 			const CCoord cx = seg.getCenter ().x;
-			pl->addRoundRect (CRect (cx - 10, seg.bottom - 3, cx + 10, seg.bottom - 1), 1);
-			auto gl = Draw::gradient2 (a.start, a.end);
-			ctx->fillLinearGradient (pl, *gl, CPoint (cx - 10, 0), CPoint (cx + 10, 0));
+			Draw::fillRect (ctx, CRect (cx - 10, seg.bottom - 3, cx + 10, seg.bottom - 1), accent.line);
 		}
-		Draw::text (ctx, tabs[i], seg, font, on ? C::textPrimary : C::textMuted);
+		Draw::text (ctx, tabs[i], seg, font, on ? C::ink : C::textOnBgMuted);
 	}
 	setDirty (false);
 }
@@ -264,16 +237,15 @@ void ResetButton::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	const CRect& r = getViewSize ();
-	const CCoord rad = r.getHeight () / 2;
-	const auto& hot = Theme::Accents::hot;
+	const auto& warn = Theme::Accents::rose;
 
-	Draw::fillRoundRect (ctx, r, rad, armed ? Theme::withAlpha (hot.start, 0.18) : C::surfaceHi);
-	CRect b = r;
-	b.inset (0.5, 0.5);
-	Draw::strokeRoundRect (ctx, b, rad, armed ? hot.start : hovered ? C::textMuted : C::border);
+	// Paper slip on the dark header. Armed = rose fill + rose line edge.
+	Draw::dropShadow (ctx, r, Theme::Shadow::smallDx, Theme::Shadow::smallDy);
+	Draw::fillRect (ctx, r, armed ? warn.fill : C::paperHi);
+	Draw::strokeRect (ctx, r, armed ? warn.line : hovered ? C::ink : C::edge);
 
 	// Circular-arrow icon
-	const CColor ic = armed ? hot.start : hovered ? C::textPrimary : C::textSecondary;
+	const CColor ic = armed || hovered ? C::ink : C::inkSoft;
 	const CPoint c (r.left + 14, r.getCenter ().y);
 	const CCoord ir = 4.5;
 	{
@@ -293,7 +265,7 @@ void ResetButton::draw (CDrawContext* ctx)
 	CRect tr = r;
 	tr.left += 22;
 	tr.right -= 6;
-	Draw::text (ctx, armed ? "CONFIRM?" : "RESET", tr, font, armed ? hot.start : hovered ? C::textPrimary : C::textSecondary);
+	Draw::text (ctx, armed ? "CONFIRM?" : "RESET", tr, font, armed || hovered ? C::ink : C::inkSoft);
 	setDirty (false);
 }
 
@@ -371,42 +343,37 @@ void SquareToggle::draw (CDrawContext* ctx)
 	CRect r = getViewSize ();
 	r.inset (kPad, kPad); // the visible button
 	const bool on = getValueNormalized () > 0.5f;
-	const CCoord rad = S::cardRadius;
 
-	// Glow when on: a few wider, very transparent strokes around the button.
+	// Glow when on (the only "electric" button state): wider, transparent rings of the accent fill.
 	if (on)
 		for (int i = 3; i >= 1; --i)
 		{
 			CRect g = r;
 			g.extend (i * 2.0, i * 2.0);
-			Draw::strokeRoundRect (ctx, g, rad + i * 2.0, Theme::withAlpha (accent.start, 0.06 * (4 - i)), 2);
+			Draw::strokeRect (ctx, g, Theme::withAlpha (accent.fill, 0.15 * (4 - i)), 2);
 		}
-	else
-		Draw::softShadow (ctx, r, rad);
-
+	Draw::dropShadow (ctx, r);
+	Draw::fillRect (ctx, r, on ? accent.fill : C::paper);
 	{
-		auto p = Draw::path (ctx);
-		p->addRoundRect (r, rad);
-		if (on)
+		namespace T = Theme::Texture;
+		if (!halftoneTried)
 		{
-			ctx->setFillColor (C::surface);
-			ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
-			ctx->setFillColor (Theme::withAlpha (accent.start, 0.18));
-			ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
+			halftoneTried = true;
+			halftoneOff = Halftone::bake (T::tileFile, C::paper, C::inkSoft, Halftone::Blend::Multiply);
+			halftoneOn = Halftone::bake (T::tileFile, accent.fill, accent.line, Halftone::Blend::ColorBurn);
 		}
-		else
-		{
-			auto g = Draw::gradient2 (C::surfaceHi, C::surface);
-			ctx->fillLinearGradient (p, *g, CPoint (0, r.top), CPoint (0, r.bottom));
-		}
+		// Phase from the position: two buttons never show the same part of the pattern.
+		const CPoint phase (std::fmod (r.left * 0.7, 120.0), std::fmod (r.left * 0.3, 120.0));
+		Halftone::drawTiled (ctx, on ? halftoneOn : halftoneOff, r, T::tileScale, phase,
+		                    on ? T::toggleOnOpacity : T::toggleOffOpacity);
 	}
-	CRect b = r;
-	b.inset (0.5, 0.5);
-	Draw::strokeRoundRect (ctx, b, rad, on ? accent.start : hovered ? C::textMuted : C::border, on ? 1.5 : 1);
+	Draw::strokeRect (ctx, r, on ? accent.line : hovered ? C::inkSoft : C::paperEdge, on ? 1.5 : 1);
 
 	const CCoord labelH = 16, stateH = 14;
-	const CColor labelColor = on || hovered ? C::textPrimary : C::textSecondary;
-	const CColor stateColor = on ? accent.start : C::textMuted;
+	const CColor labelColor = on || hovered ? C::ink : C::inkSoft;
+	const CColor stateColor = on ? C::ink : C::inkMuted;
+	const CColor iconColor = on ? C::ink : accent.line;
+	const CColor iconHole = on ? accent.fill : C::paper;
 
 	// Wide button: [icon] [label / ON-OFF] side by side, centered as one block.
 	if (r.getWidth () > r.getHeight () * 1.5)
@@ -419,7 +386,7 @@ void SquareToggle::draw (CDrawContext* ctx)
 		if (icon)
 		{
 			Draw::warningIcon (ctx, CRect (x, cy - S::squareIcon / 2, x + S::squareIcon, cy + S::squareIcon / 2),
-			                   Theme::Color::smash, C::surface);
+			                   iconColor, iconHole);
 			x += iconW;
 		}
 		const CCoord ty = cy - (labelH + stateH) / 2;
@@ -437,7 +404,7 @@ void SquareToggle::draw (CDrawContext* ctx)
 	{
 		const CCoord cx = r.getCenter ().x;
 		const CRect ir (cx - S::squareIcon / 2, y, cx + S::squareIcon / 2, y + S::squareIcon);
-		Draw::warningIcon (ctx, ir, Theme::Color::smash, C::surface);
+		Draw::warningIcon (ctx, ir, iconColor, iconHole);
 		y += iconH;
 	}
 	Draw::text (ctx, label, CRect (r.left, y, r.right, y + labelH), labelFont, labelColor);

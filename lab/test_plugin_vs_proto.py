@@ -52,6 +52,11 @@ CASES = {
 CEIL = limiter.CEIL + 1e-6  # float32 output rounding
 
 
+def P(**over):
+    """Params for a case. SSSMASH! is on by default (CAPACITOR_SPEC §8.1): cases without it set it Off."""
+    return spec.make_params(**{"sssmash": "Off", **over})
+
+
 def plugin_render(x, pn, bpm_guess):
     for p, n in zip(params, pn):
         p.raw_value = float(n)
@@ -80,7 +85,7 @@ x = synth.kick_loop(FS, 120.0, hits=4).astype(np.float32).astype(np.float64)
 worst = 0.0
 bpm_used = None
 for name, over in CASES.items():
-    pn = spec.make_params(**over)
+    pn = P(**over)
     y = plugin_render(x, pn, 200)
     results = []
     for bpm in ([bpm_used] if bpm_used else [120.0, 200.0]):
@@ -125,7 +130,7 @@ SIGNALS = {"sig_sustain_C3": loop("C3", True), "sig_decay_F3": loop("F3", False)
            "sig_cut60_C4": loop("C4", True, 0.6), "sig_stop_ring": stop_ring()}
 for chain, over in {"": {}, "+hyst+smash": dict(hysteria="On", sssmash="On")}.items():
     for name, sig in SIGNALS.items():
-        pn = spec.make_params(**over)
+        pn = P(**over)
         y = plugin_render(sig, pn, 120)
         l, r, hits = sanatorium.render(sig, pn, FS, bpm_used, return_hits=True)
         err, lag = compare(y, np.stack([l, r]))
@@ -162,13 +167,13 @@ def chunked(x, pn, toggles, key="sssmash"):
 beat = int(round(FS * 0.5))  # 120 BPM
 pre = int(0.05 * FS)
 tog = [(pre + beat + 1200, True), (pre + 2 * beat + 300, False), (pre + 3 * beat + 2500, True)]
-y, target = chunked(x, spec.make_params(), tog)
-l, r = sanatorium.render(x, spec.make_params(), FS, bpm_used, smash_on=target)
+y, target = chunked(x, P(), tog)
+l, r = sanatorium.render(x, P(), FS, bpm_used, smash_on=target)
 err, lag = compare(y, np.stack([l, r]))
 # Click check (proto; the plugin = proto, see above). Around each toggle:
 #  1) fade: the output never steps more than the dry / wet it fades between (SSSMASH! wet is very spiky)
 #  2) turn-on: the wet starts at full level (fresh chain is primed, no 1.5 ms silent gap from the limiter)
-ea, eb = engine.render(x, spec.make_params(), FS, bpm_used)
+ea, eb = engine.render(x, P(), FS, bpm_used)
 dry, wet, mix = sanatorium.process(ea, eb, target, FS, parts=True)
 _, wet_steady, _ = sanatorium.process(ea, eb, 1.0, FS, parts=True)
 click = gap = 0.0

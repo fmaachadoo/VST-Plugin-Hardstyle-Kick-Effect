@@ -29,19 +29,15 @@ void BackgroundView::drawHeader (CDrawContext* ctx)
 
 	// Title + subtitle on two lines.
 	const CCoord tx = x0 + 22 + 14;
-	Draw::text (ctx, "HEAVY HARDSTYLE KICK", CRect (tx, cy - 18, L::tabs.left - 8, cy + 3), titleFont,
-	            C::textPrimary, kLeftText);
-	Draw::text (ctx, "R1  ·  staged distortion", CRect (tx, cy + 3, L::tabs.left - 8, cy + 17), subtitleFont,
-	            C::textMuted, kLeftText);
+	Draw::text (ctx, "HEAVY HARDSTYLE KICK", CRect (tx, cy - 19, L::tabs.left - 8, cy + 4), titleFont,
+	            C::textOnBg, kLeftText);
+	Draw::text (ctx, "R1  ·  staged distortion", CRect (tx, cy + 4, L::tabs.left - 8, cy + 18), subtitleFont,
+	            C::textOnBgMuted, kLeftText);
 
 	// Version pill (bottom strip, right).
 	const std::string pill = "V" VERSION_STR;
 	const CRect pr = L::versionPill;
-	const CCoord ph = pr.getHeight ();
-	Draw::fillRoundRect (ctx, pr, ph / 2, C::surfaceHi);
-	CRect pb = pr;
-	pb.inset (0.5, 0.5);
-	Draw::strokeRoundRect (ctx, pb, ph / 2, C::border);
+	Draw::well (ctx, pr);
 	{
 		const CPoint dc (pr.left + 12, pr.getCenter ().y);
 		auto p = Draw::path (ctx);
@@ -51,9 +47,9 @@ void BackgroundView::drawHeader (CDrawContext* ctx)
 	}
 	CRect ptxt = pr;
 	ptxt.left += 12;
-	Draw::text (ctx, pill, ptxt, pillFont, C::textSecondary);
+	Draw::text (ctx, pill, ptxt, pillFont, C::textOnBg);
 
-	ctx->setFrameColor (C::border);
+	ctx->setFrameColor (C::wellEdge);
 	ctx->setLineWidth (1);
 	ctx->drawLine (CPoint (0, h.bottom - 0.5), CPoint (h.right, h.bottom - 0.5));
 }
@@ -62,19 +58,7 @@ void BackgroundView::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	const CRect r = getViewSize ();
-	{
-		auto p = Draw::path (ctx);
-		p->addRect (r);
-		auto g = Draw::gradient2 (C::bgTop, C::bgBottom);
-		ctx->fillLinearGradient (p, *g, CPoint (0, r.top), CPoint (0, r.bottom));
-	}
-	{
-		auto p = Draw::path (ctx);
-		p->addRect (CRect (0, 0, r.right, 360));
-		const auto& hot = Theme::Accents::hot;
-		auto g = Draw::gradient2 (Theme::withAlpha (hot.start, 0.07), Theme::withAlpha (hot.start, 0.0));
-		ctx->fillRadialGradient (p, *g, CPoint (r.getCenter ().x, 0), 440);
-	}
+	Draw::fillRect (ctx, r, C::bg); // flat: the Capacitor image fade mask (Part 6) needs a flat background
 	drawHeader (ctx);
 	setDirty (false);
 }
@@ -92,14 +76,20 @@ PanelView::PanelView (const CRect& size, std::vector<Card> cards_, std::vector<C
 void PanelView::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
+	if (!halftoneTried) // bake once, on the first draw (needs the platform factory = editor open)
+	{
+		halftoneTried = true;
+		halftone = Halftone::bake (Theme::Texture::bigFile, C::paper, C::inkSoft, Halftone::Blend::Multiply);
+	}
+	int variant = 0;
 	for (const auto& c : cards)
 	{
-		Draw::card (ctx, c.rect, c.label, sectionFont);
+		Draw::card (ctx, c.rect, c.label, sectionFont, halftone, variant++);
 		if (!c.hint.empty ())
-			Draw::text (ctx, c.hint, c.rect, hintFont, C::textMuted);
+			Draw::text (ctx, c.hint, c.rect, hintFont, C::inkMuted);
 	}
 	for (const auto& c : captions)
-		Draw::text (ctx, c.text, c.rect, captionFont, C::textMuted);
+		Draw::text (ctx, c.text, c.rect, captionFont, C::inkSoft);
 	setDirty (false);
 }
 

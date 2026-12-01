@@ -101,7 +101,8 @@ PARAMS = [
     L("lfo2_depth", "LFO2 Depth", "%", 0, 100, 30),
     L("lfo2_fade", "LFO2 Fade", "%", 0, 100, 40),
     # --- Bottom strip toggles (docs/SANATORIUM_SPEC.md). SSSMASH!: Part 4, HYSTERIA: Part 6.
-    S("sssmash", "SSSMASH!", ON_OFF, 0),
+    #     SSSMASH! on by default (CAPACITOR_SPEC §8.1).
+    S("sssmash", "SSSMASH!", ON_OFF, 1),
     S("hysteria", "HYSTERIA", ON_OFF, 0),
     # --- Header: kick preset selector (Part 2). Loader, not automatable. No DSP.
     S("preset", "Preset", PRESETS, 0),

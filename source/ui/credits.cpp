@@ -25,7 +25,8 @@ static constexpr const char* kQuote =
 static constexpr const char* kSignature = "\xE2\x80\x94  HeavyOneDev";
 static constexpr const char* kFoot1 =
     "Built with the Steinberg VST3 SDK (MIT) and VSTGUI (BSD)  \xC2\xB7  Icons: Tabler Icons (MIT)";
-static constexpr const char* kFoot2 = "VST is a trademark of Steinberg Media Technologies GmbH";
+static constexpr const char* kFoot2 =
+    "Fonts: Federo, Limelight (SIL OFL)  \xC2\xB7  VST is a trademark of Steinberg Media Technologies GmbH";
 
 static constexpr int kNumLinks = 2;
 static const char* const kLinkName[kNumLinks] = {"GITHUB", "LINKEDIN"};
@@ -52,18 +53,9 @@ void HelpButton::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	const CRect& r = getViewSize ();
-	auto p = Draw::path (ctx);
-	p->addEllipse (r);
-	ctx->setFillColor (C::surfaceHi);
-	ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
-	CRect b = r;
-	b.inset (0.5, 0.5);
-	auto pb = Draw::path (ctx);
-	pb->addEllipse (b);
-	ctx->setFrameColor (hovered ? C::textMuted : C::border);
-	ctx->setLineWidth (1);
-	ctx->drawGraphicsPath (pb, CDrawContext::kPathStroked);
-	Draw::text (ctx, "?", r, font, hovered ? C::textPrimary : C::textSecondary);
+	Draw::fillRect (ctx, r, C::paperHi); // small paper square on the dark strip
+	Draw::strokeRect (ctx, r, hovered ? C::ink : C::edge);
+	Draw::text (ctx, "?", r, font, hovered ? C::ink : C::inkSoft);
 	setDirty (false);
 }
 
@@ -198,7 +190,12 @@ void CreditsView::draw (CDrawContext* ctx)
 	ctx->drawRect (getViewSize (), kDrawFilled);
 
 	const CRect& c = Theme::Layout::creditsCard;
-	Draw::card (ctx, c, "CREDITS", sectionFont);
+	if (!halftoneTried)
+	{
+		halftoneTried = true;
+		halftone = Halftone::bake (Theme::Texture::bigFile, C::paper, C::inkSoft, Halftone::Blend::Multiply);
+	}
+	Draw::card (ctx, c, "CREDITS", sectionFont, halftone, 0);
 	const CCoord x0 = c.left + S::dialogPadding;
 	const CCoord x1 = c.right - S::dialogPadding;
 
@@ -206,7 +203,7 @@ void CreditsView::draw (CDrawContext* ctx)
 	{
 		const CRect r = closeRect ();
 		if (hover == kClose)
-			Draw::fillRoundRect (ctx, r, r.getHeight () / 2, C::surfaceHi);
+			Draw::fillRect (ctx, r, C::paperHi);
 		const CPoint m = r.getCenter ();
 		auto p = Draw::path (ctx);
 		p->beginSubpath (CPoint (m.x - 4.5, m.y - 4.5));
@@ -215,7 +212,7 @@ void CreditsView::draw (CDrawContext* ctx)
 		p->addLine (CPoint (m.x - 4.5, m.y + 4.5));
 		ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapRound, CLineStyle::kLineJoinRound));
 		ctx->setLineWidth (1.5);
-		ctx->setFrameColor (hover == kClose ? C::textPrimary : C::textSecondary);
+		ctx->setFrameColor (hover == kClose ? C::ink : C::inkSoft);
 		ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
 	}
 
@@ -224,35 +221,29 @@ void CreditsView::draw (CDrawContext* ctx)
 		const CCoord y = c.top + kTitleTop;
 		Draw::logoMark (ctx, CRect (x0, y, x0 + 32, y + 32));
 		const CCoord tx = x0 + 32 + S::cardPadding;
-		Draw::text (ctx, "HEAVY HARDSTYLE KICK", CRect (tx, y - 3, x1, y + 18), titleFont, C::textPrimary,
+		Draw::text (ctx, "HEAVY HARDSTYLE KICK", CRect (tx, y - 3, x1, y + 18), titleFont, C::ink,
 		            kLeftText);
 		Draw::text (ctx, std::string (kAuthor) + "  \xC2\xB7  V" VERSION_STR "  \xC2\xB7  free & open-source (BSD-2)",
-		            CRect (tx, y + 18, x1, y + 34), subtitleFont, C::textMuted, kLeftText);
+		            CRect (tx, y + 18, x1, y + 34), subtitleFont, C::inkMuted, kLeftText);
 	}
 
 	// Link rows: [icon] NAME   url ... ↗
-	const auto& cool = Theme::Accents::cool;
+	const auto& link = Theme::Accents::spark;
 	for (int i = 0; i < kNumLinks; ++i)
 	{
 		const CRect r = linkRow (i);
 		const bool on = hover == kLink0 + i;
-		const CCoord rad = r.getHeight () / 2;
-		auto pf = Draw::path (ctx);
-		pf->addRoundRect (r, rad);
-		auto g = Draw::gradient2 (C::surfaceHi, C::surface);
-		ctx->fillLinearGradient (pf, *g, CPoint (r.left, r.top), CPoint (r.left, r.bottom));
-		CRect b = r;
-		b.inset (0.5, 0.5);
-		Draw::strokeRoundRect (ctx, b, rad, on ? cool.start : C::border);
+		Draw::fillRect (ctx, r, C::paperHi);
+		Draw::strokeRect (ctx, r, on ? link.line : C::edge);
 
 		const CCoord cy = r.getCenter ().y;
 		const CCoord ix = r.left + S::cardPadding;
 		drawLinkIcon (ctx, i, CRect (ix, cy - S::linkIcon / 2, ix + S::linkIcon, cy + S::linkIcon / 2),
-		              on ? C::textPrimary : C::textSecondary);
+		              on ? C::ink : C::inkSoft);
 		Draw::text (ctx, kLinkName[i], CRect (ix + S::linkIcon + 12, r.top, ix + 112, r.bottom), nameFont,
-		            C::textPrimary, kLeftText);
+		            C::ink, kLeftText);
 		Draw::text (ctx, kLinkShown[i], CRect (ix + 112, r.top, r.right - 40, r.bottom), urlFont,
-		            on ? C::textPrimary : C::textSecondary, kLeftText);
+		            on ? C::ink : C::inkSoft, kLeftText);
 
 		// "Open in browser" arrow (↗)
 		const CPoint a (r.right - S::cardPadding - 10, cy + 5);
@@ -264,41 +255,36 @@ void CreditsView::draw (CDrawContext* ctx)
 		pa->addLine (CPoint (a.x + 9, a.y - 3));
 		ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapRound, CLineStyle::kLineJoinRound));
 		ctx->setLineWidth (1.5);
-		ctx->setFrameColor (on ? cool.start : C::textMuted);
+		ctx->setFrameColor (on ? link.line : C::inkMuted);
 		ctx->drawGraphicsPath (pa, CDrawContext::kPathStroked);
 	}
 
 	// A note on AI: hot accent bar + wrapped quote + signature
 	{
 		Draw::text (ctx, "A NOTE ON AI", CRect (x0, c.top + kNoteTop, x1, c.top + kNoteTop + 16), sectionFont,
-		            C::textMuted, kLeftText);
+		            C::ink, kLeftText);
 		const CCoord tx = x0 + S::cardPadding;
 		const auto lines = Draw::wrap (ctx, kQuote, quoteFont, x1 - tx);
 		CCoord y = c.top + kQuoteTop;
 		for (const auto& l : lines)
 		{
-			Draw::text (ctx, l, CRect (tx, y, x1, y + S::quoteLine), quoteFont, C::textPrimary, kLeftText);
+			Draw::text (ctx, l, CRect (tx, y, x1, y + S::quoteLine), quoteFont, C::ink, kLeftText);
 			y += S::quoteLine;
 		}
-		Draw::text (ctx, kSignature, CRect (tx, y + 4, x1, y + 4 + 16), urlFont, C::textSecondary, kLeftText);
+		Draw::text (ctx, kSignature, CRect (tx, y + 4, x1, y + 4 + 16), urlFont, C::inkSoft, kLeftText);
 		y += 4 + 16;
 
-		const auto& hot = Theme::Accents::hot;
-		const CRect bar (x0, c.top + kQuoteTop + 2, x0 + 3, y);
-		auto pb = Draw::path (ctx);
-		pb->addRoundRect (bar, 1.5);
-		auto g = Draw::gradient2 (hot.start, hot.end);
-		ctx->fillLinearGradient (pb, *g, CPoint (bar.left, bar.top), CPoint (bar.left, bar.bottom));
+		Draw::fillRect (ctx, CRect (x0, c.top + kQuoteTop + 2, x0 + 3, y), Theme::Accents::pumpkin.line);
 	}
 
 	// Footer: divider + licenses
 	{
 		const CCoord fy = c.bottom - S::dialogPadding - kFootHeight;
-		ctx->setFrameColor (C::border);
+		ctx->setFrameColor (C::paperShade);
 		ctx->setLineWidth (1);
 		ctx->drawLine (CPoint (x0, fy - 11.5), CPoint (x1, fy - 11.5));
-		Draw::text (ctx, kFoot1, CRect (x0, fy, x1, fy + 16), footFont, C::textMuted, kLeftText);
-		Draw::text (ctx, kFoot2, CRect (x0, fy + 16, x1, fy + 32), footFont, C::textMuted, kLeftText);
+		Draw::text (ctx, kFoot1, CRect (x0, fy, x1, fy + 16), footFont, C::inkMuted, kLeftText);
+		Draw::text (ctx, kFoot2, CRect (x0, fy + 16, x1, fy + 32), footFont, C::inkMuted, kLeftText);
 	}
 	setDirty (false);
 }

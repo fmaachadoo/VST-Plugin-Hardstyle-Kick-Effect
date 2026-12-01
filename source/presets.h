@@ -20,9 +20,11 @@ struct PresetValue
 
 namespace PresetData {
 	// Type Alpha: Mixer Track 1, slot 1 of the user's FL test project.
+	// LFO 1: CAPACITOR_SPEC §8.3 (Crunch, Saw Up, 1/16 = default rate, 50 %, Fade In 100 %).
 	inline constexpr PresetValue typeAlpha[] = {
 	    {kStages, 2},      {kQuality, 3},    {kDrive, 86.25},          {kCrunch, 4.35},
 	    {kPunch, 8.6},     {kOutput, -9.75}, {kTrigSens, 50.333333},
+	    {kLfo1Target, kTgtCrunch}, {kLfo1Shape, 2}, {kLfo1Depth, 50},  {kLfo1Fade, 100}, // Saw Up
 	};
 	// Type Beta: the 2nd Heavy (after the OTTs) of the same project = what HYSTERIA rebuilds.
 	inline constexpr PresetValue typeBeta[] = {

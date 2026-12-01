@@ -5,6 +5,7 @@
 // One option only (OTT preset list for now): a click re-sends it (= reload the preset).
 
 #include "theme.h"
+#include "vstgui/lib/cbitmap.h"
 #include "vstgui/lib/controls/ccontrol.h"
 #include "vstgui/lib/cvstguitimer.h"
 
@@ -49,7 +50,7 @@ class TabBar : public VSTGUI::CControl
 public:
 	TabBar (const VSTGUI::CRect& size, VSTGUI::IControlListener* listener, int32_t tag,
 	        std::vector<std::string> tabs, std::vector<VSTGUI::CCoord> widths = {},
-	        Theme::Accent accent = Theme::Accents::hot);
+	        Theme::Accent accent = Theme::Accents::pumpkin);
 
 	void draw (VSTGUI::CDrawContext* context) override;
 	void onMouseDownEvent (VSTGUI::MouseDownEvent& event) override;
@@ -112,6 +113,9 @@ private:
 	bool icon;
 	bool hovered = false;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> labelFont, stateFont;
+	// Tile texture (UI_STYLE §6.13), baked on first draw: off = Multiply on paper, on = Color Burn on the accent fill.
+	VSTGUI::SharedPointer<VSTGUI::CBitmap> halftoneOff, halftoneOn;
+	bool halftoneTried = false;
 };
 
 } // namespace UptempoKick

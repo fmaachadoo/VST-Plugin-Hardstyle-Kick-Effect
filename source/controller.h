@@ -27,7 +27,8 @@ public:
 
 	// UI action: "Env Style" switch loads its envelope preset into the MOD-tab params.
 	void applyStyle (int styleIndex);
-	// UI action: "Reset" button -> every sound parameter back to the recipe default (= preset "Default").
+	// UI action: "Reset" button -> KICK + MOD = preset "Default", 36 OTT knobs = OTT preset "Default".
+	// SSSMASH! / HYSTERIA / Hysteria Preset stay (CAPACITOR_SPEC §8.2).
 	void resetAll ();
 	// UI action: kick preset selector -> loads all KICK + MOD params (presets.h). Not on project load.
 	// Sets the sound params only; the caller sets kPreset itself.

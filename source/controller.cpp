@@ -134,10 +134,14 @@ void Controller::editParam (ParamID id, ParamValue norm)
 	endEdit (id);
 }
 
-void Controller::resetAll () // = choosing "Default"
+void Controller::resetAll () // CAPACITOR_SPEC §8.2
 {
+	// Resets: KICK + MOD (= kick preset Default) + the 36 OTT knobs (= OTT preset Default).
+	// Keeps: SSSMASH! + HYSTERIA on/off, Hysteria Preset, OTT stage, current tab.
 	applyPreset (0);
 	editParam (kPreset, toNorm (kPreset, 0));
+	applyOttPreset (0);
+	editParam (kOttPreset, toNorm (kOttPreset, 0));
 }
 
 void Controller::applyPreset (int presetIndex)

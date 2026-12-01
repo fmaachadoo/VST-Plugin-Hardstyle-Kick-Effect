@@ -99,7 +99,7 @@ def main(keys):
         knobs = [p for p in knobs if spec.INDEX[p[0]] < spec.NUM_KICK]
     elif keys:
         knobs = [p for p in knobs if p[0] in keys]
-    base = spec.defaults_norm()
+    base = spec.make_params(sssmash="Off")  # kick knobs: engine only (SSSMASH! is on by default, §8.1)
     smash = spec.make_params(sssmash="On")
     print(f"{'knob':15s} {'range':>18s} | {'level':>6s} {'shape':>6s} {'peak':>6s} {'hit':>6s} {'tf':>6s} {'side':>6s}   (min -> max, dB)")
     for p in knobs:

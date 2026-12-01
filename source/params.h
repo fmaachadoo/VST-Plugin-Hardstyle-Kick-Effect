@@ -151,7 +151,7 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 	{kLfo2Depth,  "LFO2 Depth",  "DEPTH",  "Amount",        "%", 0, 100, 30, Scale::Lin, 0, nullptr, 0},
 	{kLfo2Fade,   "LFO2 Fade",   "FADE IN","% of kick",     "%", 0, 100, 40, Scale::Lin, 0, nullptr, 0},
 
-	{kSssmash,    "SSSMASH!",    "SSSMASH!", "OTT x3 + limiter", "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
+	{kSssmash,    "SSSMASH!",    "SSSMASH!", "OTT x3 + limiter", "", UK_LISTRANGE (Options::onOff), 1, UK_LIST (Options::onOff)},
 	{kHysteria,   "HYSTERIA",    "HYSTERIA", "2nd engine",       "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
 	{kPreset,     "Preset",      "PRESET",   "Loads KICK + MOD", "", UK_LISTRANGE (Options::presets), 0, UK_LIST (Options::presets)},
 

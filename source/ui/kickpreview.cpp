@@ -22,10 +22,7 @@ static CRect plotArea (const CRect& panel)
 
 static void panelBackground (CDrawContext* ctx, const CRect& panel, int vLines)
 {
-	Draw::fillRoundRect (ctx, panel, Theme::Size::displayRadius, Theme::withAlpha (C::bgBottom, 0.6));
-	CRect b = panel;
-	b.inset (0.5, 0.5);
-	Draw::strokeRoundRect (ctx, b, Theme::Size::displayRadius, Theme::withAlpha (C::border, 0.7));
+	Draw::well (ctx, panel); // dark window in the paper card: the pastel curves glow in it
 
 	const CRect r = plotArea (panel);
 	ctx->setLineStyle (kLineSolid);
@@ -50,7 +47,7 @@ static void strokePolyline (CDrawContext* ctx, const std::vector<CPoint>& pts, c
 	if (glow)
 	{
 		ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapRound, CLineStyle::kLineJoinRound));
-		ctx->setFrameColor (Theme::withAlpha (color, 0.14));
+		ctx->setFrameColor (Theme::withAlpha (color, 0.22));
 		ctx->setLineWidth (width + 6);
 		ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
 	}
@@ -181,16 +178,16 @@ void KickPreview::draw (CDrawContext* ctx)
 	std::vector<CPoint> top, bottom;
 	double peakDry = 0, peakWet = 0;
 	band (in, nullptr, pre, top, bottom, peakDry);
-	auto gDry = Draw::gradient2 (Theme::withAlpha (C::textMuted, 0.30), Theme::withAlpha (C::textMuted, 0.30));
+	auto gDry = Draw::gradient2 (Theme::withAlpha (C::textOnBgMuted, 0.30), Theme::withAlpha (C::textOnBgMuted, 0.30));
 	fillBand (top, bottom, *gDry);
 
 	band (outL, &outR, pre + KickEngine::kLatency, top, bottom, peakWet);
-	const auto& hot = Theme::Accents::hot;
-	auto gWet = owned (CGradient::create ({{0.0, Theme::withAlpha (hot.start, 0.95)},
-	                                       {0.5, Theme::withAlpha (hot.end, 0.55)},
-	                                       {1.0, Theme::withAlpha (hot.start, 0.95)}}));
+	const auto& a = Theme::Accents::pumpkin;
+	auto gWet = owned (CGradient::create ({{0.0, Theme::withAlpha (a.fill, 0.95)},
+	                                       {0.5, Theme::withAlpha (a.fill, 0.45)},
+	                                       {1.0, Theme::withAlpha (a.fill, 0.95)}}));
 	fillBand (top, bottom, *gWet);
-	strokePolyline (ctx, top, Theme::withAlpha (hot.start, 0.9), 1, false, true);
+	strokePolyline (ctx, top, Theme::withAlpha (a.fill, 0.9), 1, false, true);
 
 	// Kick end marker (Length) — after this the tail gate is closed until the next hit.
 	const double len = toPlain (kLength, getParam (kLength)) / 100.0;
@@ -199,7 +196,7 @@ void KickPreview::draw (CDrawContext* ctx)
 		const CCoord dashes[] = {3, 3};
 		ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapButt, CLineStyle::kLineJoinMiter, 0, 2, dashes));
 		ctx->setLineWidth (1);
-		ctx->setFrameColor (C::textMuted);
+		ctx->setFrameColor (C::textOnBgMuted);
 		ctx->drawLine (CPoint (xe, r.top), CPoint (xe, r.bottom));
 	}
 
@@ -207,10 +204,10 @@ void KickPreview::draw (CDrawContext* ctx)
 	char cap[128];
 	std::snprintf (cap, sizeof (cap), "TEST 808 IN %s  ·  %.0f BPM  ·  real engine output", root, 60.0 * kFs / nKick);
 	CRect cr (panel.left + 10, panel.top + 3, panel.right - 10, panel.top + kCaptionH - 2);
-	Draw::text (ctx, cap, cr, captionFont, C::textMuted, kLeftText);
+	Draw::text (ctx, cap, cr, captionFont, C::textOnBgMuted, kLeftText);
 	char pk[64];
 	std::snprintf (pk, sizeof (pk), "PEAK %.1f dBFS", 20.0 * std::log10 (std::max (peakWet, 1e-6)));
-	Draw::text (ctx, pk, cr, captionFont, C::textSecondary, kRightText);
+	Draw::text (ctx, pk, cr, captionFont, C::textOnBg, kRightText);
 	setDirty (false);
 }
 
@@ -278,7 +275,7 @@ void EnvelopeGraph::draw (CDrawContext* ctx)
 
 	// Caption + legend
 	CRect cr (panel.left + 10, panel.top + 3, panel.right - 10, panel.top + kCaptionH - 2);
-	Draw::text (ctx, "ONE KICK  ·  0 → 100 %  ·  restarts on every hit", cr, captionFont, C::textMuted, kLeftText);
+	Draw::text (ctx, "ONE KICK  ·  0 → 100 %  ·  restarts on every hit", cr, captionFont, C::textOnBgMuted, kLeftText);
 	struct Item { const char* name; CColor color; };
 	const Item items[] = {{"PUNCH", Theme::Curve::punch}, {"SUB", Theme::Curve::sub},
 	                      {"DENSITY", Theme::Curve::density}, {"TAIL", Theme::Curve::tail},
@@ -289,13 +286,10 @@ void EnvelopeGraph::draw (CDrawContext* ctx)
 	{
 		const CCoord w = ctx->getStringWidth (items[i].name);
 		x -= w;
-		Draw::text (ctx, items[i].name, CRect (x, cr.top, x + w + 2, cr.bottom), legendFont, C::textSecondary,
+		Draw::text (ctx, items[i].name, CRect (x, cr.top, x + w + 2, cr.bottom), legendFont, C::textOnBgMuted,
 		            kLeftText);
 		const CPoint dc (x - 8, cr.getCenter ().y);
-		auto pd = Draw::path (ctx);
-		pd->addEllipse (CRect (dc.x - 3, dc.y - 3, dc.x + 3, dc.y + 3));
-		ctx->setFillColor (items[i].color);
-		ctx->drawGraphicsPath (pd, CDrawContext::kPathFilled);
+		Draw::diamond (ctx, dc, Theme::Size::marker, items[i].color);
 		x -= 24;
 	}
 	setDirty (false);

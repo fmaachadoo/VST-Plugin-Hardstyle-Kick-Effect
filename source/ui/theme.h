@@ -1,5 +1,5 @@
 #pragma once
-// "Forge" dark theme — code mirror of docs/UI_STYLE.md.
+// "Capacitor" theme — code mirror of docs/UI_STYLE.md.
 // Change the look HERE. Views must not hard-code colors, fonts or sizes.
 
 #include "vstgui/lib/ccolor.h"
@@ -30,62 +30,97 @@ inline CColor lerp (const CColor& a, const CColor& b, double t)
 }
 
 namespace Color {
-	inline const CColor bgTop = rgb (0x14, 0x16, 0x1C);
-	inline const CColor bgBottom = rgb (0x0A, 0x0B, 0x0F);
-	inline const CColor surface = rgb (0x16, 0x19, 0x20);
-	inline const CColor surfaceHi = rgb (0x1D, 0x21, 0x2A);
-	inline const CColor border = rgb (0x27, 0x2C, 0x37);
-	inline const CColor borderHi = rgb (0xFF, 0xFF, 0xFF, 15); // 6 %
-	inline const CColor track = rgb (0x25, 0x2A, 0x35);
-	inline const CColor grid = rgb (0x1F, 0x23, 0x2C);
-	inline const CColor shadow = rgb (0x00, 0x00, 0x00);
+	// Base: dark-brown window, light paper cards, dark-brown ink on the paper.
+	inline const CColor bg = rgb (0x1F, 0x0E, 0x07);         // window background (flat) — user color
+	inline const CColor bgDeep = rgb (0x15, 0x09, 0x04);     // wells: displays, tab bars, version pill
+	inline const CColor paper = rgb (0xEF, 0xE2, 0xC8);      // card fill (bone parchment)
+	inline const CColor paperHi = rgb (0xF8, 0xF0, 0xDF);    // raised parts on paper: knob body, pills, active tab
+	inline const CColor paperShade = rgb (0xD8, 0xC4, 0xA2); // knob track, dividers on paper
+	inline const CColor ink = rgb (0x1F, 0x0E, 0x07);        // text + lines on paper — user color
+	inline const CColor inkSoft = rgb (0x5B, 0x3E, 0x2C);    // knob + selector labels
+	inline const CColor inkMuted = rgb (0x7A, 0x60, 0x48);   // tech names, hints (4.5:1 on paper)
+	inline const CColor textOnBg = rgb (0xEF, 0xE2, 0xC8);   // text directly on bg / in wells
+	inline const CColor textOnBgMuted = rgb (0xA0, 0x8A, 0x70); // muted text on bg / in wells (5.7:1)
+	inline const CColor shadow = rgb (0x00, 0x00, 0x00);     // drop shadows (alpha: Shadow::alpha)
 
-	inline const CColor textPrimary = rgb (0xEC, 0xEE, 0xF3);
-	inline const CColor textSecondary = rgb (0x9A, 0xA3, 0xB5);
-	inline const CColor textMuted = rgb (0x5D, 0x66, 0x78);
+	inline const CColor edge = rgb (0x1F, 0x0E, 0x07, 89);      // 1 px border of pills / buttons on paper (ink @ 35 %)
+	inline const CColor paperEdge = rgb (0x1F, 0x0E, 0x07, 56); // 1 px card border (ink @ 22 %)
+	inline const CColor wellEdge = rgb (0xEF, 0xE2, 0xC8, 46);  // 1 px border of wells (paper @ 18 %)
+	inline const CColor grid = rgb (0xEF, 0xE2, 0xC8, 20);      // display grid lines (paper @ 8 %)
 
 	// Expert zone on the knob ring (UI_STYLE.md §6.3)
-	inline const CColor zoneTrack = rgb (0x34, 0x3A, 0x48);  // track part inside the zone
-	inline const CColor zoneMark = rgb (0x9A, 0xA3, 0xB5, 150); // thin outer arc (textSecondary @ 60 %)
-	inline const CColor zoneOutside = rgb (0xFF, 0xB0, 0x20);   // value text outside the zone (= warn)
-	inline const CColor zoneActive = rgb (0x3D, 0xDC, 0x97);    // zone arc while the value is inside (= ok), pulses
+	inline const CColor zoneTrack = rgb (0xC7, 0xAF, 0x88);   // track part inside the zone (darker than paperShade)
+	inline const CColor zoneMark = rgb (0x7A, 0x60, 0x48);    // thin outer arc, value outside (= inkMuted)
+	inline const CColor zoneOutside = rgb (0xC5, 0x50, 0x4F); // value text outside the zone (= rose line)
+	inline const CColor zoneActive = rgb (0x2E, 0x7F, 0x4E);  // zone arc while the value is inside (= mint line), pulses
+	inline const CColor zoneGlow = rgb (0xA9, 0xDD, 0xB9);    // its pulsing glow (= mint fill)
 
-	inline const CColor ok = rgb (0x3D, 0xDC, 0x97);
-	inline const CColor warn = rgb (0xFF, 0xB0, 0x20);
-	inline const CColor clip = rgb (0xFF, 0x4D, 0x4D);
+	inline const CColor ok = rgb (0xA9, 0xDD, 0xB9);   // mint fill: version dot
+	inline const CColor warn = rgb (0xC5, 0x50, 0x4F); // rose line
+	inline const CColor clip = rgb (0xC5, 0x50, 0x4F); // rose line
 
-	inline const CColor smash = rgb (0xFF, 0xD6, 0x0A); // SSSMASH! button: warning icon + "on" state
-
-	inline const CColor scrim = rgb (0x0A, 0x0B, 0x0F, 214); // dims the window behind the credits dialog (bgBottom @ 84 %)
+	inline const CColor scrim = rgb (0x1F, 0x0E, 0x07, 214); // dims the window behind the credits dialog (bg @ 84 %)
 } // namespace Color
 
+// Accent = pastel fill + deeper line (pastel lines vanish on paper). UI_STYLE.md §2.
 struct Accent
 {
-	CColor start;
-	CColor end;
-	CColor at (double t) const { return lerp (start, end, t); }
+	CColor fill; // pastel: glows, ON fills, curves in dark wells
+	CColor line; // deeper: arcs, markers, borders + text on paper (>= 3.5:1 on paper)
 };
 
 namespace Accents {
-	inline const Accent hot {rgb (0xFF, 0x6A, 0x2B), rgb (0xFF, 0x2E, 0x7E)};  // dirty / energy
-	inline const Accent cool {rgb (0x2E, 0xE6, 0xFF), rgb (0x7B, 0x61, 0xFF)}; // clean / body / utility
-	inline const Accent amber {rgb (0xFF, 0xB0, 0x20), rgb (0xFF, 0x6A, 0x2B)}; // LFO 2 only
-	inline const Accent smash {Color::smash, rgb (0xFF, 0xB0, 0x20)};             // SSSMASH! button only
+	inline const Accent pumpkin {rgb (0xF4, 0xA8, 0x72), rgb (0xB4, 0x56, 0x1F)}; // dirt / energy (was hot)
+	inline const Accent spark {rgb (0x9F, 0xD8, 0xE6), rgb (0x25, 0x7F, 0x96)};   // electricity, body, utility (was cool)
+	inline const Accent lilac {rgb (0xC2, 0xAE, 0xEA), rgb (0x7E, 0x62, 0xC4)};   // LFO 1 (WOBBLE later)
+	inline const Accent rose {rgb (0xEE, 0x9A, 0x9A), rgb (0xC5, 0x50, 0x4F)};    // LFO 2, clip, warn, RESET armed
+	inline const Accent mint {rgb (0xA9, 0xDD, 0xB9), rgb (0x2E, 0x7F, 0x4E)};    // ok, expert zone active
+	inline const Accent candle {rgb (0xF6, 0xDC, 0x8C), rgb (0x9A, 0x77, 0x13)};  // SSSMASH! only
 } // namespace Accents
 
-// Curve colors in the MOD graph (UI_STYLE.md §6.7)
+// Curve colors in the dark display wells (UI_STYLE.md §6.8): pastel fills glow on bgDeep.
 namespace Curve {
-	inline const CColor punch = Accents::hot.start;
-	inline const CColor sub = Accents::cool.start;
-	inline const CColor density = Accents::cool.end;
-	inline const CColor tail = Color::textSecondary;
-	inline const CColor lfo1 = Accents::hot.end;
-	inline const CColor lfo2 = Color::warn;
+	inline const CColor punch = Accents::pumpkin.fill;
+	inline const CColor sub = Accents::spark.fill;
+	inline const CColor density = Accents::mint.fill;
+	inline const CColor tail = Color::paperShade;
+	inline const CColor lfo1 = Accents::lilac.fill;
+	inline const CColor lfo2 = Accents::rose.fill;
 } // namespace Curve
 
+// Drop shadow behind cards and buttons (UI_STYLE.md §6.2): hard offset, a little blur.
+namespace Shadow {
+	inline constexpr CCoord dx = 4, dy = 6;       // cards, toggles
+	inline constexpr CCoord smallDx = 2, smallDy = 3; // pills, knob bodies
+	inline constexpr double alpha = 0.45;         // core
+	inline constexpr double blurAlpha = 0.15;     // 1 px soft ring around the core
+} // namespace Shadow
+
+// Halftone textures (UI_STYLE.md §6.13). Source PNGs = black dots + alpha (resource/textures/).
+// VSTGUI has no Multiply / Color Burn: the blend over a KNOWN flat color is baked into the pixels at
+// editor open (texture.cpp), then drawn normally at `opacity` = same result as a real blend layer.
+namespace Texture {
+	inline constexpr const char* bigFile = "Textures/halftone_big.png";   // 600 x 600, one blob: cards
+	inline constexpr const char* tileFile = "Textures/halftone_tile.png"; // 300 x 300, tileable: buttons
+
+	// Cards (paper): one big blob per card in a corner, Multiply with inkSoft.
+	inline constexpr double cardOpacity = 0.14;
+	inline constexpr double cardBlobScale = 1.25;           // blob size = this x the card's short side ...
+	inline constexpr CCoord cardBlobMin = 260, cardBlobMax = 560; // ... clamped
+	inline constexpr double cardBlobInset = 0.18;           // blob center = corner moved in by this x size
+
+	// Bottom toggles: the tile, scaled down. Off = Multiply inkSoft on paper, On = Color Burn accent line on accent fill.
+	inline constexpr double tileScale = 0.4;
+	inline constexpr double toggleOffOpacity = 0.10;
+	inline constexpr double toggleOnOpacity = 0.40;
+} // namespace Texture
+
 // ---- Typography (UI_STYLE.md §3) ----------------------------------------------------------
+// Display fonts ship inside the bundle (Resources/Fonts, SIL OFL). VSTGUI loads them on Windows 10+.
 namespace Font {
-	inline constexpr const char* family = "Segoe UI";
+	inline constexpr const char* body = "Segoe UI";     // values, small text (built into Windows)
+	inline constexpr const char* display = "Federo";    // labels, tabs, card titles, buttons (art deco)
+	inline constexpr const char* title = "Limelight";   // plugin name only (heavy art deco)
 
 	enum class Role
 	{
@@ -96,28 +131,30 @@ namespace Font {
 
 	inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> make (Role role)
 	{
-		auto f = [] (double size, int style) { return VSTGUI::makeOwned<VSTGUI::CFontDesc> (family, size, style); };
+		auto f = [] (const char* family, double size, int style) {
+			return VSTGUI::makeOwned<VSTGUI::CFontDesc> (family, size, style);
+		};
 		using VSTGUI::kBoldFace;
 		using VSTGUI::kNormalFace;
 		switch (role)
 		{
-			case Role::Title: return f (18, kBoldFace);
-			case Role::Subtitle: return f (11, kNormalFace);
-			case Role::Section: return f (11, kBoldFace);
-			case Role::Pill: return f (11, kBoldFace);
-			case Role::Tab: return f (12, kBoldFace);
-			case Role::KnobLabelM: return f (12, kBoldFace);
-			case Role::KnobValueM: return f (15, kBoldFace);
-			case Role::KnobLabelS: return f (11, kBoldFace);
-			case Role::KnobValueS: return f (13, kBoldFace);
-			case Role::Tech: return f (10, kNormalFace);
-			case Role::SelectorLabel: return f (10, kBoldFace);
-			case Role::SelectorValue: return f (12, kBoldFace);
-			case Role::Caption: return f (11, kNormalFace);
-			case Role::Button: return f (12, kBoldFace);
-			case Role::Quote: return f (13, VSTGUI::kItalicFace);
+			case Role::Title: return f (title, 20, kNormalFace);
+			case Role::Subtitle: return f (body, 11, kNormalFace);
+			case Role::Section: return f (display, 13, kNormalFace);
+			case Role::Pill: return f (body, 11, kBoldFace);
+			case Role::Tab: return f (display, 13, kNormalFace);
+			case Role::KnobLabelM: return f (display, 14, kNormalFace);
+			case Role::KnobValueM: return f (body, 15, kBoldFace);
+			case Role::KnobLabelS: return f (display, 12, kNormalFace);
+			case Role::KnobValueS: return f (body, 13, kBoldFace);
+			case Role::Tech: return f (body, 10, kNormalFace);
+			case Role::SelectorLabel: return f (display, 11, kNormalFace);
+			case Role::SelectorValue: return f (body, 12, kBoldFace);
+			case Role::Caption: return f (body, 11, kNormalFace);
+			case Role::Button: return f (display, 13, kNormalFace);
+			case Role::Quote: return f (body, 13, VSTGUI::kItalicFace);
 		}
-		return f (12, kNormalFace);
+		return f (body, 12, kNormalFace);
 	}
 } // namespace Font
 
@@ -125,11 +162,9 @@ namespace Font {
 namespace Size {
 	inline constexpr CCoord grid = 8;
 	inline constexpr CCoord margin = 24;
-	inline constexpr CCoord cardRadius = 12;
 	inline constexpr CCoord cardPadding = 16;
 	inline constexpr CCoord cardLabelStrip = 28; // space for the section label at the card top
 	inline constexpr CCoord cardGap = 12;        // gap between cards in the same row
-	inline constexpr CCoord displayRadius = 8;
 	inline constexpr CCoord pillHeight = 24;
 	inline constexpr CCoord selectorHeight = 30;
 	inline constexpr CCoord selectorLabel = 16;
@@ -141,6 +176,7 @@ namespace Size {
 	inline constexpr CCoord squareGap = 16;
 	inline constexpr CCoord smashWidth = 2 * squareButton + squareGap; // SSSMASH! = wide (176)
 	inline constexpr CCoord squareIcon = 28;
+	inline constexpr CCoord marker = 7;         // diamond accent marker in selectors (width = height)
 	inline constexpr CCoord versionPillWidth = 80;
 	inline constexpr CCoord resetWidth = 104;
 	inline constexpr CCoord presetWidth = 176;  // header kick preset selector (compact selector)
@@ -177,10 +213,11 @@ inline const KnobStyle kKnobSmall {64, 27, 4, 9, 14, 4, 88, 14, 4, 18, 12,
                                    Font::Role::KnobLabelS, Font::Role::KnobValueS, Font::Role::Tech, 2.5, 2};
 
 namespace Knob {
-	inline constexpr double glowAlpha1 = 0.10;
-	inline constexpr double glowAlpha2 = 0.05;
-	inline constexpr double hoverGlowBoost = 1.8;
+	inline constexpr double glowAlpha = 0.55;      // pastel halo under the value arc (accent fill)
+	inline constexpr double hoverGlowBoost = 1.6;
 	inline constexpr double bodyRatio = 0.62;
+	inline constexpr double pointerFrom = 0.30, pointerTo = 0.80; // ink pointer line, part of the body radius
+	inline constexpr CCoord pointerWidth = 2.5;
 	inline constexpr double startAngle = 135.0; // degrees, 0 = right, clockwise
 	inline constexpr double sweepAngle = 270.0;
 	inline constexpr uint32_t hoverFadeMs = 150;
@@ -191,7 +228,7 @@ namespace Knob {
 	inline constexpr double zonePulsePeriodS = 1.6;   // one full pulse
 	inline constexpr uint32_t zonePulseFrameMs = 40;  // redraw rate while pulsing (25 fps)
 	inline constexpr double zoneCoreAlphaMin = 0.70, zoneCoreAlphaMax = 1.0;
-	inline constexpr double zoneGlowAlphaMin = 0.10, zoneGlowAlphaMax = 0.35;
+	inline constexpr double zoneGlowAlphaMin = 0.35, zoneGlowAlphaMax = 0.85;
 	inline constexpr double zoneGlowWidthFactor = 3.0; // glow stroke = zoneWidth x this
 } // namespace Knob
 
@@ -199,7 +236,7 @@ namespace Knob {
 namespace Layout {
 	// 1008 wide: content 960 = 6 x 160 (KICK) = 10 x 96 (MOD) -> columns stay on whole pixels.
 	inline constexpr CCoord width = 1008;
-	inline constexpr CCoord height = 784;
+	inline constexpr CCoord height = 864; // CAPACITOR_SPEC §3.2 (image 480 x 480 in Part 3+)
 	inline constexpr CCoord headerHeight = 56;
 	inline constexpr CCoord left = Size::margin;
 	inline constexpr CCoord right = width - Size::margin;
@@ -217,7 +254,7 @@ namespace Layout {
 	                                   resetButton.left - Size::headerGap, resetButton.bottom};
 
 	// Bottom strip (all tabs): square toggles on the left, version pill on the right.
-	inline constexpr CCoord stripTop = 680, stripBottom = stripTop + Size::squareButton; // 760
+	inline constexpr CCoord stripTop = 760, stripBottom = stripTop + Size::squareButton; // 840
 	inline const CRect smashButton {left, stripTop, left + Size::smashWidth, stripBottom};
 	inline const CRect hysteriaButton {smashButton.right + Size::squareGap, stripTop,
 	                                   smashButton.right + Size::squareGap + Size::squareButton, stripBottom};
@@ -228,32 +265,36 @@ namespace Layout {
 	inline const CRect helpButton {versionPill.left - Size::headerGap - Size::helpButton,
 	                               versionPill.getCenter ().y - Size::helpButton / 2, versionPill.left - Size::headerGap,
 	                               versionPill.getCenter ().y + Size::helpButton / 2};
-	// Credits dialog: centered over the whole window (216, 184 ... 792, 600).
+	// Credits dialog: centered over the whole window (216, 224 ... 792, 640).
 	inline const CRect creditsCard {(width - Size::creditsWidth) / 2, (height - Size::creditsHeight) / 2,
 	                                (width + Size::creditsWidth) / 2, (height + Size::creditsHeight) / 2};
 
+	// Tab content starts at `top` (v0.11: 120 = 72 + 48, room for the INNER WORKINGS sub-tab bar of Part 3).
+	// Every tab rect below is relative to it (offsets = the old v0.10 layout, which started at 72).
+	inline constexpr CCoord top = 120;
+
 	// KICK tab
-	inline const CRect kickSwitches {left, 72, right, 144};
-	inline const CRect kickPreview {left, 160, right, 312};
-	inline const CRect kickSound {left, 328, right, 656};
+	inline const CRect kickSwitches {left, top, right, top + 72};
+	inline const CRect kickPreview {left, top + 88, right, top + 240};
+	inline const CRect kickSound {left, top + 256, right, top + 584};
 	inline constexpr int kickColumns = 6;
 
 	// MOD tab
-	inline const CRect modGraph {left, 72, right, 256};
-	inline constexpr CCoord modRow1Top = 272, modRow1Bottom = 440;
-	inline constexpr CCoord modRow2Top = 456, modRow2Bottom = 656;
+	inline const CRect modGraph {left, top, right, top + 184};
+	inline constexpr CCoord modRow1Top = top + 200, modRow1Bottom = top + 368;
+	inline constexpr CCoord modRow2Top = top + 384, modRow2Bottom = top + 584;
 	inline constexpr int modColumns = 10;
 
 	// SANATORIUM SETTINGS tab. SSSMASH! card: controls row (OTT preset, OTT stage, chain hint) + 2 x 6 knobs.
-	inline const CRect sanSmash {left, 72, right, 472};
+	inline const CRect sanSmash {left, top, right, top + 400};
 	inline constexpr int sanColumns = 6;                             // same grid as the KICK SOUND card
-	inline constexpr CCoord sanCtrlTop = 72 + Size::cardLabelStrip + Size::grid; // 108: selector label top
-	inline constexpr CCoord sanPillTop = sanCtrlTop + Size::selectorLabel;       // 124: pill / switch top
-	inline constexpr CCoord sanKnobTop = 170;                        // knob row 1 (row 2 = + cell + 14 = 322)
-	inline const CRect sanHysteria {left, 488, left + contentWidth / 2 - Size::cardGap / 2, 656};
+	inline constexpr CCoord sanCtrlTop = top + Size::cardLabelStrip + Size::grid; // 156: selector label top
+	inline constexpr CCoord sanPillTop = sanCtrlTop + Size::selectorLabel;        // 172: pill / switch top
+	inline constexpr CCoord sanKnobTop = top + 98;                   // 218: knob row 1 (row 2 = + cell + 14 = 370)
+	inline const CRect sanHysteria {left, top + 416, left + contentWidth / 2 - Size::cardGap / 2, top + 584};
 	// HYSTERIA card: Hysteria Preset selector on column 0 + chain hint (columns 1-2), same rows as the OTT card.
-	inline constexpr CCoord sanHystCtrlTop = 488 + Size::cardLabelStrip + Size::grid; // 524: selector label top
-	inline constexpr CCoord sanHystPillTop = sanHystCtrlTop + Size::selectorLabel;    // 540: pill top
+	inline constexpr CCoord sanHystCtrlTop = top + 416 + Size::cardLabelStrip + Size::grid; // 572: selector label top
+	inline constexpr CCoord sanHystPillTop = sanHystCtrlTop + Size::selectorLabel;          // 588: pill top
 
 	// Column grid helpers: equal columns across the content width.
 	inline CCoord colWidth (int columns) { return contentWidth / columns; }

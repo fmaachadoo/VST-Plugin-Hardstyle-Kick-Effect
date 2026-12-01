@@ -19,11 +19,11 @@ OUT = ROOT / "lab/out/editor.png"
 OUT_MOD = ROOT / "lab/out/editor_mod.png"
 MOD_TAB_XY = (456, 28)  # center of the "MOD" tab in plugin coords
 OUT_240 = ROOT / "lab/out/editor_240.png"
-BPM240_XY = (928, 175)  # "240 BPM" toggle in the PREVIEW card
+BPM240_XY = (928, 223)  # "240 BPM" toggle in the PREVIEW card
 SAN_TAB_XY = (584, 28)  # "SANATORIUM SETTINGS" tab
-SMASH_XY = (112, 720)  # SSSMASH! toggle (wide, bottom strip)
+SMASH_XY = (112, 800)  # SSSMASH! toggle (wide, bottom strip)
 OUT_SAN = ROOT / "lab/out/editor_sanatorium.png"
-HELP_XY = (884, 720)  # round "?" button (bottom strip, left of the version pill)
+HELP_XY = (884, 800)  # round "?" button (bottom strip, left of the version pill)
 OUT_CREDITS = ROOT / "lab/out/editor_credits.png"
 user32 = ctypes.windll.user32
 
@@ -108,8 +108,7 @@ def grab():
             img = capture(hwnd)
             img.save(OUT_MOD)
             print("saved", OUT_MOD, img.size)
-            click(child, *SAN_TAB_XY)
-            click(child, *SMASH_XY)  # SSSMASH! on -> shows the "on" look
+            click(child, *SAN_TAB_XY)  # SSSMASH! is on by default (CAPACITOR_SPEC §8.1) -> "on" look
             time.sleep(0.8)
             capture(hwnd).save(OUT_SAN)
             print("saved", OUT_SAN, "sssmash =", plugin.parameters["sssmash"].raw_value)

@@ -1,7 +1,8 @@
 #pragma once
-// Small drawing helpers shared by all views (cards, glows, text).
+// Small drawing helpers shared by all views (cards, shadows, wells, text). Straight corners only.
 
 #include "icons_data.h"
+#include "texture.h"
 #include "theme.h"
 #include "vstgui/lib/cdrawcontext.h"
 #include "vstgui/lib/cgradient.h"
@@ -9,6 +10,7 @@
 
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace UptempoKick::Draw {
@@ -30,64 +32,82 @@ inline void text (CDrawContext* ctx, const std::string& s, const CRect& r, CFont
 	ctx->drawString (s.c_str (), r, align, true);
 }
 
-inline void fillRoundRect (CDrawContext* ctx, const CRect& r, CCoord radius, const CColor& c)
+inline void fillRect (CDrawContext* ctx, const CRect& r, const CColor& c)
 {
 	auto p = path (ctx);
-	p->addRoundRect (r, radius);
+	p->addRect (r);
 	ctx->setFillColor (c);
 	ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
 }
 
-inline void strokeRoundRect (CDrawContext* ctx, const CRect& r, CCoord radius, const CColor& c,
-                             CCoord width = 1)
+// Crisp 1 px (or `width`) border just inside r. Straight corners everywhere (Capacitor theme).
+inline void strokeRect (CDrawContext* ctx, const CRect& r, const CColor& c, CCoord width = 1)
 {
+	CRect b = r;
+	b.inset (width / 2, width / 2);
 	auto p = path (ctx);
-	p->addRoundRect (r, radius);
+	p->addRect (b);
 	ctx->setFrameColor (c);
 	ctx->setLineWidth (width);
+	ctx->setLineStyle (CLineStyle (CLineStyle::kLineCapButt, CLineStyle::kLineJoinMiter));
 	ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
 }
 
-// Soft drop shadow: a few stacked, slightly bigger, very transparent shapes.
-inline void softShadow (CDrawContext* ctx, const CRect& r, CCoord radius)
+// Drop shadow BEHIND a shape (UI_STYLE.md §6.2): hard copy offset down-right + a 1 px soft ring.
+inline void dropShadow (CDrawContext* ctx, const CRect& r, CCoord dx = Theme::Shadow::dx,
+                        CCoord dy = Theme::Shadow::dy, bool ellipse = false)
 {
-	for (int i = 1; i <= 3; ++i)
+	using namespace Theme;
+	CRect s = r;
+	s.offset (dx, dy);
+	CRect blur = s;
+	blur.extend (1, 1);
+	for (auto [rect, alpha] : {std::pair {blur, Shadow::blurAlpha}, std::pair {s, Shadow::alpha}})
 	{
-		CRect s = r;
-		s.offset (0, 2.0 * i);
-		s.extend (i, i);
-		fillRoundRect (ctx, s, radius + i, Theme::withAlpha (Theme::Color::shadow, 0.12));
+		auto p = path (ctx);
+		ellipse ? p->addEllipse (rect) : p->addRect (rect);
+		ctx->setFillColor (withAlpha (Color::shadow, alpha));
+		ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
 	}
 }
 
-// A card / panel (UI_STYLE.md §6.2).
-inline void card (CDrawContext* ctx, const CRect& r, const std::string& label, CFontDesc* labelFont)
+// A card / panel = paper sheet with a drop shadow (UI_STYLE.md §6.2). `halftone` = the big texture baked for paper
+// (optional, §6.13): one blob in a corner chosen by `variant`.
+inline void card (CDrawContext* ctx, const CRect& r, const std::string& label, CFontDesc* labelFont,
+                  CBitmap* halftone = nullptr, int variant = 0)
 {
 	using namespace Theme;
-	softShadow (ctx, r, Size::cardRadius);
-
-	// Fill with a very gentle vertical gradient for depth.
-	auto p = path (ctx);
-	p->addRoundRect (r, Size::cardRadius);
-	auto g = gradient2 (lerp (Color::surface, Color::surfaceHi, 0.35), Color::surface);
-	ctx->fillLinearGradient (p, *g, CPoint (r.left, r.top), CPoint (r.left, r.bottom));
-
-	CRect b = r;
-	b.inset (0.5, 0.5); // crisp 1 px border
-	strokeRoundRect (ctx, b, Size::cardRadius, Color::border);
-
-	// Top light edge.
-	ctx->setFrameColor (Color::borderHi);
-	ctx->setLineWidth (1);
-	ctx->drawLine (CPoint (r.left + Size::cardRadius, r.top + 1.5),
-	               CPoint (r.right - Size::cardRadius, r.top + 1.5));
-
+	dropShadow (ctx, r);
+	fillRect (ctx, r, Color::paper);
+	if (halftone)
+		Halftone::drawCardBlob (ctx, halftone, r, variant);
+	strokeRect (ctx, r, Color::paperEdge);
 	if (!label.empty ())
 	{
-		CRect lr (r.left + Size::cardPadding, r.top + Size::cardPadding - 4,
-		          r.right - Size::cardPadding, r.top + Size::cardPadding + 12);
-		text (ctx, label, lr, labelFont, Color::textMuted, kLeftText);
+		CRect lr (r.left + Size::cardPadding, r.top + Size::cardPadding - 5,
+		          r.right - Size::cardPadding, r.top + Size::cardPadding + 13);
+		text (ctx, label, lr, labelFont, Color::ink, kLeftText);
 	}
+}
+
+// A dark recessed window (displays, tab bars, version pill): bgDeep + thin light edge (UI_STYLE.md §6.4).
+inline void well (CDrawContext* ctx, const CRect& r)
+{
+	fillRect (ctx, r, Theme::Color::bgDeep);
+	strokeRect (ctx, r, Theme::Color::wellEdge);
+}
+
+// Diamond marker (art-deco accent dot), centered on c, w = full width.
+inline void diamond (CDrawContext* ctx, const CPoint& c, CCoord w, const CColor& color)
+{
+	auto p = path (ctx);
+	p->beginSubpath (CPoint (c.x, c.y - w / 2));
+	p->addLine (CPoint (c.x + w / 2, c.y));
+	p->addLine (CPoint (c.x, c.y + w / 2));
+	p->addLine (CPoint (c.x - w / 2, c.y));
+	p->closeSubpath ();
+	ctx->setFillColor (color);
+	ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
 }
 
 // Point on a circle. Angle in degrees, 0 = right, clockwise (screen coords).
@@ -130,27 +150,34 @@ inline void warningIcon (CDrawContext* ctx, const CRect& r, const CColor& color,
 	ctx->drawGraphicsPath (dot, CDrawContext::kPathFilled);
 }
 
-// Logo mark (header + credits): hot gradient disc with a soft glow and a dark core. r = the disc.
+// Logo mark (header + credits): pumpkin disc with a soft glow, a deeper ring and a dark core. r = the disc.
 inline void logoMark (CDrawContext* ctx, const CRect& disc)
 {
-	const auto& hot = Theme::Accents::hot;
+	const auto& a = Theme::Accents::pumpkin;
 	CRect glow = disc;
 	glow.extend (6, 6);
 	auto pg = path (ctx);
 	pg->addEllipse (glow);
-	auto gg = gradient2 (Theme::withAlpha (hot.start, 0.35), Theme::withAlpha (hot.end, 0.0));
+	auto gg = gradient2 (Theme::withAlpha (a.fill, 0.35), Theme::withAlpha (a.fill, 0.0));
 	ctx->fillRadialGradient (pg, *gg, disc.getCenter (), glow.getWidth () / 2);
 
 	auto p = path (ctx);
 	p->addEllipse (disc);
-	auto g = gradient2 (hot.start, hot.end);
-	ctx->fillLinearGradient (p, *g, disc.getTopLeft (), disc.getBottomRight ());
+	ctx->setFillColor (a.fill);
+	ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
+	CRect ring = disc;
+	ring.inset (0.75, 0.75);
+	auto pr = path (ctx);
+	pr->addEllipse (ring);
+	ctx->setFrameColor (a.line);
+	ctx->setLineWidth (1.5);
+	ctx->drawGraphicsPath (pr, CDrawContext::kPathStroked);
 
 	CRect core = disc;
 	core.inset (disc.getWidth () * (6.5 / 22.0), disc.getHeight () * (6.5 / 22.0)); // header: 22 px disc, 6.5 px ring
 	auto pc = path (ctx);
 	pc->addEllipse (core);
-	ctx->setFillColor (Theme::Color::bgBottom);
+	ctx->setFillColor (Theme::Color::bg);
 	ctx->drawGraphicsPath (pc, CDrawContext::kPathFilled);
 }
 

@@ -35,7 +35,8 @@ def loop(note, sustain, bpm, note_len=1.0):
     return x, pre, beat
 
 
-CHAINS = {"A": None, "A>B": dict(hysteria="On"), "A>SMASH>B": dict(hysteria="On", sssmash="On")}
+# sssmash set in every chain: it is on by default (CAPACITOR_SPEC §8.1).
+CHAINS = {"A": None, "A>B": dict(hysteria="On", sssmash="Off"), "A>SMASH>B": dict(hysteria="On", sssmash="On")}
 
 
 def render_hits(x, params, bpm, chain):
