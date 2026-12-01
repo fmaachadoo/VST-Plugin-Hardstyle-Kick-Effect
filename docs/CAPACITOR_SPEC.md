@@ -206,6 +206,7 @@ Mirror rule (as today): `lab/kicklab/spec.py` ↔ `source/params.h`, new `lab/ki
 | 2 | **Skeleton** | `capacitor_skeleton.png` | AGGRO (opacity), TONE (hue), LENGTH (move) |
 | 3 | Electricity **rays** (on top of body + skeleton), **mirror-tiled = endless** | `capacitor_rays.png` | TOK (scale), LENGTH (move), WOBBLE (flicker). **No hue** (keeps its color) |
 | 4 | Fade **mask** (baked by us, §5.4) | `capacitor_mask.png` | nothing (static) |
+| 5 | **Glow** (baked by us, radial light, 1200 × 1000 ellipse on the image center, over the **whole window + every tab**, `GlowView`) | `capacitor_glow.png` | **Real-time output level** = VU needle position (max of L / R, same ballistics) × 60 % |
 
 Art rules (for the user):
 
@@ -224,12 +225,12 @@ Principle: **default sound = image exactly as drawn.**
 
 | Knob | Effect | At min | At default | At max |
 |---|---|---|---|---|
-| **TOK** 0 … 24 dB | Rays **scale** around the center (rays are mirror-tiled, so small rays fill the frame) | 0.6 × | 1.0 × (8.4 dB) | 1.5 × |
+| **TOK** 0 … 24 dB | Rays **scale** around the center, **more Tok = smaller rays** (mirror-tiled, so small rays fill the frame) | 1.5 × | 1.0 × (8.4 dB) | 0.6 × |
 | **TONE** 500 … 1000 Hz | **Hue** shift, body + skeleton (log scale, follows the snapped value; 0° = snapped 700 Hz) | −150° | 0° (700 Hz) | +150° |
 | **BODY** | **Saturation + contrast** of the body | sat 0.2 · con 0.6 | 1.0 · 1.0 (50 %) | sat 1.8 · con 1.5 |
 | **AGGRO** | **Opacity** of the skeleton | 0 % | 50 % | 100 % |
 | **LENGTH** 25 … 100 % | **Moves** all 3 layers **down** (no scaling). Low = "short person". | +30 % of the size down | ≈ +2 % (95 %) | 0 (as drawn) |
-| **OUTPUT** | **nothing** on the image (it has its own dial, §6.2) | — | — | — |
+| **OUTPUT** | **nothing** on the image (it has its own dial, §6.2). The glow follows the real output level, see layer 5 | — | — | — |
 | **WOBBLE** | Rays **flicker** (opacity dips to 1 − 0.9 × depth, LFO 1 shape). Rate = LFO 1 rate at a "visual" 72 BPM, max 10 Hz (the UI draws ~30 fps). LFO 1 target Off → steady | steady | default rate / depth | fast, deep flicker |
 
 - All mapping numbers live in `theme.h` (`Theme::Capacitor`) and are tuned with the Python preview (§5.5). `lab/kicklab/capimage.py` **reads** them from `theme.h`.
@@ -593,3 +594,5 @@ Handoff notes (Part 7):
 - Art: body reaches the bottom edge (spec asked for 30 % free space) → fine, the mask fades it. A few stray dots in body / skeleton art show faintly near the edges.
 - **FL check (user):** knobs + automation move the image; WOBBLE flickers the rays; CPU meter in FL unchanged.
 
+Follow-up (same day, user): **TOK inverted** (more Tok = smaller rays). **Glow** layer added: opacity = OUTPUT knob (−24 dB → 0 %, +6 dB → 30 %), colors `Color::glowCore` / `glowEdge`, shape `Theme::Capacitor::glow*`, baked by `gen_capacitor_mask.py`. Quick check only (build + validator + screenshot), full tests not re-run.
+Second follow-up: glow moved to its own full-window view on top of everything (all tabs, under the credits dialog, clicks pass through), driven by the **real-time output level** (VU position × `glowMaxOpacity` 0.60), stretched to a 1200 × 1000 ellipse, fuller falloff (`glowCurve` 1.2). `test_meters_live` PASS. CPU note: while sound plays the glow repaints the window ~30 × / s.

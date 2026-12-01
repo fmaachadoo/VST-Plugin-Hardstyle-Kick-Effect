@@ -420,7 +420,7 @@ Spec + mapping: `CAPACITOR_SPEC.md` §5. Numbers: `Theme::Capacitor` (read by `l
 
 | Part | Look |
 |---|---|
-| Layers | body → skeleton → rays (mirror-tiled, endless) → baked fade mask, 600 px art drawn at 480 × 480 |
+| Layers | body → skeleton → rays (mirror-tiled, endless) → baked fade mask , 600 px art drawn at 480 × 480. **Glow** = separate `GlowView` over the whole window (all tabs): radial warm light, 1200 × 1000 ellipse on the image center, opacity = real-time output level (VU) × 60 % |
 | Placement | **Directly on the window background** (no card, no texture): the mask is baked in the bg gradient colors |
 | Mask | clear to 55 % of the half-size, smoothstep to 100 % at the border, corners = bg |
 | Colors | body + skeleton: hue (TONE); body: saturation + contrast (BODY). Rays: always their own color |
