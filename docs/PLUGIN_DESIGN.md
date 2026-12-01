@@ -27,10 +27,10 @@ The user thinks in **kick words**, not in EQ bands.
 | Tab | For | Contains |
 |---|---|---|
 | **KICK** | Playing / sound design | Switches, live preview (200 or 240 BPM, view-only toggle), 12 sound knobs |
-| Header | Always visible | Tabs, **kick preset selector** (Default · Type Alpha · Type Beta: loads all KICK + MOD params, dot = edited, not automatable), **RESET** (= preset Default + OTT preset Default, click twice to confirm; SSSMASH! / HYSTERIA / Hysteria Preset stay) |
+| Header | Always visible | Tabs, **kick preset selector** (Default · Type Alpha · Type Beta: loads all KICK + MOD params, dot = edited, not automatable), **RESET** (= preset Default + OTT preset Default, click twice to confirm; SSSMASH! / OVERCHARGE / Overcharge Preset stay) |
 | **MOD** | Technical, "set and forget" | Envelope graph, envelope knobs, 2 LFOs, tail + trigger |
-| **SANATORIUM SETTINGS** | SSSMASH! / HYSTERIA setup | **SSSMASH! card** (v0.8.0): OTT preset (Default, dot = edited, click = reload), OTT 1 / 2 / 3 stage switch, the 12 OTT knobs of that stage (values shown like the real OTT). **HYSTERIA card** (v0.9.0): Hysteria Preset (Default · Type Alpha · Type Beta = engine B sound, not automatable). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
-| Bottom strip | Always visible | **SSSMASH!** (OTT ×3 → limiter, works since v0.7.0, **on by default** since v0.10.0) and **HYSTERIA** (2nd kick engine after SSSMASH!, works since v0.9.0) toggles, version |
+| **SANATORIUM SETTINGS** | SSSMASH! / OVERCHARGE setup | **SSSMASH! card** (v0.8.0): OTT preset (Default, dot = edited, click = reload), OTT 1 / 2 / 3 stage switch, the 12 OTT knobs of that stage (values shown like the real OTT). **OVERCHARGE card** (v0.9.0): Overcharge Preset (Default · Type Alpha · Type Beta = engine B sound, not automatable). Spec: [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) |
+| Bottom strip | Always visible | **SSSMASH!** (OTT ×3 → limiter, works since v0.7.0, **on by default** since v0.10.0) and **OVERCHARGE** (2nd kick engine after SSSMASH!, works since v0.9.0) toggles, version |
 
 ## 3. KICK tab
 
@@ -242,8 +242,8 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 ## 6. Latency
 
 - Oversampling filters add delay → the engine has a **constant 82 samples** in every Quality mode.
-- v0.7.0+: the plugin reports **236 samples @ 44.1 kHz** (≈ 5.4 ms) = engine 82 + SSSMASH! (OTT ×3 = 6, limiter 1.5 ms = 66) + HYSTERIA slot 82. Constant, whatever is switched on ([`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) §4.4). 48 kHz: 242 · 96 kHz: 314.
-- FL Studio compensates it automatically (PDC). Changing Quality or toggling SSSMASH! / HYSTERIA never shifts the timing.
+- v0.7.0+: the plugin reports **236 samples @ 44.1 kHz** (≈ 5.4 ms) = engine 82 + SSSMASH! (OTT ×3 = 6, limiter 1.5 ms = 66) + OVERCHARGE slot 82. Constant, whatever is switched on ([`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) §4.4). 48 kHz: 242 · 96 kHz: 314.
+- FL Studio compensates it automatically (PDC). Changing Quality or toggling SSSMASH! / OVERCHARGE never shifts the timing.
 
 ## 7. UI layout
 
@@ -264,8 +264,8 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
  │  SSSMASH!  [OTT preset] [OTT 1 | OTT 2 | OTT 3]   IN → OTT 1 → 2 → 3 → LIMITER│
  │            DEPTH  TIME  IN GAIN  OUT GAIN  UPWARD  DOWNWARD                 │
  │            THRESH L/M/H  GAIN L/M/H                                         │
- │  HYSTERIA  [Hysteria preset]   SSSMASH! → ENGINE B → OUT                    │
- │ [⚠ SSSMASH!] [HYSTERIA]                                         [● V0.9.0] │
+ │  OVERCHARGE  [Overcharge preset]   SSSMASH! → ENGINE B → OUT          │
+ │ [⚠ SSSMASH!] [OVERCHARGE]                                       [● V0.9.0] │
  └────────────────────────────────────────────────────────────────────────────┘
 ```
 

@@ -6,7 +6,7 @@ A **VST3 effect** that turns a plain kick (like an 808) into a **hardstyle / upt
 
 - One plugin = a full effect chain. Put it on a **mixer track**.
 - Keeps the **punch**, leaves **room for the bass** — no hand automation.
-- Status: **v0.9.1** — recipe *R1 Staged Distortion*. Tabs: **KICK** (sound) · **MOD** (envelopes, LFOs) · **SANATORIUM SETTINGS** (SSSMASH!, HYSTERIA).
+- Status: **v0.9.1** — recipe *R1 Staged Distortion*. Tabs: **KICK** (sound) · **MOD** (envelopes, LFOs) · **SANATORIUM SETTINGS** (SSSMASH!, OVERCHARGE).
 - Made by **HeavyOneDev** · [LinkedIn](https://www.linkedin.com/in/filipe-machado-dev/)
 
 ## 🧪 Not only kicks
@@ -16,7 +16,7 @@ Turn **any short sound** into an interesting, heavy sound.
 - Try: a really **dry kick**, **bass**, **tom**, **closed hats**, **707 rim**.
 - Each sound has its own **sweet spot** → find the right **octave** for that sound.
 - It's not hard: just play with it, you'll find it fast.
-- Turn **SSSMASH!** and **HYSTERIA** on and off → pick what fits your whole setup.
+- Turn **SSSMASH!** and **OVERCHARGE** on and off → pick what fits your whole setup.
 - Keep the knobs **inside the green line** → you'll most likely get a good result.
 - But feel free to go past it. Sometimes I turn **TOK** all the way up.
 

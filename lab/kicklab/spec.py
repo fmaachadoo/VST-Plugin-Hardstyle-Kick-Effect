@@ -108,11 +108,11 @@ PARAMS = [
     # --- Bottom strip toggles (docs/SANATORIUM_SPEC.md). SSSMASH!: Part 4, HYSTERIA: Part 6.
     #     SSSMASH! on by default (CAPACITOR_SPEC §8.1).
     S("sssmash", "SSSMASH!", ON_OFF, 1),
-    S("hysteria", "HYSTERIA", ON_OFF, 0),
+    S("hysteria", "OVERCHARGE", ON_OFF, 0),
     # --- Header: kick preset selector (Part 2). Loader, not automatable. No DSP.
     S("preset", "Preset", PRESETS, 0),
     # --- SANATORIUM tab (SANATORIUM_SPEC §4.5). Hysteria Preset: ID reserved, DSP + UI in Part 6.
-    S("hysteria_preset", "Hysteria Preset", PRESETS, 2),
+    S("hysteria_preset", "Overcharge Preset", PRESETS, 2),
     S("ott_preset", "OTT Preset", OTT_PRESETS, 0),
     S("ott_stage", "OTT Stage", OTT_STAGES, 0),
     # --- SSSMASH! OTT 1, 2, 3: 12 knobs each (OTT_KEYS order). Value = OTT's own normalized value:

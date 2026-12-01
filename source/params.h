@@ -162,10 +162,10 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 	{kLfo2Fade,   "LFO2 Fade",   "FADE IN","% of kick",     "%", 0, 100, 40, Scale::Lin, 0, nullptr, 0},
 
 	{kSssmash,    "SSSMASH!",    "SSSMASH!", "OTT x3 + limiter", "", UK_LISTRANGE (Options::onOff), 1, UK_LIST (Options::onOff)},
-	{kHysteria,   "HYSTERIA",    "HYSTERIA", "2nd engine",       "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
+	{kHysteria,   "OVERCHARGE",  "OVERCHARGE", "2nd engine",     "", UK_LISTRANGE (Options::onOff), 0, UK_LIST (Options::onOff)},
 	{kPreset,     "Preset",      "PRESET",   "Loads KICK + MOD", "", UK_LISTRANGE (Options::presets), 0, UK_LIST (Options::presets)},
 
-	{kHysteriaPreset, "Hysteria Preset", "PRESET", "Engine B sound", "", UK_LISTRANGE (Options::presets), 2, UK_LIST (Options::presets)},
+	{kHysteriaPreset, "Overcharge Preset", "PRESET", "Engine B sound", "", UK_LISTRANGE (Options::presets), 2, UK_LIST (Options::presets)},
 	{kOttPreset,  "OTT Preset",  "OTT PRESET", "Loads OTT 1-3",  "", UK_LISTRANGE (Options::ottPresets), 0, UK_LIST (Options::ottPresets)},
 	{kOttStage,   "OTT Stage",   "OTT STAGE",  "Knobs show",     "", UK_LISTRANGE (Options::ottStages), 0, UK_LIST (Options::ottStages)},
 

@@ -418,7 +418,18 @@ void SquareToggle::draw (CDrawContext* ctx)
 		Draw::warningIcon (ctx, ir, iconColor, iconHole);
 		y += iconH;
 	}
-	Draw::text (ctx, label, CRect (r.left, y, r.right, y + labelH), labelFont, labelColor);
+	// Long label (OVERCHARGE): shrink the font once so it fits the square.
+	if (!fitFont)
+	{
+		fitFont = labelFont;
+		ctx->setFont (labelFont);
+		const CCoord w = ctx->getStringWidth (label.c_str ());
+		const CCoord avail = r.getWidth () - 2 * S::squareLabelPad;
+		if (w > avail)
+			fitFont = makeOwned<CFontDesc> (labelFont->getName (), std::floor (labelFont->getSize () * avail / w),
+			                                labelFont->getStyle ());
+	}
+	Draw::text (ctx, label, CRect (r.left, y, r.right, y + labelH), fitFont, labelColor);
 	y += labelH;
 	Draw::text (ctx, on ? "ON" : "OFF", CRect (r.left, y, r.right, y + stateH), stateFont, stateColor);
 	setDirty (false);

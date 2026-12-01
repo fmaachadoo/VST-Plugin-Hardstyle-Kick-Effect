@@ -117,6 +117,7 @@ private:
 	bool icon;
 	bool hovered = false;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> labelFont, stateFont;
+	VSTGUI::SharedPointer<VSTGUI::CFontDesc> fitFont; // square button: smaller label font if the label is too wide
 	// Tile texture (UI_STYLE §6.13), baked on first draw: off = Multiply on paper, on = Color Burn on the accent fill.
 	VSTGUI::SharedPointer<VSTGUI::CBitmap> halftoneOff, halftoneOn;
 	bool halftoneTried = false;

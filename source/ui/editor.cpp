@@ -421,7 +421,7 @@ void Editor::buildSanatoriumTab (CViewContainer* tab)
 	                       L::sanHystPillTop + S::selectorHeight);
 	tab->addView (new PanelView (CRect (0, 0, L::width, L::height),
 	                             {{L::sanSmash, "SSSMASH!  \xC2\xB7  OTT x3 + LIMITER"},
-	                              {L::sanHysteria, "HYSTERIA  \xC2\xB7  2ND KICK ENGINE"}},
+	                              {L::sanHysteria, "OVERCHARGE  \xC2\xB7  2ND KICK ENGINE"}},
 	                             {{stageLabel, "OTT STAGE"},
 	                              {chain, "IN  \xE2\x86\x92  OTT 1  \xE2\x86\x92  OTT 2  \xE2\x86\x92  OTT 3  "
 	                                      "\xE2\x86\x92  LIMITER"},

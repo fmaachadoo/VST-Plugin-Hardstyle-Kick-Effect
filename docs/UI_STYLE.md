@@ -146,9 +146,9 @@ Two header tabs: **CAPACITOR** (default, macro page) and **INNER WORKINGS** (sub
 320 │                                │ PUNCH│ SUB│ DENSITY   168 │                    │
 376 │ SOUND card: 2 × 6 knobs  328   │                           │                    │
 504 │                                │ LFO 1│ LFO 2│ TAIL·TRIG 200│                   │
-536 │                                │                           │ HYSTERIA card 168  │
+536 │                                │                           │ OVERCHARGE card 168│
 704 │                                                                                │
-760 │ [SSSMASH!] [HYSTERIA]   bottom strip, ALL tabs                 (?) [● V0.11.0] │ 80
+760 │ [SSSMASH!] [OVERCHARGE] bottom strip, ALL tabs                 (?) [● V0.11.0] │ 80
 840 └────────────────────────────────────────────────────────────────────────────────┘ 864
 ```
 
@@ -156,7 +156,7 @@ Two header tabs: **CAPACITOR** (default, macro page) and **INNER WORKINGS** (sub
 - Header tabs **304 × 32** (128 · 176), centered (x 352 … 656). Sub-tab bar **336 × 32** (80 · 80 · 176), centered, y 72 … 104 (`Layout::subTabs`).
 - All INNER WORKINGS rects are relative to `Layout::top` (120). The old v0.10 layout started at 72 → everything moved down 48.
 - Header right: kick preset selector (compact, 176 × 24, x 696 … 872) + RESET (104 × 24), 8 px apart.
-- Bottom strip: y 760 … 840. SSSMASH! **176 × 80**, HYSTERIA 80 × 80, 16 px apart. Right: "?" 24 × 24, 8 px left of the version pill.
+- Bottom strip: y 760 … 840. SSSMASH! **176 × 80**, OVERCHARGE 80 × 80, 16 px apart. Right: "?" 24 × 24, 8 px left of the version pill.
 - **Equal-column grids**: every knob / selector is centered on a column. Cards in one row span whole columns, 12 px gap (`Layout::cardSpan`).
 - Card label strip = 28 px. Displays: caption strip 22 px on top, plot area below (8 px side / bottom padding).
 
@@ -198,13 +198,13 @@ Two header tabs: **CAPACITOR** (default, macro page) and **INNER WORKINGS** (sub
 218 │  DEPTH   TIME   IN GAIN   OUT GAIN   UPWARD   DOWNWARD      (medium knobs)    │
 370 │  THRESH L  THRESH M  THRESH H  GAIN L  GAIN M  GAIN H                         │
 520 └───────────────────────────────────────────────────────────────────────────────┘
-536 ┌ HYSTERIA  ·  2ND KICK ENGINE ──────┐
+536 ┌ OVERCHARGE  ·  2ND KICK ENGINE ────┐
 572 │  PRESET                              │ label
 588 │ [◆ Type Beta ›]   SSSMASH! → ENGINE B → OUT │ pill 30
 704 └──────────────────────────────────────┘
 ```
 
-- Same 6-column grid as the KICK SOUND card. OTT controls = `spark`. Hysteria Preset = `pumpkin`.
+- Same 6-column grid as the KICK SOUND card. OTT controls = `spark`. Overcharge Preset = `pumpkin`.
 - OTT STAGE = segmented switch 240 × 30, centered between columns 1 and 2. Only the chosen stage's 12 knobs are visible.
 - Value text like the real OTT (`source/ottformat.h`). Layout tokens: `sanCtrlTop` 156, `sanPillTop` 172, `sanKnobTop` 218,
   `sanHystCtrlTop` 572, `sanHystPillTop` 588.
@@ -294,7 +294,7 @@ Legend top-right: diamond marker + name (Federo 11, `textOnBgMuted`).
 
 - Pill §6.5, 104 × 24. Circular-arrow icon + "RESET" (`inkSoft`, hover `ink` + `ink` border).
 - Click 1 = **armed**: fill `rose` fill, border `rose` line, text "CONFIRM?" in `ink`. Disarms after 3 s.
-- Click 2 = reset (CAPACITOR_SPEC §8.2): KICK + MOD = Default, 36 OTT knobs = OTT Default. SSSMASH! / HYSTERIA / Hysteria Preset stay.
+- Click 2 = reset (CAPACITOR_SPEC §8.2): KICK + MOD = Default, 36 OTT knobs = OTT Default. SSSMASH! / OVERCHARGE / Overcharge Preset stay.
 
 ### 6.13 Halftone texture
 
@@ -303,7 +303,7 @@ Two source PNGs from the user (black dots + alpha), shipped in the bundle (`Reso
 | File | Size | Use |
 |---|---|---|
 | `halftone_big.png` | 600 × 600, one blob | Paper cards (tabs + credits) |
-| `halftone_tile.png` | 300 × 300, tileable | Bottom toggles (SSSMASH!, HYSTERIA) |
+| `halftone_tile.png` | 300 × 300, tileable | Bottom toggles (SSSMASH!, OVERCHARGE) |
 
 | Where | How | Blend | Opacity |
 |---|---|---|---|
@@ -322,20 +322,20 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
 
 | Accent | Controls |
 |---|---|
-| `pumpkin` | Recipe, Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, Hysteria Preset, HYSTERIA toggle, header tabs, BPM toggle |
+| `pumpkin` | Recipe, Dist type, Stages, Drive, Tok, Tone, Punch, Crunch, Punch env, Overcharge Preset, OVERCHARGE toggle, header tabs, BPM toggle |
 | `spark` | Root, Env style, Quality, Mud cut, Sub, Reso, Density, Width, Length, Output, Sub / Density env, Tail, Trigger, kick preset selector, SANATORIUM OTT controls |
 | `lilac` | LFO 1 (target, rate, shape, depth, fade) · WOBBLE + Shape switch (CAPACITOR) |
 | `rose` | LFO 2 · RESET armed · zone-outside text |
 | `mint` | Expert zone active · version dot |
 | `candle` | SSSMASH! toggle only |
 
-### 6.11 Toggle buttons (bottom strip: SSSMASH!, HYSTERIA)
+### 6.11 Toggle buttons (bottom strip: SSSMASH!, OVERCHARGE)
 
 ```
- ┌──────────────────┐ ┌────────┐
- │  ⚠   SSSMASH!    │ │HYSTERIA│   label: Federo 13
- │      OFF         │ │  OFF   │   state: Segoe 11 Bold
- └──────────────────┘ └────────┘▓  ← drop shadow 4 / 6
+ ┌──────────────────┐ ┌──────────┐
+ │  ⚠   SSSMASH!    │ │OVERCHARGE│ label: Federo 13
+ │      OFF         │ │   OFF    │ state: Segoe 11 Bold
+ └──────────────────┘ └──────────┘▓ ← drop shadow 4 / 6
    176 × 80 (wide)      80 × 80, straight corners
 ```
 
@@ -343,10 +343,11 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
 |---|---|
 | Off | Card (§6.2, `Grad::raised`). No border (hover: 1 px `inkSoft`). Label `inkSoft` (hover `ink`), state `inkMuted`. Icon: accent **line**, "!" hole `paper` |
 | On | Fill = accent **fill**, 1.5 px accent **line** border, 3 glow rings (accent fill @ 15 / 30 / 45 %). Label + state `inkOnFill`. Icon `inkOnFill`, hole = accent fill |
-| Accent | SSSMASH! = `candle` · HYSTERIA = `pumpkin` |
+| Accent | SSSMASH! = `candle` · OVERCHARGE = `pumpkin` |
 
 - Wide (w > 1.5 × h): icon left, text right. Square: stacked. Icon 28 px (SSSMASH! only): Tabler `alert-triangle` (MIT), redrawn as a path (`Draw::warningIcon`).
 - The view has an 8 px invisible margin so glow + shadow are not cut.
+- Square label too wide (OVERCHARGE)? The font shrinks once to fit, with `Size::squareLabelPad` (6 px) left + right.
 
 ### 6.12 Credits ("?" button + dialog)
 

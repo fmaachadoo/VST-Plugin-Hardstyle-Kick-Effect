@@ -286,7 +286,8 @@ namespace Size {
 	inline constexpr CCoord mainTabWidthWide = 176; // header tab INNER WORKINGS
 	inline constexpr CCoord tabHeight = 32;
 	inline constexpr CCoord shapeSwitchWidth = 140, shapeSwitchHeight = 22; // CAPACITOR: Sine | Saw Up (WOBBLE cell)
-	inline constexpr CCoord squareButton = 80;  // HYSTERIA toggle (square) + strip height
+	inline constexpr CCoord squareButton = 80;  // OVERCHARGE toggle (square) + strip height
+	inline constexpr CCoord squareLabelPad = 6; // square toggle: min space left/right of the label (shrinks to fit)
 	inline constexpr CCoord squareGap = 16;
 	inline constexpr CCoord smashWidth = 2 * squareButton + squareGap; // SSSMASH! = wide (176)
 	inline constexpr CCoord squareIcon = 28;
