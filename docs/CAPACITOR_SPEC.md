@@ -1,6 +1,6 @@
 # CAPACITOR Spec — Macro page · Capacitor image · new theme
 
-> Spec only. **No code here.** Status: ✅ **spec agreed** (2026-12-01). ✅ Part 1 done (v0.10.0). ✅ Part 2 done (v0.11.0). ✅ Part 3 done (v0.12.0). ✅ Part 4 done (v0.13.0). ✅ Part 5 done (v0.14.0) → user check in FL. Next: Part 6.
+> Spec only. **No code here.** Status: ✅ **spec agreed** (2026-12-01). ✅ Part 1 done (v0.10.0). ✅ Part 2 done (v0.11.0). ✅ Part 3 done (v0.12.0). ✅ Part 4 done (v0.13.0). ✅ Part 5 done (v0.14.0). ✅ Part 6 done (v0.15.0) → user check in FL. Next: Part 7.
 > Work in **parts** (§10). One part per request → user checks → next part. Never one-shot.
 > Related: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) (today's controls) · [`UI_STYLE.md`](UI_STYLE.md) ("Capacitor" theme since Part 2 / v0.11.0) · [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) (presets, SSSMASH!, HYSTERIA).
 
@@ -202,9 +202,9 @@ Mirror rule (as today): `lab/kicklab/spec.py` ↔ `source/params.h`, new `lab/ki
 
 | # | Layer | File (from the user) | Driven by |
 |---|---|---|---|
-| 1 | **Body** | `capacitor_body.png` | TOK (contrast + saturation), TONE (hue), LENGTH (move) |
+| 1 | **Body** | `capacitor_body.png` | BODY (contrast + saturation), TONE (hue), LENGTH (move) |
 | 2 | **Skeleton** | `capacitor_skeleton.png` | AGGRO (opacity), TONE (hue), LENGTH (move) |
-| 3 | Electricity **rays** (on top of body + skeleton) | `capacitor_rays.png` | BODY (scale), TONE (hue), LENGTH (move), WOBBLE (flicker) |
+| 3 | Electricity **rays** (on top of body + skeleton), **mirror-tiled = endless** | `capacitor_rays.png` | TOK (scale), LENGTH (move), WOBBLE (flicker). **No hue** (keeps its color) |
 | 4 | Fade **mask** (baked by us, §5.4) | `capacitor_mask.png` | nothing (static) |
 
 Art rules (for the user):
@@ -224,15 +224,16 @@ Principle: **default sound = image exactly as drawn.**
 
 | Knob | Effect | At min | At default | At max |
 |---|---|---|---|---|
-| **BODY** | Rays **scale** around the center. Bigger = thicker. | 0.6 × | 1.0 × (50 %) | 1.5 × |
-| **TONE** 500 … 1000 Hz | **Hue** shift, all 3 layers (log scale, follows the snapped value) | −150° | 0° (700 Hz) | +150° |
-| **TOK** 0 … 24 dB | **Saturation + contrast** of the body | sat 0.2 · con 0.6 | 1.0 · 1.0 (8.4 dB) | sat 1.8 · con 1.5 |
+| **TOK** 0 … 24 dB | Rays **scale** around the center (rays are mirror-tiled, so small rays fill the frame) | 0.6 × | 1.0 × (8.4 dB) | 1.5 × |
+| **TONE** 500 … 1000 Hz | **Hue** shift, body + skeleton (log scale, follows the snapped value; 0° = snapped 700 Hz) | −150° | 0° (700 Hz) | +150° |
+| **BODY** | **Saturation + contrast** of the body | sat 0.2 · con 0.6 | 1.0 · 1.0 (50 %) | sat 1.8 · con 1.5 |
 | **AGGRO** | **Opacity** of the skeleton | 0 % | 50 % | 100 % |
 | **LENGTH** 25 … 100 % | **Moves** all 3 layers **down** (no scaling). Low = "short person". | +30 % of the size down | ≈ +2 % (95 %) | 0 (as drawn) |
 | **OUTPUT** | **nothing** on the image (it has its own dial, §6.2) | — | — | — |
-| **WOBBLE** | Rays **flicker** (opacity dips) at the LFO 1 rate, amount = depth | steady | default rate / depth | fast, deep flicker |
+| **WOBBLE** | Rays **flicker** (opacity dips to 1 − 0.9 × depth, LFO 1 shape). Rate = LFO 1 rate at a "visual" 72 BPM, max 10 Hz (the UI draws ~30 fps). LFO 1 target Off → steady | steady | default rate / depth | fast, deep flicker |
 
-- All mapping numbers live in `theme.h` (`Theme::Capacitor`) and are tuned with the Python preview (§5.5).
+- All mapping numbers live in `theme.h` (`Theme::Capacitor`) and are tuned with the Python preview (§5.5). `lab/kicklab/capimage.py` **reads** them from `theme.h`.
+- Rays mirror tiling: tile *i* is flipped left-right when *i* is odd, same for rows → no seams, no gaps when TOK shrinks them or LENGTH moves them down (user decision, 2026-12-01).
 - Values follow **effective** params, so FL automation also animates the image.
 
 ### 5.3 Drawing cost (CPU)
@@ -567,3 +568,28 @@ Handoff notes (Part 6):
 - **pedalboard quirk:** it calls `setActive` from the thread that first calls `process()`. The SDK Data Exchange fallback starts its timer on that thread → no meter data if that thread has no message loop. Tests activate on the UI thread first (one `process()` before `show_editor`). FL calls `setActive` on its UI thread (VST3 rule) → fine.
 - Mask bake (§5.4) must follow the **radial** background now (see the note there).
 - **FL check (user):** meters move with the sound, fall back when the transport stops; CPU meter in FL unchanged.
+
+| Date | Part | Result |
+|---|---|---|
+| 2026-12-01 | **6. Capacitor image** (v0.15.0) | ✅ Build + validator (47/47) · new `test_capacitor_image` PASS (plugin vs Python, mean diff < 1 / 255, flicker on / off) · see the test list below |
+
+User decisions (after the first preview sheet): **TOK ↔ BODY swapped** (TOK = rays scale, BODY = body saturation + contrast), **rays mirror-tiled** (endless), **rays keep their color** (no TONE hue).
+
+Part 6 changes:
+
+| What | Where |
+|---|---|
+| Mapping math (Python reads the numbers from `theme.h`) | new `lab/kicklab/capimage.py` ↔ `source/ui/capimage.h`, `Theme::Capacitor` |
+| Art copy + mask bake (radial bg gradient colors) | new `lab/gen_capacitor_mask.py` → `resource/capacitor/` → bundle `Resources/Capacitor` |
+| Contact sheet | new `lab/capacitor_preview.py` → `lab/out/capacitor_preview.png` |
+| View: layers, recolor (color matrix, only on TONE / BODY change), endless rays, flicker on the meter timer | new `source/ui/capview.*` (`CapacitorView`), `Editor::buildCapacitorTab` / `updateMeters` / `onParameterChanged` |
+| `bgMidStop` token (was a literal in `background.cpp`) | `theme.h` `Grad` |
+| Test: 5 knob sets, plugin screenshot vs Python render + flicker on / off | new `lab/test_capacitor_image.py` |
+
+Handoff notes (Part 7):
+
+- **VSTGUI D2D bug:** `drawBitmap` with a **negative** scale (mirror) draws nothing (the clip rect becomes inverted). The rays avoid it (pre-mirrored 2 × 2 mosaic bitmap). `Halftone::drawBlob` uses `flipX` for odd card variants → **those card blobs are invisible today** (e.g. CAPACITOR left card + OUTPUT card). Fix later the same way (pre-flipped bitmap), or accept.
+- MSVC float flags: `NaN != x` was not reliable → use explicit flags, not NaN markers.
+- Art: body reaches the bottom edge (spec asked for 30 % free space) → fine, the mask fades it. A few stray dots in body / skeleton art show faintly near the edges.
+- **FL check (user):** knobs + automation move the image; WOBBLE flickers the rays; CPU meter in FL unchanged.
+

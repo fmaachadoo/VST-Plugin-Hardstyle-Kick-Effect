@@ -414,6 +414,21 @@ Goal: surfaces feel less flat. Must be **almost invisible**. Strengths in `Theme
   (`scanlineAlpha` 18 %) + value (KnobValueM, `spark` fill) + glass reflection on the top half (`glassAlpha` 6 %).
 - Captions (SelectorLabel, `inkSoft`): "OUTPUT" above, "VOLTAGE APPLIED" below.
 
+### 6.17 Capacitor image (CAPACITOR, `CapacitorView`, v0.15)
+
+Spec + mapping: `CAPACITOR_SPEC.md` §5. Numbers: `Theme::Capacitor` (read by `lab/kicklab/capimage.py` too).
+
+| Part | Look |
+|---|---|
+| Layers | body → skeleton → rays (mirror-tiled, endless) → baked fade mask, 600 px art drawn at 480 × 480 |
+| Placement | **Directly on the window background** (no card, no texture): the mask is baked in the bg gradient colors |
+| Mask | clear to 55 % of the half-size, smoothstep to 100 % at the border, corners = bg |
+| Colors | body + skeleton: hue (TONE); body: saturation + contrast (BODY). Rays: always their own color |
+| Motion | rays flicker (WOBBLE = LFO 1), ~30 fps, only while the CAPACITOR tab is visible |
+
+- Changed a bg color, the gradient or `maskClear` → run `lab/gen_capacitor_mask.py` (else a visible ring).
+- Tune the mapping → `lab/capacitor_preview.py` (contact sheet) → `lab/test_capacitor_image.py` (plugin = preview).
+
 ## 7. Do / Don't
 
 | ✅ Do | ❌ Don't |
@@ -433,6 +448,7 @@ Goal: surfaces feel less flat. Must be **almost invisible**. Strengths in `Theme
 | `source/ui/theme.h` | All tokens above (colors, accents, shadow, fonts, sizes, knob styles, layout grid) |
 | `source/ui/drawing.h` | Shared helpers: `fillRect`, `fillVertical`, `surface`, `raised`, `knobBody`, `strokeRect`, `dropShadow`, `card`, `well`, `diamond`, `logoMark`, icons, text |
 | `source/ui/background.*` | Window background (radial) + header (`BackgroundView`), cards + small captions of a tab (`PanelView`), empty slots (`SlotView`), OUTPUT visor (`VisorView`) |
+| `source/ui/capview.*`, `capimage.h` | Capacitor image (`CapacitorView`, §6.17): layers, recolor, mirror-tiled rays, flicker. `capimage.h` = math mirror of `lab/kicklab/capimage.py` |
 | `source/ui/vumeter.*` | Edgewise VU meter (`VuMeterView`, §6.15); fed by `Editor::updateMeters` |
 | `source/ui/knob.*` | Knob control (medium / small via `KnobStyle`) |
 | `source/ui/selector.*` | Selector (+ compact header variant), tab bar / segmented switch, reset button, toggle |
@@ -443,4 +459,5 @@ Goal: surfaces feel less flat. Must be **almost invisible**. Strengths in `Theme
 | `source/ui/icons_data.h` | **Generated** by `lab/gen_icons.py` from `docs/assets/icons/*.svg` |
 | `source/ui/editor.*` | Builds the tabs, places views, links controls ↔ parameters (`controls` = INNER WORKINGS, `mirrors` = CAPACITOR views of the same params, with their own knob mapping), `loadBundleFonts()` |
 | `resource/fonts/` | Federo + Limelight `.ttf` + their OFL licenses (copied into the bundle by CMake) |
+| `resource/capacitor/` | Capacitor art (copies of `docs/assets/images/eletrocuted_man/*`, spec names) + baked `capacitor_mask.png` — all written by `lab/gen_capacitor_mask.py` |
 | `resource/textures/` | Halftone PNGs (copies of `docs/assets/images/eletrocuted_man/halftone_texture_1.png` + `repeatable_halftone_texture.png`) |
