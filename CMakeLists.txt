@@ -11,7 +11,7 @@ option(SMTG_ENABLE_VST3_HOSTING_EXAMPLES "" OFF)
 option(SMTG_CREATE_PLUGIN_LINK "" OFF)   # we install with scripts/install.ps1 instead
 option(SMTG_USE_STATIC_CRT "" ON)        # no VC++ runtime needed on the user's PC
 
-project(UptempoKick VERSION 0.1.0 DESCRIPTION "Uptempo Kick VST3")
+project(UptempoKick VERSION 1.0.0 DESCRIPTION "High Voltage Kick VST3")
 
 set(SMTG_VSTGUI_ROOT "${vst3sdk_SOURCE_DIR}")
 add_subdirectory(${vst3sdk_SOURCE_DIR} ${PROJECT_BINARY_DIR}/vst3sdk)
