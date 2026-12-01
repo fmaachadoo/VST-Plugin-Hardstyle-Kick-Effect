@@ -360,8 +360,8 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
          │ ▌ "Yes, I did use AI …"  (Quote, word-wrapped)     │ 3 px pumpkin line bar
          │ ▌ — HeavyOneDev                                    │
          │ ───────────────────────────────────────────────── │ paperShade
-         │ Visual theme … Capacitor item from Deadlock …      │ 4 footer lines, Segoe 10, inkMuted:
-         │ Deadlock and Valve are trademarks … not affiliated │ Valve credit (CAPACITOR_SPEC §9) +
+         │ Theme + art: Capacitor item (original, edited) …   │ 4 footer lines, Segoe 10, inkMuted:
+         │ Deadlock and its art © Valve … not affiliated      │ Valve credit (CAPACITOR_SPEC §9) +
          │ Built with … · Fonts: Federo, Limelight (SIL OFL) … │ licenses
          └────────────────────────────────────────────────────┘ 576 × 448
 ```
@@ -392,7 +392,7 @@ Like an IN-13 bargraph Nixie: a glass tube, an **orange neon column** rises from
  ┌──────┐  bezel = card (paper + Grad::card, drop shadow, no border)
  │  ●   │  peak lamp: neon bulb (round 10 px). Off = dark glass bead, on = core → hot gradient + hot glow. Top 28 px
  │┌────┐│
- ││▐ ─+3│  above 0 VU: column + ticks + digits turn `hot` (red-orange)
+ ││▐ ─+6│  above 0 VU: column + ticks + digits turn `hot` (red-orange). Labels 20 10 7 5 3 0 +3 +6
  ││▐ ─0 │  ticks on the right of the tube: major 6 px, minor 3 px
  ││█ ─3 │  ← lit column: halo (20 px, glow) → body (6 px, tube) → hot core (2 px), bright tip, anode mesh every 3 px
  ││█ ─10│  digits (VuScale, no minus sign) LIGHT UP (neon text) once the column reaches them; above = dim ghost
@@ -404,7 +404,7 @@ Like an IN-13 bargraph Nixie: a glass tube, an **orange neon column** rises from
 
 | Item | Value |
 |---|---|
-| Scale | −20 … +3 VU, **linear in amplitude** (`Dsp::Meter::scalePos`): 0 VU at 69 %. Ends `scalePad` 16 px inside the face |
+| Scale | −20 … **+6 VU** (v0.16, was +3), **linear in amplitude** (`Dsp::Meter::scalePos`): 0 VU at 47 %. Ends `scalePad` 16 px inside the face |
 | Rest | At or below −20 VU the column is **out** (only the ghost wire shows) |
 | Refresh | Editor timer `Vu::frameMs` 33 ms. No report for `staleMs` 250 ms → column falls with the VU ballistics |
 | Peak lamp | On when a report's peak ≥ −0.5 dBFS, held `kPeakHoldS` 100 ms |
@@ -425,7 +425,7 @@ Spec + mapping: `CAPACITOR_SPEC.md` §5. Numbers: `Theme::Capacitor` (read by `l
 
 | Part | Look |
 |---|---|
-| Layers | body → skeleton → rays (mirror-tiled, endless) → baked fade mask , 600 px art drawn at 480 × 480. **Glow** = separate `GlowView` over the whole window (all tabs): radial orange light (`glowCore` `#FFB05A` → `glowEdge` `#FF500A`), 1200 × 1000 ellipse on the image center, opacity = real-time output level (VU) × 60 %. **Blend = ADD** (Linear Dodge, v0.16): Direct2D primitive blend set around the one `drawBitmap` → the light is added to the pixels below, so colors shift warm (not a see-through layer) |
+| Layers | body → skeleton → rays (mirror-tiled, endless) → baked fade mask , 600 px art drawn at 480 × 480. **Glow** = separate `GlowView` over the whole window (all tabs): radial orange light (`glowCore` `#FFB05A` → `glowEdge` `#FF500A`), 1200 × 1000 ellipse on the image center, opacity = real-time output level in VU (`CapImage::glowOpacity`): **0 up to −1 VU, smoothstep to 60 % at +4 VU** (`glowStartVu`, `glowFullVu`, `glowMaxOpacity`). **Hue = TONE** (same color matrix as the body, recolored only while visible). **Blend = ADD** (Linear Dodge, v0.16): Direct2D primitive blend set around the one `drawBitmap` → the light is added to the pixels below, so colors shift warm (not a see-through layer) |
 | Placement | **Directly on the window background** (no card, no texture): the mask is baked in the bg gradient colors |
 | Mask | clear to 55 % of the half-size, smoothstep to 100 % at the border, corners = bg |
 | Colors | body + skeleton: hue (TONE); body: saturation + contrast (BODY). Rays: always their own color |

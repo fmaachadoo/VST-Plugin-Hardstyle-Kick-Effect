@@ -83,8 +83,9 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # asks for admin
 
 ## 🙏 Credits
 
-- Visual theme inspired by the **Capacitor** item from **Deadlock**, made with love for the game. The art is my own drawing (no game assets).
-- Deadlock and Valve are trademarks of Valve Corporation. This plugin is a fan tribute and is **not affiliated with or endorsed by Valve**.
+- Visual theme inspired by the **Capacitor** item from **Deadlock**, made with love for the game.
+- The Capacitor art is the **original Capacitor image from Deadlock, edited** by me. Deadlock, its art and Valve are © / trademarks of Valve Corporation.
+- This plugin is a fan tribute and is **not affiliated with or endorsed by Valve**.
 - Fonts: Federo, Limelight (SIL OFL) · Icons: Tabler Icons (MIT) · VST is a trademark of Steinberg Media Technologies GmbH.
 
 ## 📄 License

@@ -206,7 +206,7 @@ Mirror rule (as today): `lab/kicklab/spec.py` ↔ `source/params.h`, new `lab/ki
 | 2 | **Skeleton** | `capacitor_skeleton.png` | AGGRO (opacity), TONE (hue), LENGTH (move) |
 | 3 | Electricity **rays** (on top of body + skeleton), **mirror-tiled = endless** | `capacitor_rays.png` | TOK (scale), LENGTH (move), WOBBLE (flicker). **No hue** (keeps its color) |
 | 4 | Fade **mask** (baked by us, §5.4) | `capacitor_mask.png` | nothing (static) |
-| 5 | **Glow** (baked by us, radial light, 1200 × 1000 ellipse on the image center, over the **whole window + every tab**, `GlowView`) | `capacitor_glow.png` | **Real-time output level** = VU needle position (max of L / R, same ballistics) × 60 % |
+| 5 | **Glow** (baked by us, radial light, 1200 × 1000 ellipse on the image center, over the **whole window + every tab**, `GlowView`) | `capacitor_glow.png` | **Real-time output level** (max of L / R, same ballistics): off up to −1 VU, smoothstep to 60 % at +4 VU (v0.16). Hue = TONE, like the body |
 
 Art rules (for the user):
 
@@ -294,7 +294,7 @@ Style: **old edgewise VU meter** (a vertical analog meter from vintage gear): pa
 | Signal | **Final** plugin output (after SSSMASH! / HYSTERIA / safety clip) |
 | Ballistics | Classic VU: RMS, ~300 ms rise / fall |
 | Calibration | 0 VU = **−10 dBFS** RMS (Part 5: −8 made the default kick read only −3.5 VU). `meter.h` ↔ `meter.py` |
-| Scale | −20 … +3 VU |
+| Scale | −20 … +6 VU (v0.16, was +3) |
 | Peak lamp | On when output peak ≥ −0.5 dBFS, holds **100 ms** (Part 5: 300 ms kept it lit; see handoff) |
 | Data path | Processor → controller via the VST3 SDK **Data Exchange** API (`public.sdk/source/vst/utility/dataexchange.h`), real-time safe, ~30 Hz. No locks / allocations in `process`. |
 
@@ -412,7 +412,8 @@ Add to the credits dialog (and README):
 > Visual theme inspired by the **Capacitor** item from **Deadlock**, made with love for the game.
 > Deadlock and Valve are trademarks of Valve Corporation. This plugin is a fan tribute and is **not affiliated with or endorsed by Valve**.
 
-- Art = the user's **own drawing**, inspired by the item. No traced or ripped game assets (the repo and the releases are public).
+- Art = the **original Capacitor image, edited** by the user (corrected 2026-12-01: not an own drawing). Credited as Valve's art in the
+  credits dialog + README. ⚠️ The repo + releases are public and ship this edited Valve asset → fan use, Valve could ask for removal.
 
 ## 10. Work plan — one part at a time
 
@@ -600,3 +601,4 @@ Second follow-up: glow moved to its own full-window view on top of everything (a
 | Date | Part | Result |
 |---|---|---|
 | 2026-12-01 | **v0.16 look + Part 7 skipped** | ⏭️ Part 7 skipped by the user: the theme was reviewed + updated instead (gunmetal cards, no borders, neon accents, Nixie VU + visor → `UI_STYLE.md` v0.16). ✅ **Valve credits** (§9) in the credits dialog (4 footer lines, dialog 576 × 448) + README "Credits". ✅ Output glow blend = **ADD** (Linear Dodge via the Direct2D primitive blend), saturated orange glow colors, re-baked. Tests: build + validator 47/47 · `test_meters_live` · `test_capacitor_tab` · `test_capacitor_image` · `test_macros` · `test_presets` · `ui_reset_check` PASS |
+| 2026-12-01 | **v0.16 follow-up** | ✅ Credits: art = **original Capacitor image, edited** (not an own drawing) in dialog + README + §9. ✅ Glow: off up to −1 VU, full at +4 VU (`glowStartVu` / `glowFullVu`), **hue = TONE** (GlowView recolors the baked glow with the body's color matrix; shared `CapLayer`). ✅ VU scale −20 … **+6 VU** (`meter.h` ↔ `meter.py`). Note: the meter still reads the **final output** (after the safety clip); +6 VU = −4 dBFS RMS is reachable there (test loop at 120 BPM reads ~+4 VU). Tests: `test_meter` · `test_meters_live` · `test_capacitor_image` · `test_capacitor_tab` PASS, build + validator 47/47 |
