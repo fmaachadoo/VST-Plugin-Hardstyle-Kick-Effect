@@ -139,7 +139,7 @@ happens. Make them stronger with a bigger swing: more Sub, lower Hold, more Punc
 |---|---|---|---|
 | Target | Off · Drive · Tok · Tone · Sub · Crunch · Density · Width | **Tone** | **Width** |
 | Rate | 1/4 · 1/8 · 1/8T · 1/16 · 1/16T · 1/32 · 1/64 | **1/16** | **1/8** |
-| Shape | Sine · Triangle · Saw Up · Saw Down | **Triangle** | **Sine** |
+| Shape | Sine · Triangle · Saw Up · Saw Down | **Sine** (was Triangle until v0.13.0) | **Sine** |
 | Depth | 0–100 % | **15 %** | **30 %** |
 | Fade in | 0–100 % of kick | **30 %** | **40 %** |
 

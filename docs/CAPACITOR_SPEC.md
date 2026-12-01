@@ -1,6 +1,6 @@
 # CAPACITOR Spec — Macro page · Capacitor image · new theme
 
-> Spec only. **No code here.** Status: ✅ **spec agreed** (2026-12-01). ✅ Part 1 done (v0.10.0). ✅ Part 2 done (v0.11.0) → user check in FL. Next: Part 3.
+> Spec only. **No code here.** Status: ✅ **spec agreed** (2026-12-01). ✅ Part 1 done (v0.10.0). ✅ Part 2 done (v0.11.0). ✅ Part 3 done (v0.12.0). ✅ Part 4 done (v0.13.0). ✅ Part 5 done (v0.14.0) → user check in FL. Next: Part 6.
 > Work in **parts** (§10). One part per request → user checks → next part. Never one-shot.
 > Related: [`PLUGIN_DESIGN.md`](PLUGIN_DESIGN.md) (today's controls) · [`UI_STYLE.md`](UI_STYLE.md) ("Capacitor" theme since Part 2 / v0.11.0) · [`SANATORIUM_SPEC.md`](SANATORIUM_SPEC.md) (presets, SSSMASH!, HYSTERIA).
 
@@ -250,8 +250,12 @@ Never on the audio thread.
 
 The user's wish: round mask, 100 % opaque in the center, 0 % at the border, curve not linear, **baked** (no per-pixel CPU work).
 
-How: VSTGUI cannot apply an alpha mask cheaply. Instead, we bake an **overlay**: a 600 × 600 PNG in the **background color**
-(`#1F0E07`), alpha **0 in the center → 100 % at the border**, drawn **on top** of the 3 layers. On a flat background it looks exactly like a transparency mask.
+How: VSTGUI cannot apply an alpha mask cheaply. Instead, we bake an **overlay**: a 600 × 600 PNG in the **background color**,
+alpha **0 in the center → 100 % at the border**, drawn **on top** of the 3 layers. On the background it looks exactly like a transparency mask.
+
+> **v0.14 change:** the window background is no longer flat: a **radial gradient centered on the image center**
+> (`bgCenter` → `bg` → `bgEdge`, UI_STYLE §6.1). The mask is radial around the same center → bake each overlay pixel
+> in **the bg gradient color at that pixel** (the script must copy the gradient stops + radius from `theme.h`).
 
 | Item | Value (tunable) |
 |---|---|
@@ -259,7 +263,7 @@ How: VSTGUI cannot apply an alpha mask cheaply. Instead, we bake an **overlay**:
 | Fade | smoothstep from 55 % to 100 % (S-curve, not linear) |
 | Outside the circle (corners) | 100 % background color |
 | Generator | `lab/gen_capacitor_mask.py` (Python, reads the bg color) → `capacitor_mask.png` |
-| Gotcha | If the background color changes, **re-run the script**. The image must stay on the flat background (no card, no texture behind it). |
+| Gotcha | If the background colors / gradient change, **re-run the script**. The image must sit directly on the window background (no card, no texture behind it). |
 
 ### 5.5 Python preview first (CLAUDE.md rule)
 
@@ -287,9 +291,9 @@ Style: **old edgewise VU meter** (a vertical analog meter from vintage gear): pa
 |---|---|
 | Signal | **Final** plugin output (after SSSMASH! / HYSTERIA / safety clip) |
 | Ballistics | Classic VU: RMS, ~300 ms rise / fall |
-| Calibration | 0 VU = −8 dBFS RMS (tunable, `theme.h`) |
+| Calibration | 0 VU = **−10 dBFS** RMS (Part 5: −8 made the default kick read only −3.5 VU). `meter.h` ↔ `meter.py` |
 | Scale | −20 … +3 VU |
-| Peak lamp | On when output peak ≥ −0.5 dBFS, holds 300 ms |
+| Peak lamp | On when output peak ≥ −0.5 dBFS, holds **100 ms** (Part 5: 300 ms kept it lit; see handoff) |
 | Data path | Processor → controller via the VST3 SDK **Data Exchange** API (`public.sdk/source/vst/utility/dataexchange.h`), real-time safe, ~30 Hz. No locks / allocations in `process`. |
 
 ### 6.2 OUTPUT: dial + visor ("voltage being applied")
@@ -392,6 +396,13 @@ Still two clicks (arm → confirm).
 
 Update `lab/kicklab/presets.py` ↔ `source/presets.h` and the table in `SANATORIUM_SPEC.md` §3.3.
 
+### 8.4 Default LFO 1 shape: **Sine** (§11 #11)
+
+- Was Triangle → the CAPACITOR Shape switch showed nothing lit on a new instance (looked broken).
+- Param default `lfo1_shape` = Sine (`spec.py` ↔ `params.h`) = preset Default.
+- **Type Beta keeps Triangle** (now listed in the preset) → HYSTERIA engine B sounds the same.
+- Old projects keep their saved shape.
+
 ## 9. Credits
 
 Add to the credits dialog (and README):
@@ -444,6 +455,7 @@ New / changed tests:
 | 8 | Art-deco display font for titles / labels (Federo / Limelight), or keep Segoe UI everywhere? | Display font for titles + labels only |
 | 9 | VU: 0 VU = −8 dBFS RMS, L / R channels (not "in vs out")? | Yes |
 | 10 | Default tab when the plugin opens = CAPACITOR? | Yes |
+| 11 | Default LFO 1 shape Triangle → Shape switch shows nothing lit. Change it? | **Sine** (§8.4) |
 
 ## 12. Progress log + handoff
 
@@ -486,3 +498,72 @@ Handoff notes (Part 3):
 
 - y 56 … 120 is empty on purpose: the INNER WORKINGS sub-tab bar goes at y 72 (§3.4).
 - LFO 1 controls use `lilac` (= WOBBLE color later), LFO 2 `rose`. Expert-zone "outside" text = rose line (spec said amber).
+
+| Date | Part | Result |
+|---|---|---|
+| 2026-12-01 | **3. Tabs + CAPACITOR skeleton** (v0.12.0) | ✅ Build + validator (47/47) · new `test_capacitor_tab` PASS · `test_presets` PASS · `ui_reset_check` PASS · `test_plugin_vs_proto` / `test_trigger` / `test_stop` PASS (no DSP change) · screenshots OK |
+
+Part 3 changes:
+
+| What | Where |
+|---|---|
+| Header tabs **CAPACITOR · INNER WORKINGS** (CAPACITOR = default). Sub-tab bar KICK · MOD · SANATORIUM SETTINGS at y 72 (only on INNER WORKINGS). Both tab choices are remembered while FL is open. | `editor.cpp` `showTab (main, sub)`, `theme.h` `Layout::tabs`, `subTabs` |
+| CAPACITOR page §3.3: switches card (same 6), 2 knob cards, VU + image slots, OUTPUT card | `Editor::buildCapacitorTab`, `theme.h` `Layout::cap*` |
+| **Mirrors**: one param, two views. CAPACITOR views live in `Editor::mirrors` (own mapping per view), INNER WORKINGS in `controls`. Every host change updates both. | `editor.h` `Mirror` |
+| 1:1 working: 5 switches, TOK, LENGTH (with expert ring), TONE (500 … 1000 Hz only, "outside" look), Shape (Sine \| Saw Up, nothing lit for Triangle / Saw Down), OUTPUT dial + visor | `knob.*` `setOutside`, `selector.*` `TabBar::setLit`, `background.*` `VisorView` |
+| Placeholders: AGGRO · BODY · WOBBLE = ghost knobs (tech line = what they will move), VU = empty wells, image = thin outline | `KnobView` mouse disabled = ghost, `SlotView` |
+| Click coordinates: new tab helpers `se.goto(child, sub_xy)`, DIST TYPE click now on CAPACITOR (y 116) | `screenshot_editor.py` (+ `editor_kick.png`), `test_presets.py`, `ui_reset_check.py` |
+| New test: drags / clicks on both tabs → same params | `lab/test_capacitor_tab.py` |
+
+Handoff notes (Part 4):
+
+- Replace the 3 ghost knobs (`ghost (...)` in `buildCapacitorTab`) with real macro knobs. The WOBBLE label `WOBBLE · <target>` is not done yet (needs a label setter on `KnobView`).
+- INNER WORKINGS knobs of macro children must show the **effective** value → a `Mirror`-like `show` on the `controls` side, or a controller-side effective value.
+- Default LFO 1 shape = Triangle → the CAPACITOR Shape switch shows **nothing lit** on a fresh instance (spec §4.1 behavior). Maybe change the Default preset to Sine or Saw Up? → ask the user.
+
+| Date | Part | Result |
+|---|---|---|
+| 2026-12-01 | **4. Macros** (v0.13.0) | ✅ Build + validator (47/47) · new `test_macros` PASS · `test_plugin_vs_proto` PASS (5 new macro cases, worst 1.6e-05) · `test_presets` · `ui_reset_check` · `test_capacitor_tab` · `test_trigger` · `test_stop` PASS · screenshots OK |
+
+Part 4 changes:
+
+| What | Where |
+|---|---|
+| 13 new params (appended): `aggro` · `body` · `wobble` (automatable) + 10 anchors `anc_*` (hidden, not automatable) | `spec.py` ↔ `params.h` |
+| Anchor lerp math (§4.2). `m == a` → exactly `v_a` (50 % / 50 % = preset sound, bit for bit) | new `lab/kicklab/macros.py` ↔ `source/macros.h` |
+| Processor keeps the **host values** (saved state = `v_a`), engine A gets the **effective** values (once per block) | `Processor::values`, `pushMacros` · proto: `sanatorium.render` |
+| INNER WORKINGS knobs / LFO Rate selector + PREVIEW + ENVELOPES graph show the effective value. A hand edit writes the child (`v_a`) **and** its anchor (= macro now) | `Editor::shown`, `valueChanged`, `beginEdit` / `endEdit` |
+| Presets + RESET also set the macro block (all 50 %). "Edited" dot includes it | `isPresetParam` (`params.h`), `presets.py` ↔ `presets.h`, `Controller::applyPreset` |
+| CAPACITOR: AGGRO / BODY / WOBBLE are real knobs. WOBBLE label = `WOBBLE · <LFO 1 target>`, target Off → muted look (still turnable) | `buildCapacitorTab`, `updateWobble`, `KnobView::setLabel` / `setMuted` |
+| Default LFO 1 shape = Sine (§8.4). Type Beta lists Triangle | `spec.py` ↔ `params.h`, `presets.*`, `test_presets.py` |
+| New test: math, real drags (macro moves ONLY the macro param; INNER WORKINGS drag starts at the effective value + re-anchors), presets / RESET = 50 %, old project load, state round trip | `lab/test_macros.py` |
+
+Handoff notes (Part 5):
+
+- **FL check (user):** record automation of AGGRO → only "Aggro" gets an automation clip, Drive / Punch / Crunch do not. Export a render with AGGRO automated → you hear it.
+- FL's generic param list shows Drive = `v_a`, not the effective value (accepted, §4.3). The anchors are hidden there.
+- pedalboard quirks found: host param changes reach the processor only on the next `process()`; a host set of exactly `0.0` does not reach the controller (tests use 0.01).
+- Host value changes from a non-UI thread update the views but repaint on the next UI event (tests switch tabs before a screenshot). In FL this is the UI thread → no issue.
+
+| Date | Part | Result |
+|---|---|---|
+| 2026-12-01 | **5. Meters + Output dial** (v0.14.0) + theme v2 | ✅ Build + validator (47/47) · new `test_meter` (Python) PASS · new `test_meters_live` (real editor + audio) PASS · `test_plugin_vs_proto` · `test_trigger` · `test_stop` · `test_presets` · `ui_reset_check` · `test_capacitor_tab` · `test_macros` PASS · CPU unchanged (4×: 34× real time) · screenshots OK |
+
+Part 5 changes:
+
+| What | Where |
+|---|---|
+| **Theme v2** (user wish): darker window with a **radial vignette** centered on the image, cards **dark burnt orange** (`#542710`), cream text on cards, brighter accent lines, `inkOnFill` for text on pastel fills. **Slight gradients** on cards, pills, buttons, wells, knob bodies (`Theme::Grad`) | `theme.h`, `drawing.h` (`surface`, `raised`, `knobBody`, `fillVertical`), all views. `UI_STYLE.md` §2, §6.14 |
+| VU meter DSP: one-pole RMS (τ 76.5 ms = 99 % in 300 ms), peak per report, ~30 reports / s. **0 VU = −10 dBFS RMS** | new `lab/kicklab/meter.py` ↔ `source/dsp/meter.h` |
+| Processor → controller: SDK **Data Exchange** (`DataExchangeHandler`, 16 blocks × 16 bytes). Host without the API → SDK IMessage fallback (lock-free + main-thread timer) | `Processor::connect` / `disconnect` / `setActive` / `sendMeter`, `Controller` = `IDataExchangeReceiver` + `notify` + `takeMeter` |
+| VU view: edgewise meter, backlit amber face, red zone, peak lamp, needle rest under −20. Editor timer 33 ms, needle falls when no data comes (transport off) | new `source/ui/vumeter.*`, `Editor::updateMeters`, `Theme::Vu`, `UI_STYLE.md` §6.15 |
+| OUTPUT: regulator ticks (−24 … +6, 0 dB major), visor glow + scanlines + glass, caption "VOLTAGE APPLIED" | `KnobView::setTicks`, `VisorView`, `Theme::Regulator`, `UI_STYLE.md` §6.16 |
+| Tests | new `lab/test_meter.py` (calibration, ballistics, scale, lamp, rate), new `lab/test_meters_live.py` (needle rest → up while playing → back to rest, lamp) |
+
+Handoff notes (Part 6):
+
+- **Peak lamp is lit most of the time** (~70–85 % of reports): the safety clip / limiter keeps every kick at −0.3 dBFS. Spec rule (≥ −0.5 dBFS) works, but says little. Idea for the user: light it only when the limiter / safety clip **reduces gain by more than ~3 dB** (needs gain-reduction in the report). Ask.
+- At 120 BPM (pedalboard) the default kick pins the VU at +3 (long tail); at 150–200 BPM it swings −9 … 0 VU.
+- **pedalboard quirk:** it calls `setActive` from the thread that first calls `process()`. The SDK Data Exchange fallback starts its timer on that thread → no meter data if that thread has no message loop. Tests activate on the UI thread first (one `process()` before `show_editor`). FL calls `setActive` on its UI thread (VST3 rule) → fine.
+- Mask bake (§5.4) must follow the **radial** background now (see the note there).
+- **FL check (user):** meters move with the sound, fall back when the transport stops; CPU meter in FL unchanged.

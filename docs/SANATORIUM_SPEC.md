@@ -98,7 +98,7 @@ Only values that differ from Default. Everything else = Default.
 | Output | **−9.75 dB** | 0 dB |
 | Trig Sens | **50.33 %** | 50 % |
 | LFO 1 Target | **Crunch** | Tone |
-| LFO 1 Shape | **Saw Up** | Triangle |
+| LFO 1 Shape | **Saw Up** | Sine (Triangle until v0.13.0) |
 | LFO 1 Rate | 1/16 | 1/16 |
 | LFO 1 Depth | **50 %** | 15 % |
 | LFO 1 Fade In | **100 %** | 30 % |
@@ -126,6 +126,7 @@ This was the Heavy wired **after** the OTTs = exactly what HYSTERIA rebuilds. On
 | Density env | Start / End / Rise at / Rise to | **15** / **70** / **20** / **50 %** |
 | Tail · Trig | Fade / Sens | **12 %** / **52.0 %** |
 | LFO 1 | Target / Rate / Depth / Fade | **Crunch** / **1/64** / **100 %** / **36.5 %** |
+| | Shape | **Triangle** (= the old default; listed since v0.13.0, when Default became Sine) |
 | LFO 2 | Target / Rate / Depth / Fade | **Tok** / **1/64** / **100 %** / **100 %** |
 
 Exact normalized values: stages 1.0 · style 0.5 · quality 1.0 · drive 0.492857 · tone 0.251256 · crunch 0.395 · mud 1.0 ·
