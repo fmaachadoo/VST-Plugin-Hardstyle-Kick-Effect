@@ -250,7 +250,7 @@ Removed; replaced by the +6 dB level-jump backup. Tested: `lab/test_stop.py` (96
 1008 × 784 (v0.5+). Details in [`UI_STYLE.md`](UI_STYLE.md) §5.
 
 ```
- ┌─ ● HEAVY HARDSTYLE KICK  [ KICK | MOD | SANATORIUM ]  [● DEFAULT ›] [↺ RESET] ─┐
+ ┌─ ● HIGH VOLTAGE KICK     [ KICK | MOD | SANATORIUM ]  [● DEFAULT ›] [↺ RESET] ─┐
  │ KICK tab                                                                   │
  │  [Recipe] [Dist type] [Stages] [Root] [Env style] [Quality]                │
  │  PREVIEW  real engine on a test 808 in key        [200 BPM | 240 BPM]      │

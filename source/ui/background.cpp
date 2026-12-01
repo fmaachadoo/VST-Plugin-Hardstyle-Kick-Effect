@@ -32,7 +32,7 @@ void BackgroundView::drawHeader (CDrawContext* ctx)
 
 	// Title + subtitle on two lines.
 	const CCoord tx = x0 + 22 + 14;
-	Draw::text (ctx, "HEAVY HARDSTYLE KICK", CRect (tx, cy - 19, L::tabs.left - 8, cy + 4), titleFont,
+	Draw::text (ctx, "HIGH VOLTAGE KICK", CRect (tx, cy - 19, L::tabs.left - 8, cy + 4), titleFont,
 	            C::textOnBg, kLeftText);
 	Draw::text (ctx, "R1  ·  staged distortion", CRect (tx, cy + 4, L::tabs.left - 8, cy + 18), subtitleFont,
 	            C::textOnBgMuted, kLeftText);

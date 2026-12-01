@@ -1,13 +1,14 @@
-# Heavy Hardstyle Kick
+# High Voltage Kick
 
-![Heavy Hardstyle Kick — KICK tab](docs/assets/images/screenshot_01.png)
+![High Voltage Kick — CAPACITOR tab](docs/assets/images/screenshot_01.png)
 
 A **VST3 effect** that turns a plain kick (like an 808) into a **hardstyle / uptempo kick**.
 
 - One plugin = a full effect chain. Put it on a **mixer track**.
 - Keeps the **punch**, leaves **room for the bass** — no hand automation.
-- Status: **v0.9.1** — recipe *R1 Staged Distortion*. Tabs: **KICK** (sound) · **MOD** (envelopes, LFOs) · **SANATORIUM SETTINGS** (SSSMASH!, OVERCHARGE).
-- Made by **HeavyOneDev** · [LinkedIn](https://www.linkedin.com/in/filipe-machado-dev/)
+- Status: **v1.0.0** — recipe *R1 Staged Distortion*. Tabs: **CAPACITOR** (main knobs) · **INNER WORKINGS** → KICK (sound) · MOD (envelopes, LFOs) · SANATORIUM SETTINGS (SSSMASH!, OVERCHARGE).
+- Formerly called *Heavy Hardstyle Kick*.
+- Made by **HeavyOneDev** · [X](https://x.com/HeavyOneDev) · [LinkedIn](https://www.linkedin.com/in/filipe-machado-dev/)
 
 ## 🧪 Not only kicks
 
@@ -22,7 +23,7 @@ Turn **any short sound** into an interesting, heavy sound.
 
 ## ⬇️ Download (no build needed)
 
-1. Get `HeavyHardstyleKick-vX.Y.Z-win64.zip` from [**Releases**](https://github.com/fmaachadoo/VST-Plugin-Hardstyle-Kick-Effect/releases/latest).
+1. Get `HighVoltageKick-vX.Y.Z-win64.zip` from [**Releases**](https://github.com/fmaachadoo/VST-Plugin-Hardstyle-Kick-Effect/releases/latest).
 2. Unzip → copy the `UptempoKick.vst3` folder to `C:\Program Files\Common Files\VST3`.
 3. FL Studio: **Options → Manage plugins → Find installed plugins**.
 
@@ -61,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # asks for admin
 |---|---|
 | 1 | **Options → Manage plugins → Find installed plugins** |
 | 2 | Open the **Mixer**, pick the kick's track |
-| 3 | Click an empty slot → **Heavy Hardstyle Kick** |
+| 3 | Click an empty slot → **High Voltage Kick** |
 | 4 | Play the kick. Defaults already sound good — tweak the knobs. |
 
 > Updating? Remove the plugin from FL (or close FL) first — FL locks the file.
@@ -86,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # asks for admin
 - Visual theme inspired by the **Capacitor** item from **Deadlock**, made with love for the game.
 - The Capacitor art is the **original Capacitor image from Deadlock, edited** by me. Deadlock, its art and Valve are © / trademarks of Valve Corporation.
 - This plugin is a fan tribute and is **not affiliated with or endorsed by Valve**.
-- Fonts: Federo, Limelight (SIL OFL) · Icons: Tabler Icons (MIT) · VST is a trademark of Steinberg Media Technologies GmbH.
+- Fonts: Federo, Limelight (SIL OFL) · Icons: Tabler Icons (MIT), X logo from Simple Icons (CC0) · VST is a trademark of Steinberg Media Technologies GmbH.
 
 ## 📄 License
 

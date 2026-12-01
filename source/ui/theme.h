@@ -298,9 +298,9 @@ namespace Size {
 	inline constexpr CCoord ottStageWidth = 240; // OTT 1 | OTT 2 | OTT 3 switch (3 x 80)
 	inline constexpr CCoord headerGap = 8;      // gap between header pills
 	inline constexpr CCoord helpButton = 24;    // round "?" button (bottom strip, left of the version pill)
-	inline constexpr CCoord creditsWidth = 576, creditsHeight = 448; // credits dialog card
+	inline constexpr CCoord creditsWidth = 576, creditsHeight = 496; // credits dialog card
 	inline constexpr CCoord dialogPadding = 24; // inner padding of the credits dialog
-	inline constexpr CCoord linkRowHeight = 40; // GitHub / LinkedIn rows in the credits dialog
+	inline constexpr CCoord linkRowHeight = 40; // GitHub / LinkedIn / X rows in the credits dialog
 	inline constexpr CCoord linkIcon = 20;
 	inline constexpr CCoord quoteLine = 20;     // line height of the quote text
 } // namespace Size

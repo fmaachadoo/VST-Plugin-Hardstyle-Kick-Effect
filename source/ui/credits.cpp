@@ -18,6 +18,9 @@ using Theme::Font::Role;
 static constexpr const char* kAuthor = "Made by HeavyOneDev";
 static constexpr const char* kGithubUrl = "https://github.com/fmaachadoo/VST-Plugin-Hardstyle-Kick-Effect";
 static constexpr const char* kLinkedinUrl = "https://www.linkedin.com/in/filipe-machado-dev/";
+static constexpr const char* kXUrl = "https://x.com/HeavyOneDev";
+static constexpr const char* kTitle = "HIGH VOLTAGE KICK";
+static constexpr const char* kOldName = "formerly Heavy Hardstyle Kick"; // old name, kept as a reference
 static constexpr const char* kQuote =
     "\xE2\x80\x9C" "Yes, I did use AI to develop this. It helped me turn my production knowledge into a working "
     "plugin in less than a day. And I'd rather use AI to build something free and open-source for everyone than "
@@ -28,22 +31,24 @@ static constexpr const char* kTheme1 =
 static constexpr const char* kTheme2 =
     "Deadlock and its art \xC2\xA9 Valve Corporation. Fan tribute, not affiliated with or endorsed by Valve.";
 static constexpr const char* kFoot1 =
-    "Built with the Steinberg VST3 SDK (MIT) and VSTGUI (BSD)  \xC2\xB7  Icons: Tabler Icons (MIT)";
+    "Built with the Steinberg VST3 SDK (MIT) and VSTGUI (BSD)  \xC2\xB7  Icons: Tabler (MIT), Simple Icons (CC0)";
 static constexpr const char* kFoot2 =
     "Fonts: Federo, Limelight (SIL OFL)  \xC2\xB7  VST is a trademark of Steinberg Media Technologies GmbH";
 
-static constexpr int kNumLinks = 2;
-static const char* const kLinkName[kNumLinks] = {"GITHUB", "LINKEDIN"};
+static constexpr int kNumLinks = 3;
+static const char* const kLinkName[kNumLinks] = {"GITHUB", "LINKEDIN", "X"};
 static const char* const kLinkShown[kNumLinks] = {"github.com/fmaachadoo/VST-Plugin-Hardstyle-Kick-Effect",
-                                                  "linkedin.com/in/filipe-machado-dev"};
-static const char* const kLinkUrl[kNumLinks] = {kGithubUrl, kLinkedinUrl};
+                                                  "linkedin.com/in/filipe-machado-dev", "x.com/HeavyOneDev"};
+static const char* const kLinkUrl[kNumLinks] = {kGithubUrl, kLinkedinUrl, kXUrl};
 
 static void drawLinkIcon (CDrawContext* ctx, int i, const CRect& r, const CColor& c)
 {
 	if (i == 0)
 		Draw::icon (ctx, Icons::github, r, c);
-	else
+	else if (i == 1)
 		Draw::icon (ctx, Icons::linkedin, r, c);
+	else
+		Draw::icon (ctx, Icons::x, r, c);
 }
 
 // ---- "?" button -------------------------------------------------------------------------------
@@ -92,8 +97,8 @@ void HelpButton::onMouseExitEvent (MouseExitEvent& event)
 // Rows inside the card (offsets from the card top, UI_STYLE.md §6.12).
 static constexpr CCoord kTitleTop = 48;  // logo 32 px + title / subtitle
 static constexpr CCoord kLinksTop = 104; // link rows, 40 high, 8 apart
-static constexpr CCoord kNoteTop = 216;  // "A NOTE ON AI" label
-static constexpr CCoord kQuoteTop = 240; // quote text
+static constexpr CCoord kNoteTop = 264;  // "A NOTE ON AI" label
+static constexpr CCoord kQuoteTop = 288; // quote text
 static constexpr CCoord kFootHeight = 64; // four footer lines at the bottom (theme credit + licenses)
 
 CreditsView::CreditsView (const CRect& size) : CView (size)
@@ -134,7 +139,7 @@ CreditsView::Hit CreditsView::hitTest (const CPoint& p) const
 
 void CreditsView::setHover (Hit h)
 {
-	if (h != kClose && h != kLink0 && h != kLink1)
+	if (h != kClose && !(h >= kLink0 && h < kLink0 + kNumLinks))
 		h = kNone;
 	if (h == hover)
 		return;
@@ -170,7 +175,8 @@ void CreditsView::onMouseDownEvent (MouseDownEvent& event)
 		case kClose:
 		case kOutside: close (); break;
 		case kLink0:
-		case kLink1: openUrl (kLinkUrl[h - kLink0]); break;
+		case kLink1:
+		case kLink2: openUrl (kLinkUrl[h - kLink0]); break;
 		default: break;
 	}
 }
@@ -225,8 +231,10 @@ void CreditsView::draw (CDrawContext* ctx)
 		const CCoord y = c.top + kTitleTop;
 		Draw::logoMark (ctx, CRect (x0, y, x0 + 32, y + 32));
 		const CCoord tx = x0 + 32 + S::cardPadding;
-		Draw::text (ctx, "HEAVY HARDSTYLE KICK", CRect (tx, y - 3, x1, y + 18), titleFont, C::ink,
-		            kLeftText);
+		Draw::text (ctx, kTitle, CRect (tx, y - 3, x1, y + 18), titleFont, C::ink, kLeftText);
+		ctx->setFont (titleFont);
+		const CCoord ox = tx + ctx->getStringWidth (kTitle) + S::cardPadding;
+		Draw::text (ctx, kOldName, CRect (ox, y - 3, x1, y + 18), subtitleFont, C::inkMuted, kLeftText);
 		Draw::text (ctx, std::string (kAuthor) + "  \xC2\xB7  V" VERSION_STR "  \xC2\xB7  free & open-source (BSD-2)",
 		            CRect (tx, y + 18, x1, y + 34), subtitleFont, C::inkMuted, kLeftText);
 	}

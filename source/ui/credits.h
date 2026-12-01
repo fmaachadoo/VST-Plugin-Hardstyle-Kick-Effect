@@ -44,7 +44,7 @@ public:
 	void onMouseExitEvent (VSTGUI::MouseExitEvent& event) override;
 
 private:
-	enum Hit { kNone = -1, kLink0 = 0, kLink1 = 1, kClose = 100, kOutside = 101, kCard = 102 };
+	enum Hit { kNone = -1, kLink0 = 0, kLink1 = 1, kLink2 = 2, kClose = 100, kOutside = 101, kCard = 102 };
 	Hit hitTest (const VSTGUI::CPoint& p) const;
 	VSTGUI::CRect linkRow (int i) const;
 	VSTGUI::CRect closeRect () const;

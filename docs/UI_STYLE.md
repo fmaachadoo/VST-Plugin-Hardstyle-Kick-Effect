@@ -136,7 +136,7 @@ Two header tabs: **CAPACITOR** (default, macro page) and **INNER WORKINGS** (sub
 
 ```
   0 ┌────────────────────────────────────────────────────────────────────────────────┐
-    │ ● HEAVY HARDSTYLE KICK   [ CAPACITOR | INNER WORKINGS ]  [◆ PRESET ›] [↺ RESET] │ header 56
+    │ ● HIGH VOLTAGE KICK      [ CAPACITOR | INNER WORKINGS ]  [◆ PRESET ›] [↺ RESET] │ header 56
  56 ├────────────────────────────────────────────────────────────────────────────────┤
  72 │              [ KICK | MOD | SANATORIUM SETTINGS ]  ← INNER WORKINGS only, 32   │
 120 │ sub-tab content (Layout::top = 120), 584 high                                   │
@@ -352,11 +352,12 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
 ### 6.12 Credits ("?" button + dialog)
 
 ```
- 216,208 ┌ CREDITS ─────────────────────────────────────── × ┐
-         │ (logo 32)  HEAVY HARDSTYLE KICK                    │ Limelight 20, ink
-         │            Made by … · V0.11.0 · free & open-source │ Segoe 11, inkMuted
+ 216,184 ┌ CREDITS ─────────────────────────────────────── × ┐
+         │ (logo 32)  HIGH VOLTAGE KICK  formerly Heavy …     │ Limelight 20, ink + old name (Segoe 11, inkMuted)
+         │            Made by … · V1.0.0 · free & open-source  │ Segoe 11, inkMuted
          │ [ [gh]  GITHUB    github.com/…                 ↗ ] │ link rows 40 high, pill §6.5
          │ [ [in]  LINKEDIN  linkedin.com/in/…            ↗ ] │ 8 px apart
+         │ [ [x]   X         x.com/HeavyOneDev            ↗ ] │
          │ A NOTE ON AI                                       │ Federo 13, ink
          │ ▌ "Yes, I did use AI …"  (Quote, word-wrapped)     │ 3 px pumpkin line bar
          │ ▌ — HeavyOneDev                                    │
@@ -364,14 +365,14 @@ Colors come from `theme.h` at editor open → nothing to regenerate when a color
          │ Theme + art: Capacitor item (original, edited) …   │ 4 footer lines, Segoe 10, inkMuted:
          │ Deadlock and its art © Valve … not affiliated      │ Valve credit (CAPACITOR_SPEC §9) +
          │ Built with … · Fonts: Federo, Limelight (SIL OFL) … │ licenses
-         └────────────────────────────────────────────────────┘ 576 × 448
+         └────────────────────────────────────────────────────┘ 576 × 496
 ```
 
 - **"?" button**: 24 × 24 square, `paperHi`, 1 px `edge` (hover `ink`), "?" `inkSoft` (hover `ink`).
 - **Dialog** (`CreditsView`, top-most): `scrim` over the window + a paper card (§6.2), centered (`Layout::creditsCard`), padding 24.
 - Link row hover: border + ↗ = `spark` line, icon / URL `ink`, hand cursor. Click = open in the browser (`openUrl`).
 - Close: **×** (24 × 24, hover = `paperHi` square) or a click outside the card.
-- Text + links live at the top of `source/ui/credits.cpp`. Icons: Tabler (MIT) → `lab/gen_icons.py` → `icons_data.h`.
+- Text + links live at the top of `source/ui/credits.cpp`. Icons: Tabler (MIT) + X logo (Simple Icons, CC0) → `lab/gen_icons.py` → `icons_data.h`.
 
 ### 6.14 Slight gradients (v0.14)
 
