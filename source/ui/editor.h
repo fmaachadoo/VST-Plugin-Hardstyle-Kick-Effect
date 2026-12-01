@@ -30,6 +30,7 @@ class CreditsView;
 class KnobView;
 class VisorView;
 class VuMeterView;
+class CapacitorView;
 
 class Editor : public Steinberg::Vst::VSTGUIEditor, public VSTGUI::IControlListener
 {
@@ -95,6 +96,7 @@ private:
 	VSTGUI::SharedPointer<VSTGUI::CVSTGUITimer> meterTimer; // VU meters (~30 fps)
 	VuMeterView* vuL = nullptr;
 	VuMeterView* vuR = nullptr;
+	CapacitorView* capView = nullptr; // CAPACITOR page image (Part 6)
 	uint32_t meterReports = 0;            // controller report counter seen last
 	double meterMs[2] {};                 // mean square shown (L, R)
 	std::chrono::steady_clock::time_point lastReport {}, lampUntil[2] {};

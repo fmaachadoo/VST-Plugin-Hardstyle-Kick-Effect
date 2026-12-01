@@ -48,6 +48,9 @@ smtg_add_vst3plugin(UptempoKick
     source/ui/texture.cpp
     source/ui/vumeter.h
     source/ui/vumeter.cpp
+    source/ui/capimage.h
+    source/ui/capview.h
+    source/ui/capview.cpp
     source/dsp/halfband_coefs.h
     source/dsp/biquad.h
     source/dsp/envelopes.h
@@ -86,6 +89,15 @@ smtg_target_add_plugin_resources(UptempoKick
         resource/textures/halftone_big.png
         resource/textures/halftone_tile.png
     OUTPUT_SUBDIRECTORY Textures
+)
+# Capacitor image (CAPACITOR_SPEC §5): 3 art layers + baked fade mask (lab/gen_capacitor_mask.py).
+smtg_target_add_plugin_resources(UptempoKick
+    RESOURCES
+        resource/capacitor/capacitor_body.png
+        resource/capacitor/capacitor_skeleton.png
+        resource/capacitor/capacitor_rays.png
+        resource/capacitor/capacitor_mask.png
+    OUTPUT_SUBDIRECTORY Capacitor
 )
 # Font licenses: NOT in Fonts/ (VSTGUI tries to load every file there as a font).
 smtg_target_add_plugin_resources(UptempoKick

@@ -149,7 +149,34 @@ namespace Grad {
 	inline constexpr double knobHi = 0.16;  // knob body: radial highlight (top-left) ...
 	inline constexpr double knobLo = 0.22;  // ... to a darker rim
 	inline constexpr double bgRadius = 1.0; // window radial: radius = this x distance from the center to a corner
+	inline constexpr double bgMidStop = 0.45; // window radial: where `bg` sits (bgCenter at 0, bgEdge at 1)
 } // namespace Grad
+
+// Capacitor image on the CAPACITOR page (CAPACITOR_SPEC §5, UI_STYLE §6.17). Mapping math: capimage.h
+// (mirror of lab/kicklab/capimage.py, which READS these numbers from this file -> keep one value per line).
+// Default sound = image exactly as drawn. After changing a color / gradient above: run lab/gen_capacitor_mask.py.
+namespace Capacitor {
+	inline constexpr const char* bodyFile = "Capacitor/capacitor_body.png";         // 600 x 600 RGBA, same canvas
+	inline constexpr const char* skeletonFile = "Capacitor/capacitor_skeleton.png";
+	inline constexpr const char* raysFile = "Capacitor/capacitor_rays.png";
+	inline constexpr const char* maskFile = "Capacitor/capacitor_mask.png";         // baked bg-colored fade overlay
+	inline constexpr double raysScaleMin = 0.6;   // BODY 0 % (50 % = 1.0, as drawn)
+	inline constexpr double raysScaleMax = 1.5;   // BODY 100 %
+	inline constexpr double toneHzMin = 500.0;    // TONE (snapped to Root, like the DSP) -> hue: log scale
+	inline constexpr double toneHzMid = 700.0;    // = 0 deg (Tone default)
+	inline constexpr double toneHzMax = 1000.0;
+	inline constexpr double hueRangeDeg = 150.0;  // hue at toneHzMin = -this, at toneHzMax = +this
+	inline constexpr double tokDbMid = 8.4;       // TOK 0 ... 24 dB -> body saturation + contrast, 1.0 at Tok default
+	inline constexpr double satMin = 0.2;
+	inline constexpr double satMax = 1.8;
+	inline constexpr double conMin = 0.6;
+	inline constexpr double conMax = 1.5;
+	inline constexpr double lengthDropMax = 0.30; // LENGTH 25 % -> all layers this x size down (100 % -> 0)
+	inline constexpr double maskClear = 0.55;     // mask: fully clear up to this x half-size, smoothstep to 1.0
+	inline constexpr double flickerDip = 0.9;     // WOBBLE: ray opacity dips to 1 - this x LFO 1 depth
+	inline constexpr double flickerBpm = 72.0;    // LFO 1 rate (beats) -> flicker Hz at this "visual" tempo ...
+	inline constexpr double flickerMaxHz = 10.0;  // ... capped (the UI draws ~30 fps)
+} // namespace Capacitor
 
 // Halftone textures (UI_STYLE.md §6.13). Source PNGs = black dots + alpha (resource/textures/).
 // VSTGUI has no Multiply / Color Burn: the blend over a KNOWN flat color is baked into the pixels at

@@ -69,7 +69,7 @@ void BackgroundView::draw (CDrawContext* ctx)
 		const CCoord radius = std::sqrt (dx * dx + dy * dy) * Theme::Grad::bgRadius;
 		auto p = Draw::path (ctx);
 		p->addRect (r);
-		auto g = owned (CGradient::create ({{0.0, C::bgCenter}, {0.45, C::bg}, {1.0, C::bgEdge}}));
+		auto g = owned (CGradient::create ({{0.0, C::bgCenter}, {Theme::Grad::bgMidStop, C::bg}, {1.0, C::bgEdge}}));
 		ctx->fillRadialGradient (p, *g, c, radius);
 	}
 	drawHeader (ctx);

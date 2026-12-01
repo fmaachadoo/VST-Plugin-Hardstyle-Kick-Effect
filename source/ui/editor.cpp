@@ -3,6 +3,7 @@
 #include "../macros.h"
 #include "../ottformat.h"
 #include "background.h"
+#include "capview.h"
 #include "credits.h"
 #include "kickpreview.h"
 #include "knob.h"
@@ -238,12 +239,13 @@ void Editor::buildCapacitorTab (CViewContainer* tab)
 		                 [] (float v) { return toNorm (kLfo1Shape, v > 0.5f ? 2 : 0); }});
 	}
 
-	// VU meters L / R (Part 5, fed by updateMeters). Capacitor image = placeholder until Part 6.
+	// VU meters L / R (fed by updateMeters) + the Capacitor image (§5, flicker driven by the same timer).
 	vuL = new VuMeterView (L::capVuL, "L");
 	vuR = new VuMeterView (L::capVuR, "R");
 	tab->addView (vuL);
 	tab->addView (vuR);
-	tab->addView (new SlotView (L::capImage, SlotView::Look::Outline, ""));
+	capView = new CapacitorView (L::capImage, [this] (uint32_t id) { return shown (id); });
+	tab->addView (capView);
 
 	// OUTPUT: regulator dial (= the Output param, 1:1) + visor with the value.
 	const auto& kd = Theme::kKnobDial;
@@ -295,6 +297,8 @@ void Editor::updateMeters ()
 		lampUntil[1] = now + hold;
 	if (!capTab || !capTab->isVisible () || !vuL || !vuR)
 		return;
+	if (capView)
+		capView->tick (Theme::Vu::frameMs / 1000.0);
 	vuL->setLevel (Meter::scalePos (Meter::vuDb (meterMs[0])), now < lampUntil[0]);
 	vuR->setLevel (Meter::scalePos (Meter::vuDb (meterMs[1])), now < lampUntil[1]);
 }
@@ -569,6 +573,7 @@ void PLUGIN_API Editor::close ()
 		meterTimer = nullptr;
 	}
 	vuL = vuR = nullptr;
+	capView = nullptr;
 	controls.fill (nullptr);
 	mirrors.clear ();
 	capTab = nullptr;
@@ -731,6 +736,8 @@ void Editor::onParameterChanged (ParamID id, ParamValue value)
 		outputVisor->invalid ();
 	if (preview)
 		preview->markDirty ();
+	if (capView)
+		capView->paramsChanged ();
 	if (graph)
 		graph->invalid ();
 	if (presetView && (isPresetParam (id) || id == kPreset))
