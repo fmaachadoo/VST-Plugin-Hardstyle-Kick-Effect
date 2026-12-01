@@ -75,7 +75,7 @@ void SelectorView::draw (CDrawContext* ctx)
 	}
 	// Raised paper slip: small drop shadow, paperHi, ink edge (accent line on hover).
 	Draw::dropShadow (ctx, pill, Theme::Shadow::smallDx, Theme::Shadow::smallDy);
-	Draw::fillRect (ctx, pill, C::paperHi);
+	Draw::raised (ctx, pill);
 	Draw::strokeRect (ctx, pill, hovered && active ? accent.line : C::edge);
 
 	// Diamond accent marker on the left = "this is a switch of the <accent> family".
@@ -163,6 +163,15 @@ int TabBar::index () const
 	return n <= 1 ? 0 : std::clamp (static_cast<int> (std::floor (getValueNormalized () * (n - 1) + 0.5)), 0, n - 1);
 }
 
+void TabBar::setLit (bool l)
+{
+	if (l != lit)
+	{
+		lit = l;
+		invalid ();
+	}
+}
+
 CRect TabBar::segment (int i) const
 {
 	const CRect& r = getViewSize ();
@@ -189,10 +198,10 @@ void TabBar::draw (CDrawContext* ctx)
 	{
 		CRect seg = segment (i);
 		seg.inset (3, 3);
-		const bool on = i == index ();
+		const bool on = lit && i == index ();
 		if (on)
 		{
-			Draw::fillRect (ctx, seg, C::paperHi); // active = a paper slip in the slot
+			Draw::raised (ctx, seg); // active = a raised slip in the slot
 			const CCoord cx = seg.getCenter ().x;
 			Draw::fillRect (ctx, CRect (cx - 10, seg.bottom - 3, cx + 10, seg.bottom - 1), accent.line);
 		}
@@ -213,9 +222,10 @@ void TabBar::onMouseDownEvent (MouseDownEvent& event)
 			i = k;
 			break;
 		}
-	if (i != index ())
+	if (i != index () || !lit)
 	{
-		beginEdit (); // = a full edit when the tag is a parameter (OTT stage)
+		lit = true;
+		beginEdit (); // = a full edit when the tag is a parameter (OTT stage, Shape)
 		setValueNormalized (n <= 1 ? 0.f : static_cast<float> (i) / static_cast<float> (n - 1));
 		valueChanged ();
 		endEdit ();
@@ -241,11 +251,11 @@ void ResetButton::draw (CDrawContext* ctx)
 
 	// Paper slip on the dark header. Armed = rose fill + rose line edge.
 	Draw::dropShadow (ctx, r, Theme::Shadow::smallDx, Theme::Shadow::smallDy);
-	Draw::fillRect (ctx, r, armed ? warn.fill : C::paperHi);
+	Draw::raised (ctx, r, armed ? warn.fill : C::paperHi);
 	Draw::strokeRect (ctx, r, armed ? warn.line : hovered ? C::ink : C::edge);
 
 	// Circular-arrow icon
-	const CColor ic = armed || hovered ? C::ink : C::inkSoft;
+	const CColor ic = armed ? C::inkOnFill : hovered ? C::ink : C::inkSoft;
 	const CPoint c (r.left + 14, r.getCenter ().y);
 	const CCoord ir = 4.5;
 	{
@@ -265,7 +275,7 @@ void ResetButton::draw (CDrawContext* ctx)
 	CRect tr = r;
 	tr.left += 22;
 	tr.right -= 6;
-	Draw::text (ctx, armed ? "CONFIRM?" : "RESET", tr, font, armed || hovered ? C::ink : C::inkSoft);
+	Draw::text (ctx, armed ? "CONFIRM?" : "RESET", tr, font, armed ? C::inkOnFill : hovered ? C::ink : C::inkSoft);
 	setDirty (false);
 }
 
@@ -353,13 +363,13 @@ void SquareToggle::draw (CDrawContext* ctx)
 			Draw::strokeRect (ctx, g, Theme::withAlpha (accent.fill, 0.15 * (4 - i)), 2);
 		}
 	Draw::dropShadow (ctx, r);
-	Draw::fillRect (ctx, r, on ? accent.fill : C::paper);
+	Draw::surface (ctx, r, on ? accent.fill : C::paper, Theme::Grad::raised);
 	{
 		namespace T = Theme::Texture;
 		if (!halftoneTried)
 		{
 			halftoneTried = true;
-			halftoneOff = Halftone::bake (T::tileFile, C::paper, C::inkSoft, Halftone::Blend::Multiply);
+			halftoneOff = Halftone::bake (T::tileFile, C::paper, C::halftoneTint, Halftone::Blend::Multiply);
 			halftoneOn = Halftone::bake (T::tileFile, accent.fill, accent.line, Halftone::Blend::ColorBurn);
 		}
 		// Phase from the position: two buttons never show the same part of the pattern.
@@ -370,9 +380,9 @@ void SquareToggle::draw (CDrawContext* ctx)
 	Draw::strokeRect (ctx, r, on ? accent.line : hovered ? C::inkSoft : C::paperEdge, on ? 1.5 : 1);
 
 	const CCoord labelH = 16, stateH = 14;
-	const CColor labelColor = on || hovered ? C::ink : C::inkSoft;
-	const CColor stateColor = on ? C::ink : C::inkMuted;
-	const CColor iconColor = on ? C::ink : accent.line;
+	const CColor labelColor = on ? C::inkOnFill : hovered ? C::ink : C::inkSoft;
+	const CColor stateColor = on ? C::inkOnFill : C::inkMuted;
+	const CColor iconColor = on ? C::inkOnFill : accent.line;
 	const CColor iconHole = on ? accent.fill : C::paper;
 
 	// Wide button: [icon] [label / ON-OFF] side by side, centered as one block.

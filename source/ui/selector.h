@@ -43,7 +43,7 @@ private:
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> labelFont, valueFont;
 };
 
-// Segmented switch: header tabs ("KICK" | "MOD" | ...), preview BPM, OTT stage (a parameter).
+// Segmented switch: header tabs, INNER WORKINGS sub-tabs, preview BPM, OTT stage + CAPACITOR Shape (parameters).
 // `widths` (optional) = width of each tab; empty = equal widths. `accent` = active-tab underline.
 class TabBar : public VSTGUI::CControl
 {
@@ -55,6 +55,9 @@ public:
 	void draw (VSTGUI::CDrawContext* context) override;
 	void onMouseDownEvent (VSTGUI::MouseDownEvent& event) override;
 	int index () const;
+	// false = no segment is lit (the value is none of the tabs, e.g. CAPACITOR Shape switch while the
+	// LFO 1 shape is Triangle). A click on any segment then picks it.
+	void setLit (bool l);
 
 	CLASS_METHODS (TabBar, CControl)
 
@@ -64,6 +67,7 @@ private:
 	std::vector<std::string> tabs;
 	std::vector<VSTGUI::CCoord> widths;
 	Theme::Accent accent;
+	bool lit = true;
 	VSTGUI::SharedPointer<VSTGUI::CFontDesc> font;
 };
 

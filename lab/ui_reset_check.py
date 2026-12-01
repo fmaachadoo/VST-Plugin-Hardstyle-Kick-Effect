@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import screenshot_editor as se  # noqa: E402  (reuses window helpers)
 
-DIST_XY = (300, 164)   # "DIST TYPE" selector (right part = next)
+DIST_XY = (300, 116)   # "DIST TYPE" selector on the CAPACITOR tab (right part = next)
 RESET_XY = (932, 28)   # RESET button in the header
 SMASH_XY = (112, 800)  # SSSMASH! toggle (wide, bottom strip)
 plugin = se.pedalboard.load_plugin(str(se.DLL))
@@ -25,6 +25,7 @@ def steps():
     child = se.find_plugin_child(se.find_window())
     result["start"] = plugin.dist_type
     result["sssmash_start"] = plugin.parameters["sssmash"].raw_value
+    se.goto(child)  # CAPACITOR (default tab)
     se.click(child, *DIST_XY)
     time.sleep(0.5)
     result["changed"] = plugin.dist_type

@@ -53,7 +53,7 @@ void HelpButton::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	const CRect& r = getViewSize ();
-	Draw::fillRect (ctx, r, C::paperHi); // small paper square on the dark strip
+	Draw::raised (ctx, r); // small raised square on the dark strip
 	Draw::strokeRect (ctx, r, hovered ? C::ink : C::edge);
 	Draw::text (ctx, "?", r, font, hovered ? C::ink : C::inkSoft);
 	setDirty (false);
@@ -193,7 +193,7 @@ void CreditsView::draw (CDrawContext* ctx)
 	if (!halftoneTried)
 	{
 		halftoneTried = true;
-		halftone = Halftone::bake (Theme::Texture::bigFile, C::paper, C::inkSoft, Halftone::Blend::Multiply);
+		halftone = Halftone::bake (Theme::Texture::bigFile, C::paper, C::halftoneTint, Halftone::Blend::Multiply);
 	}
 	Draw::card (ctx, c, "CREDITS", sectionFont, halftone, 0);
 	const CCoord x0 = c.left + S::dialogPadding;

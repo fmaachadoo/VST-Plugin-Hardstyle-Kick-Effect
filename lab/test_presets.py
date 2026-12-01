@@ -36,12 +36,13 @@ EXPECTED = {
                       punch=0.235, reso=1.0, punch_time=0.541025, sub_decay=0.155172, sub_hold=0.275, sub_slide=0.3,
                       dens_start=0.2, dens_end=0.542857, dens_rise_from=0.2, dens_rise_to=0.355, tail_fade=0.47,
                       trig_sens=0.53, lfo1_target=0.714286, lfo1_rate=1.0, lfo1_depth=1.0, lfo1_fade=0.365,
+                      lfo1_shape=0.333333,  # Triangle (Default = Sine since v0.13.0)
                       lfo2_target=0.285714, lfo2_rate=1.0, lfo2_depth=1.0, lfo2_fade=1.0),
 }
 
 PRESET_RIGHT_XY = (840, 28)  # header preset selector, right part = next
 PRESET_LEFT_XY = (712, 28)   # left 30 % = previous
-DIST_XY = (300, 164)         # "DIST TYPE" selector (KICK tab) -> makes the preset "edited"
+DIST_XY = (300, 116)         # "DIST TYPE" selector (CAPACITOR tab) -> makes the preset "edited"
 RESET_XY = (932, 28)
 
 fails = []
@@ -54,8 +55,8 @@ def check(cond, msg):
 
 
 def diff_kick(got, want):
-    """Names of sound params where got != want (beyond TOL)."""
-    return [spec.PARAMS[i][0] for i in range(spec.NUM_KICK) if abs(got[i] - want[i]) > TOL]
+    """Names of preset params (sound + CAPACITOR macros / anchors) where got != want (beyond TOL)."""
+    return [spec.PARAMS[i][0] for i in spec.PRESET_PARAMS if abs(got[i] - want[i]) > TOL]
 
 
 # ---- 1. Python mirror vs spec ---------------------------------------------------------------
@@ -67,7 +68,7 @@ for name, exp in EXPECTED.items():
         want[spec.INDEX[k]] = v
     got = apply_preset(name)
     bad = diff_kick(got, want)
-    check(not bad, f"{name}: all {spec.NUM_KICK} sound params match" + (f" (differ: {bad})" if bad else ""))
+    check(not bad, f"{name}: all {len(spec.PRESET_PARAMS)} preset params match" + (f" (differ: {bad})" if bad else ""))
     check(preset_matches(name, got), f"{name}: preset_matches() = True right after loading")
     edited = got.copy()
     edited[spec.INDEX["drive"]] += 0.01
@@ -98,6 +99,7 @@ def steps():
         time.sleep(0.6)
         snaps[label] = values()
     se.capture(win).save(se.ROOT / "lab/out/editor_preset.png")
+    se.goto(child)                             # CAPACITOR tab
     se.click(child, *DIST_XY)                  # edit a switch -> "edited" dot
     time.sleep(0.6)
     snaps["edited"] = values()
@@ -152,7 +154,6 @@ check(ott_preset_matches("Default", apply_ott_preset("Default")), "ott_preset_ma
 I_OTT_STAGE, I_OTT_PRESET = spec.INDEX["ott_stage"], spec.INDEX["ott_preset"]
 I_D2, I_D3 = spec.ott_param(1, "depth"), spec.ott_param(2, "in_gain")
 
-SAN_TAB_XY = (584, 28)
 OTT_STAGE2_XY = (344, 187)  # OTT STAGE switch, middle segment
 OTT_PRESET_XY = (140, 187)  # OTT PRESET selector pill (1 option: a click reloads it)
 close2 = threading.Event()
@@ -163,8 +164,7 @@ def ott_steps():
     time.sleep(2.5)
     win = se.find_window()
     child = se.find_plugin_child(win)
-    se.click(child, *SAN_TAB_XY)
-    time.sleep(0.4)
+    se.goto(child, se.SAN_TAB_XY)
     se.click(child, *OTT_STAGE2_XY)
     time.sleep(0.6)
     snaps2["stage2"] = values()
@@ -219,8 +219,7 @@ def hyst_steps():
     time.sleep(2.5)
     win = se.find_window()
     child = se.find_plugin_child(win)
-    se.click(child, *SAN_TAB_XY)
-    time.sleep(0.4)
+    se.goto(child, se.SAN_TAB_XY)
     snaps3["start"] = values()
     se.click(child, *HYST_PRESET_RIGHT_XY)
     time.sleep(0.6)

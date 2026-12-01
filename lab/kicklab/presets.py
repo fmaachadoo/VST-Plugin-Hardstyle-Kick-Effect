@@ -1,8 +1,9 @@
 """Kick presets (header selector, param "preset"). MUST mirror source/presets.h.
 
 Spec: docs/SANATORIUM_SPEC.md §3.2-3.4, §4.1.
-A preset sets ALL sound params (0 .. NUM_KICK-1). Stored: only values that differ from the
-default (spec.py), as plain values. Not listed = default.
+A preset sets ALL sound params (0 .. NUM_KICK-1) + the CAPACITOR macro block (macros + anchors = 50 %,
+CAPACITOR_SPEC §4.3) = spec.PRESET_PARAMS. Stored: only values that differ from the default (spec.py),
+as plain values. Not listed = default.
 """
 import numpy as np
 
@@ -20,7 +21,7 @@ PRESETS = {
                       punch=7.016667, reso=24, punch_time=13.333333, sub_decay=15, sub_hold=35,
                       sub_slide=20, dens_start=15, dens_end=70, dens_rise_from=20, dens_rise_to=50,
                       tail_fade=12, trig_sens=52,
-                      lfo1_target=5, lfo1_rate=6, lfo1_depth=100, lfo1_fade=36.5,  # Crunch, 1/64
+                      lfo1_target=5, lfo1_rate=6, lfo1_shape=1, lfo1_depth=100, lfo1_fade=36.5,  # Crunch, 1/64, Tri
                       lfo2_target=2, lfo2_rate=6, lfo2_depth=100, lfo2_fade=100),  # Tok, 1/64
 }
 assert list(PRESETS) == spec.PRESETS, "presets.py and spec.PRESETS differ"
@@ -29,7 +30,7 @@ TOLERANCE = 1e-5  # max normalized difference that still counts as "same as the 
 
 
 def preset_norm(name, i):
-    """Normalized value of sound param i in preset `name` (default when not listed)."""
+    """Normalized value of param i (one of spec.PRESET_PARAMS) in preset `name` (default when not listed)."""
     key = spec.PARAMS[i][0]
     values = PRESETS[name]
     if key in values:
@@ -39,17 +40,17 @@ def preset_norm(name, i):
 
 def apply_preset(name, params=None):
     """Normalized param array with preset `name` loaded (like the plugin's preset selector).
-    Sound params 0..NUM_KICK-1 = preset, others (SSSMASH, HYSTERIA…) kept from `params`."""
+    spec.PRESET_PARAMS = preset (macros + anchors at 50 %), others (SSSMASH, HYSTERIA…) kept from `params`."""
     out = spec.defaults_norm() if params is None else np.array(params, dtype=np.float64)
-    for i in range(spec.NUM_KICK):
+    for i in spec.PRESET_PARAMS:
         out[i] = preset_norm(name, i)
     out[spec.INDEX["preset"]] = spec.to_norm(spec.INDEX["preset"], spec.PRESETS.index(name))
     return out
 
 
 def preset_matches(name, params):
-    """True when every sound param equals preset `name` (the 'edited dot' is off)."""
-    return all(abs(params[i] - preset_norm(name, i)) <= TOLERANCE for i in range(spec.NUM_KICK))
+    """True when every preset param (sound + macros + anchors) equals preset `name` (the 'edited dot' is off)."""
+    return all(abs(params[i] - preset_norm(name, i)) <= TOLERANCE for i in spec.PRESET_PARAMS)
 
 
 # ---- SSSMASH! OTT presets (SANATORIUM tab, param "ott_preset"). MUST mirror presets.h kOttPresets. ----

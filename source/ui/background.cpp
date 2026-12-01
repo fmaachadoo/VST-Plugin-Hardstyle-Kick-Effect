@@ -2,6 +2,9 @@
 #include "../version.h"
 #include "drawing.h"
 
+#include <algorithm>
+#include <cmath>
+
 using namespace VSTGUI;
 
 namespace UptempoKick {
@@ -58,7 +61,17 @@ void BackgroundView::draw (CDrawContext* ctx)
 {
 	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
 	const CRect r = getViewSize ();
-	Draw::fillRect (ctx, r, C::bg); // flat: the Capacitor image fade mask (Part 6) needs a flat background
+	// Radial vignette centered on the Capacitor image: bgCenter there -> bgEdge in the corners.
+	// The image fade mask (Part 6) is radial around the same center, so it can match this gradient.
+	{
+		const CPoint c = L::capImage.getCenter ();
+		const CCoord dx = std::max (c.x - r.left, r.right - c.x), dy = std::max (c.y - r.top, r.bottom - c.y);
+		const CCoord radius = std::sqrt (dx * dx + dy * dy) * Theme::Grad::bgRadius;
+		auto p = Draw::path (ctx);
+		p->addRect (r);
+		auto g = owned (CGradient::create ({{0.0, C::bgCenter}, {0.45, C::bg}, {1.0, C::bgEdge}}));
+		ctx->fillRadialGradient (p, *g, c, radius);
+	}
 	drawHeader (ctx);
 	setDirty (false);
 }
@@ -79,7 +92,7 @@ void PanelView::draw (CDrawContext* ctx)
 	if (!halftoneTried) // bake once, on the first draw (needs the platform factory = editor open)
 	{
 		halftoneTried = true;
-		halftone = Halftone::bake (Theme::Texture::bigFile, C::paper, C::inkSoft, Halftone::Blend::Multiply);
+		halftone = Halftone::bake (Theme::Texture::bigFile, C::paper, C::halftoneTint, Halftone::Blend::Multiply);
 	}
 	int variant = 0;
 	for (const auto& c : cards)
@@ -90,6 +103,63 @@ void PanelView::draw (CDrawContext* ctx)
 	}
 	for (const auto& c : captions)
 		Draw::text (ctx, c.text, c.rect, captionFont, C::inkSoft);
+	setDirty (false);
+}
+
+// ---------------------------------------------------------------------------------------------
+SlotView::SlotView (const CRect& size, Look look_, std::string hint_, std::string caption_)
+: CView (size), look (look_), hint (std::move (hint_)), caption (std::move (caption_))
+{
+	hintFont = Theme::Font::make (Role::Caption);
+	captionFont = Theme::Font::make (Role::SelectorLabel);
+	setMouseEnabled (false);
+}
+
+void SlotView::draw (CDrawContext* ctx)
+{
+	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
+	const CRect& r = getViewSize ();
+	if (look == Look::Well)
+		Draw::well (ctx, r);
+	else
+		Draw::strokeRect (ctx, r, C::wellEdge);
+	if (!hint.empty ())
+		Draw::text (ctx, hint, r, hintFont, C::textOnBgMuted);
+	if (!caption.empty ())
+		Draw::text (ctx, caption, CRect (r.left, r.bottom - 24, r.right, r.bottom - 8), captionFont, C::textOnBgMuted);
+	setDirty (false);
+}
+
+// ---------------------------------------------------------------------------------------------
+VisorView::VisorView (const CRect& size, std::function<std::string ()> text_, CColor color_)
+: CView (size), text (std::move (text_)), color (color_)
+{
+	font = Theme::Font::make (Role::KnobValueM);
+	setMouseEnabled (false);
+}
+
+void VisorView::draw (CDrawContext* ctx)
+{
+	ctx->setDrawMode (kAntiAliasing | kNonIntegralMode);
+	namespace R = Theme::Regulator;
+	const CRect& r = getViewSize ();
+	Draw::well (ctx, r);
+	{
+		// Pastel glow behind the value (an old valve readout), then dark scanlines, then the text.
+		auto p = Draw::path (ctx);
+		p->addRect (r);
+		auto g = Draw::gradient2 (Theme::withAlpha (color, R::visorGlowAlpha), Theme::withAlpha (color, 0.0));
+		ctx->fillRadialGradient (p, *g, r.getCenter (), r.getWidth () * 0.38, CPoint (0, 0));
+	}
+	ctx->setLineWidth (1);
+	ctx->setFrameColor (Theme::withAlpha (C::shadow, R::scanlineAlpha));
+	for (CCoord y = r.top + 2.5; y < r.bottom - 1; y += R::scanlineStep)
+		ctx->drawLine (CPoint (r.left + 1, y), CPoint (r.right - 1, y));
+	if (text)
+		Draw::text (ctx, text (), r, font, color);
+	// Glass reflection over the top half.
+	Draw::fillVertical (ctx, CRect (r.left + 1, r.top + 1, r.right - 1, r.getCenter ().y),
+	                    Theme::withAlpha (CColor (255, 255, 255), R::glassAlpha), Theme::withAlpha (CColor (255, 255, 255), 0.0));
 	setDirty (false);
 }
 

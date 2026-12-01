@@ -1,4 +1,5 @@
 """Open the plugin editor, screenshot it, close it. Output: lab/out/editor*.png (+ editor_credits.png)
+editor.png = CAPACITOR (default tab), editor_kick / _240 / _mod / _sanatorium = INNER WORKINGS sub-tabs.
 
 Run (Windows Python): uv run --with pedalboard --with pillow python lab/screenshot_editor.py
 """
@@ -16,11 +17,16 @@ ctypes.windll.shcore.SetProcessDpiAwareness(2)
 ROOT = Path(__file__).resolve().parents[1]
 DLL = ROOT / "build/VST3/Release/UptempoKick.vst3/Contents/x86_64-win/UptempoKick.vst3"
 OUT = ROOT / "lab/out/editor.png"
+OUT_KICK = ROOT / "lab/out/editor_kick.png"
 OUT_MOD = ROOT / "lab/out/editor_mod.png"
-MOD_TAB_XY = (456, 28)  # center of the "MOD" tab in plugin coords
+# Header tabs (y 28) + INNER WORKINGS sub-tabs (y 88), plugin coords.
+CAP_TAB_XY = (416, 28)    # "CAPACITOR"
+INNER_TAB_XY = (568, 28)  # "INNER WORKINGS"
+KICK_TAB_XY = (376, 88)   # sub-tab "KICK"
+MOD_TAB_XY = (456, 88)    # sub-tab "MOD"
+SAN_TAB_XY = (584, 88)    # sub-tab "SANATORIUM SETTINGS"
 OUT_240 = ROOT / "lab/out/editor_240.png"
 BPM240_XY = (928, 223)  # "240 BPM" toggle in the PREVIEW card
-SAN_TAB_XY = (584, 28)  # "SANATORIUM SETTINGS" tab
 SMASH_XY = (112, 800)  # SSSMASH! toggle (wide, bottom strip)
 OUT_SAN = ROOT / "lab/out/editor_sanatorium.png"
 HELP_XY = (884, 800)  # round "?" button (bottom strip, left of the version pill)
@@ -66,6 +72,15 @@ def click(hwnd, x, y):
     user32.PostMessageW(hwnd, 0x0202, 0, lp)  # WM_LBUTTONUP
 
 
+def goto(child, sub_xy=None):
+    """Show CAPACITOR (sub_xy None) or an INNER WORKINGS sub-tab. Works from any start tab."""
+    click(child, *(INNER_TAB_XY if sub_xy else CAP_TAB_XY))
+    time.sleep(0.3)
+    if sub_xy:
+        click(child, *sub_xy)
+        time.sleep(0.3)
+
+
 def capture(hwnd):
     """Render only this window (works even if other windows cover it)."""
     gdi32 = ctypes.windll.gdi32
@@ -99,6 +114,10 @@ def grab():
         print("saved", OUT, img.size)
         child = find_plugin_child(hwnd)
         if child:
+            goto(child, KICK_TAB_XY)
+            time.sleep(0.5)
+            capture(hwnd).save(OUT_KICK)
+            print("saved", OUT_KICK)
             click(child, *BPM240_XY)
             time.sleep(0.8)
             capture(hwnd).save(OUT_240)

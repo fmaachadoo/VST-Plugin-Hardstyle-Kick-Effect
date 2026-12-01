@@ -39,6 +39,11 @@ OTT_DEFAULT = [
     [1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155],   # OTT 3
 ]
 
+# Anchor params (CAPACITOR_SPEC §4.4), same order as source/params.h kAncDrive ... kAncLfo1Depth.
+ANCHORS = [("drive", "Drive"), ("punch", "Punch"), ("crunch", "Crunch"), ("sub", "Sub"), ("reso", "Reso"),
+           ("mud", "Mud Cut"), ("density", "Density"), ("width", "Width"), ("lfo1_rate", "LFO1 Rate"),
+           ("lfo1_depth", "LFO1 Depth")]
+
 ZONE_SHARE = 0.6  # part of the knob travel given to the expert zone
 
 
@@ -92,7 +97,7 @@ PARAMS = [
     # --- MOD tab: LFOs
     S("lfo1_target", "LFO1 Target", LFO_TARGETS, 3),
     S("lfo1_rate", "LFO1 Rate", LFO_RATES, 3),
-    S("lfo1_shape", "LFO1 Shape", LFO_SHAPES, 1),
+    S("lfo1_shape", "LFO1 Shape", LFO_SHAPES, 0),  # Sine (was Triangle until v0.13.0)
     L("lfo1_depth", "LFO1 Depth", "%", 0, 100, 15),
     L("lfo1_fade", "LFO1 Fade", "%", 0, 100, 30),
     S("lfo2_target", "LFO2 Target", LFO_TARGETS, 7),
@@ -114,12 +119,22 @@ PARAMS = [
     #     lin 0..1, no zone -> plain == normalized. Defaults = OTT_DEFAULT (SANATORIUM_SPEC §3.1).
     *[L(f"ott{s + 1}_{k}", f"OTT{s + 1} {OTT_NAMES[j]}", "", 0, 1, OTT_DEFAULT[s][j])
       for s in range(3) for j, k in enumerate(OTT_KEYS)],
+    # --- CAPACITOR macros (CAPACITOR_SPEC §4.4). Appended -> old projects still load (= defaults).
+    #     Macro position m: automatable. Anchor position a (1 per child, kicklab/macros.py): hidden.
+    L("aggro", "Aggro", "%", 0, 100, 50),
+    L("body", "Body", "%", 0, 100, 50),
+    L("wobble", "Wobble", "%", 0, 100, 50),
+    *[L(f"anc_{k}", f"Anchor {n}", "", 0, 1, 0.5) for k, n in ANCHORS],
 ]
 
 INDEX = {p[0]: i for i, p in enumerate(PARAMS)}
 NUM = len(PARAMS)
 # Params 0 .. NUM_KICK-1 = the KICK + MOD sound (what RESET and kick presets set). = kNumKickParams
 NUM_KICK = INDEX["sssmash"]
+# CAPACITOR macros + anchors (MACRO_FIRST .. NUM-1). Presets / RESET put them all at 50 % (CAPACITOR_SPEC §4.3).
+MACRO_FIRST = INDEX["aggro"]
+# Everything a kick preset sets: the KICK + MOD sound + the macro block.
+PRESET_PARAMS = list(range(NUM_KICK)) + list(range(MACRO_FIRST, NUM))
 # SSSMASH! OTT params: OTT_FIRST + 12 * stage + key (= ottParam() in params.h).
 OTT_FIRST = INDEX["ott1_depth"]
 

@@ -40,6 +40,39 @@ inline void fillRect (CDrawContext* ctx, const CRect& r, const CColor& c)
 	ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
 }
 
+// Vertical gradient fill: `top` color at r.top, `bottom` at r.bottom.
+inline void fillVertical (CDrawContext* ctx, const CRect& r, const CColor& top, const CColor& bottom)
+{
+	auto p = path (ctx);
+	p->addRect (r);
+	auto g = gradient2 (top, bottom);
+	ctx->fillLinearGradient (p, *g, CPoint (r.left, r.top), CPoint (r.left, r.bottom));
+}
+
+// A lit surface (UI_STYLE.md §6.14): `base` with a slight top-light gradient (strength = Theme::Grad::*).
+inline void surface (CDrawContext* ctx, const CRect& r, const CColor& base, double strength)
+{
+	fillVertical (ctx, r, Theme::lighten (base, strength), Theme::darken (base, strength));
+}
+
+// A raised slip on a card (pills, selectors, buttons, active tab).
+inline void raised (CDrawContext* ctx, const CRect& r, const CColor& base = Theme::Color::paperHi)
+{
+	surface (ctx, r, base, Theme::Grad::raised);
+}
+
+// Round knob body: radial highlight from the top-left to a darker rim.
+inline void knobBody (CDrawContext* ctx, const CRect& r, const CColor& base)
+{
+	auto p = path (ctx);
+	p->addEllipse (r);
+	auto g = owned (CGradient::create (0.0, 1.0, Theme::lighten (base, Theme::Grad::knobHi),
+	                                   Theme::darken (base, Theme::Grad::knobLo)));
+	const CPoint c = r.getCenter ();
+	const CCoord rad = r.getWidth () / 2;
+	ctx->fillRadialGradient (p, *g, c, rad * 1.35, CPoint (-rad * 0.35, -rad * 0.45));
+}
+
 // Crisp 1 px (or `width`) border just inside r. Straight corners everywhere (Capacitor theme).
 inline void strokeRect (CDrawContext* ctx, const CRect& r, const CColor& c, CCoord width = 1)
 {
@@ -71,14 +104,14 @@ inline void dropShadow (CDrawContext* ctx, const CRect& r, CCoord dx = Theme::Sh
 	}
 }
 
-// A card / panel = paper sheet with a drop shadow (UI_STYLE.md §6.2). `halftone` = the big texture baked for paper
+// A card / panel = dark orange sheet (slight top-light gradient) with a drop shadow (UI_STYLE.md §6.2). `halftone` = the big texture baked for paper
 // (optional, §6.13): one blob in a corner chosen by `variant`.
 inline void card (CDrawContext* ctx, const CRect& r, const std::string& label, CFontDesc* labelFont,
                   CBitmap* halftone = nullptr, int variant = 0)
 {
 	using namespace Theme;
 	dropShadow (ctx, r);
-	fillRect (ctx, r, Color::paper);
+	surface (ctx, r, Color::paper, Grad::card);
 	if (halftone)
 		Halftone::drawCardBlob (ctx, halftone, r, variant);
 	strokeRect (ctx, r, Color::paperEdge);
@@ -91,9 +124,11 @@ inline void card (CDrawContext* ctx, const CRect& r, const std::string& label, C
 }
 
 // A dark recessed window (displays, tab bars, version pill): bgDeep + thin light edge (UI_STYLE.md §6.4).
+// Recessed = the top is a little darker than the bottom (the reverse of a raised surface).
 inline void well (CDrawContext* ctx, const CRect& r)
 {
-	fillRect (ctx, r, Theme::Color::bgDeep);
+	using namespace Theme;
+	fillVertical (ctx, r, darken (Color::bgDeep, Grad::well), lighten (Color::bgDeep, Grad::well * 0.5));
 	strokeRect (ctx, r, Theme::Color::wellEdge);
 }
 

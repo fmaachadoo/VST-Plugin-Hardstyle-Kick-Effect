@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "macros.h"
 #include "ottformat.h"
 #include "params.h"
 #include "presets.h"
@@ -9,6 +10,7 @@
 #include "public.sdk/source/vst/vstparameters.h"
 
 #include <algorithm>
+#include <cstring>
 
 using namespace Steinberg;
 using namespace Steinberg::Vst;
@@ -73,7 +75,8 @@ tresult PLUGIN_API Controller::initialize (FUnknown* context)
 		// Loaders (style, presets) + view settings (OTT stage): not something to automate.
 		// Hysteria Preset: not automatable (Part 6: switching it mid-song changes the whole engine B sound at once).
 		const bool loader = i == kStyle || i == kPreset || i == kHysteriaPreset || i == kOttPreset || i == kOttStage;
-		const int32 flags = loader ? 0 : ParameterInfo::kCanAutomate;
+		// Macro anchors (CAPACITOR_SPEC §4.3): set by presets / RESET / INNER WORKINGS edits, never automated.
+		const int32 flags = isAnchor (i) ? ParameterInfo::kIsHidden : loader ? 0 : ParameterInfo::kCanAutomate;
 
 		Parameter* p = nullptr;
 		if (isOttParam (i))
@@ -134,9 +137,14 @@ void Controller::editParam (ParamID id, ParamValue norm)
 	endEdit (id);
 }
 
+double Controller::effectiveNorm (ParamID id)
+{
+	return Macros::effective (id, [this] (uint32_t i) { return getParamNormalized (i); });
+}
+
 void Controller::resetAll () // CAPACITOR_SPEC §8.2
 {
-	// Resets: KICK + MOD (= kick preset Default) + the 36 OTT knobs (= OTT preset Default).
+	// Resets: KICK + MOD (= kick preset Default) + macros / anchors (50 %) + the 36 OTT knobs (= OTT preset Default).
 	// Keeps: SSSMASH! + HYSTERIA on/off, Hysteria Preset, OTT stage, current tab.
 	applyPreset (0);
 	editParam (kPreset, toNorm (kPreset, 0));
@@ -146,10 +154,11 @@ void Controller::resetAll () // CAPACITOR_SPEC §8.2
 
 void Controller::applyPreset (int presetIndex)
 {
-	// Sound params only: SSSMASH! / HYSTERIA stay as they are. Sets kStyle directly through
+	// Sound params + macro block only: SSSMASH! / HYSTERIA stay as they are. Sets kStyle directly through
 	// editParam -> does NOT run applyStyle (that would overwrite the preset's MOD values).
-	for (uint32_t id = 0; id < kNumKickParams; ++id)
-		editParam (id, presetNorm (presetIndex, id));
+	for (uint32_t id = 0; id < kNumParams; ++id)
+		if (isPresetParam (id))
+			editParam (id, presetNorm (presetIndex, id));
 }
 
 void Controller::applyOttPreset (int presetIndex)
@@ -180,6 +189,53 @@ void Controller::applyStyle (int styleIndex)
 	};
 	for (const auto& [id, plain] : values)
 		editParam (id, std::clamp (toNorm (id, plain), 0.0, 1.0));
+}
+
+// ---- VU meters (CAPACITOR_SPEC §6.1) -------------------------------------------------------------------
+tresult PLUGIN_API Controller::notify (IMessage* message)
+{
+	if (dataExchange.onMessage (message))
+		return kResultTrue;
+	return EditController::notify (message);
+}
+
+void PLUGIN_API Controller::queueOpened (DataExchangeUserContextID, uint32, TBool& dispatchOnBackgroundThread)
+{
+	dispatchOnBackgroundThread = false; // UI thread is fine: ~30 tiny blocks per second
+}
+
+void PLUGIN_API Controller::queueClosed (DataExchangeUserContextID) {}
+
+void PLUGIN_API Controller::onDataExchangeBlocksReceived (DataExchangeUserContextID, uint32 numBlocks,
+                                                          DataExchangeBlock* blocks, TBool)
+{
+	auto maxInto = [] (std::atomic<float>& a, float v) {
+		float cur = a.load ();
+		while (v > cur && !a.compare_exchange_weak (cur, v)) {}
+	};
+	for (uint32 i = 0; i < numBlocks; ++i)
+	{
+		if (blocks[i].data == nullptr || blocks[i].size < sizeof (Dsp::MeterReport))
+			continue;
+		Dsp::MeterReport r;
+		std::memcpy (&r, blocks[i].data, sizeof (r));
+		msL = r.msL; // newest wins (already smoothed by the VU ballistics)
+		msR = r.msR;
+		maxInto (peakL, r.peakL); // peaks add up until the editor takes them
+		maxInto (peakR, r.peakR);
+		++reports;
+	}
+}
+
+MeterState Controller::takeMeter ()
+{
+	MeterState s;
+	s.msL = msL.load ();
+	s.msR = msR.load ();
+	s.peakL = peakL.exchange (0.f);
+	s.peakR = peakR.exchange (0.f);
+	s.reports = reports.load ();
+	return s;
 }
 
 void Controller::editorAttached (EditorView* view) { openEditor = dynamic_cast<Editor*> (view); }

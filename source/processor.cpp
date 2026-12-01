@@ -1,4 +1,5 @@
 #include "processor.h"
+#include "macros.h"
 #include "plugids.h"
 #include "state.h"
 
@@ -6,6 +7,7 @@
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 
 #include <algorithm>
+#include <cstring>
 
 #if defined(_M_X64) || defined(__x86_64__)
 #include <xmmintrin.h>
@@ -17,7 +19,12 @@ using namespace Steinberg::Vst;
 
 namespace UptempoKick {
 
-Processor::Processor () { setControllerClass (kControllerUID); }
+Processor::Processor ()
+{
+	setControllerClass (kControllerUID);
+	for (uint32_t i = 0; i < kNumParams; ++i)
+		values[i] = defaultNorm (i);
+}
 
 tresult PLUGIN_API Processor::initialize (FUnknown* context)
 {
@@ -56,6 +63,7 @@ tresult PLUGIN_API Processor::setupProcessing (ProcessSetup& setup)
 		d = true;
 	pushOtt (); // values first: prepare() computes the OTT coefficients for the new sample rate
 	sanatorium.prepare (setup.sampleRate, static_cast<int> (n));
+	meter.prepare (setup.sampleRate);
 	hystPresetDirty = true;
 	pushHysteriaPreset ();
 	return AudioEffect::setupProcessing (setup);
@@ -67,8 +75,53 @@ tresult PLUGIN_API Processor::setActive (TBool state)
 	{
 		engine.reset ();
 		sanatorium.reset ();
+		meter.reset ();
+		if (dataExchange)
+			dataExchange->onActivate (processSetup);
 	}
+	else if (dataExchange)
+		dataExchange->onDeactivate ();
 	return AudioEffect::setActive (state);
+}
+
+tresult PLUGIN_API Processor::connect (IConnectionPoint* other)
+{
+	const tresult result = AudioEffect::connect (other);
+	if (result == kResultTrue)
+	{
+		// Small queue: one MeterReport per block, ~30 per second. 16 blocks = ~0.5 s of slack for a busy UI.
+		dataExchange = std::make_unique<DataExchangeHandler> (this, [] (DataExchangeHandler::Config& config,
+		                                                                 const ProcessSetup&) {
+			config.blockSize = sizeof (Dsp::MeterReport);
+			config.numBlocks = 16;
+			config.alignment = 32;
+			config.userContextID = 0;
+			return true;
+		});
+		dataExchange->onConnect (other, getHostContext ());
+	}
+	return result;
+}
+
+tresult PLUGIN_API Processor::disconnect (IConnectionPoint* other)
+{
+	if (dataExchange)
+	{
+		dataExchange->onDisconnect (other);
+		dataExchange.reset ();
+	}
+	return AudioEffect::disconnect (other);
+}
+
+void Processor::sendMeter (const Dsp::MeterReport& r)
+{
+	if (!dataExchange)
+		return;
+	const DataExchangeBlock b = dataExchange->getCurrentOrNewBlock ();
+	if (b.blockID == InvalidDataExchangeBlockID || b.data == nullptr || b.size < sizeof (r))
+		return; // queue full (UI busy / closed): drop this report, the next one comes in 33 ms
+	std::memcpy (b.data, &r, sizeof (r));
+	dataExchange->sendCurrentBlock ();
 }
 
 void Processor::pushOtt ()
@@ -83,6 +136,15 @@ void Processor::pushOtt ()
 			raw[j] = engine.getParam (ottParam (k, j));
 		sanatorium.setOtt (k, raw);
 	}
+}
+
+void Processor::pushMacros ()
+{
+	if (!macrosDirty.exchange (false))
+		return;
+	auto get = [this] (uint32_t id) { return values[id]; };
+	for (const auto& c : Macros::kChildren)
+		engine.setParam (c.id, Macros::effectiveNorm (c, get));
 }
 
 void Processor::pushHysteriaPreset ()
@@ -115,6 +177,7 @@ void Processor::processAudio (AudioBusBuffers& in, AudioBusBuffers& out, SampleT
 			sanatorium.addHit (engine.newHit (h)); // HYSTERIA engine B uses A's hits
 		sanatorium.process (outL.data (), outR.data (), n, engine.getParam (kSssmash) >= 0.5,
 		                    engine.getParam (kHysteria) >= 0.5);
+		meter.process (outL.data (), outR.data (), n, [this] (const Dsp::MeterReport& r) { sendMeter (r); });
 		for (int32 i = 0; i < n; ++i)
 		{
 			if (nOut >= 2)
@@ -146,15 +209,19 @@ tresult PLUGIN_API Processor::process (ProcessData& data)
 			const ParamID id = queue->getParameterId ();
 			if (points > 0 && queue->getPoint (points - 1, offset, value) == kResultTrue && id < kNumParams)
 			{
+				values[id] = value;
 				engine.setParam (id, value);
-				if (isOttParam (id))
+				if (Macros::touches (id))
+					macrosDirty = true;
+				else if (isOttParam (id))
 					ottDirty[ottStageOf (id)] = true;
 				else if (id == kHysteriaPreset)
 					hystPresetDirty = true;
 			}
 		}
 	}
-	pushOtt (); // OTT knobs: new coefficients once per block (only the stages that changed)
+	pushMacros (); // after the param changes: children = effective values (overwrites the raw v_a above)
+	pushOtt ();    // OTT knobs: new coefficients once per block (only the stages that changed)
 	pushHysteriaPreset ();
 
 	// Host tempo -> kick length + LFO sync. Falls back to 200 BPM.
@@ -186,25 +253,30 @@ tresult PLUGIN_API Processor::process (ProcessData& data)
 
 tresult PLUGIN_API Processor::setState (IBStream* state)
 {
-	double values[kNumParams];
-	for (uint32_t i = 0; i < kNumParams; ++i)
-		values[i] = engine.getParam (i);
-	if (!State::read (state, values))
+	// Old projects (fewer params): the missing ones (macros, anchors) keep their value = default 50 %
+	// on a fresh instance -> effective = the saved values (CAPACITOR_SPEC §4.3).
+	double v[kNumParams];
+	std::copy (values.begin (), values.end (), v);
+	if (!State::read (state, v))
 		return kResultFalse;
 	for (uint32_t i = 0; i < kNumParams; ++i)
-		engine.setParam (i, values[i]);
+	{
+		values[i] = v[i];
+		engine.setParam (i, v[i]);
+	}
 	for (auto& d : ottDirty)
 		d = true; // applied at the start of the next process()
 	hystPresetDirty = true;
+	macrosDirty = true;
 	return kResultOk;
 }
 
 tresult PLUGIN_API Processor::getState (IBStream* state)
 {
-	double values[kNumParams];
-	for (uint32_t i = 0; i < kNumParams; ++i)
-		values[i] = engine.getParam (i);
-	return State::write (state, values) ? kResultOk : kResultFalse;
+	// Host values (v_a), not the effective ones: saving must not move anything.
+	double v[kNumParams];
+	std::copy (values.begin (), values.end (), v);
+	return State::write (state, v) ? kResultOk : kResultFalse;
 }
 
 } // namespace UptempoKick

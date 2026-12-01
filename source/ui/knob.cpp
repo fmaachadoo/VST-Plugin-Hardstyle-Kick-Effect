@@ -50,12 +50,15 @@ void KnobView::draw (CDrawContext* ctx)
 	const double a0 = K::startAngle;
 	const double aV = K::startAngle + K::sweepAngle * v;
 	const double glowBoost = 1.0 + (K::hoverGlowBoost - 1.0) * hover;
+	const bool ghost = !getMouseEnabled (); // placeholder: track + body only, muted text
 
 	CRect arcRect (c.x - style.arcRadius, c.y - style.arcRadius, c.x + style.arcRadius, c.y + style.arcRadius);
 
 	// --- Label -----------------------------------------------------------------------------
 	CRect labelRect (r.left, r.top, r.right, r.top + style.labelHeight);
-	Draw::text (ctx, label, labelRect, labelFont, Theme::lerp (C::inkSoft, C::ink, hover));
+	if (style.labelHeight > 0) // dial style (CAPACITOR OUTPUT): ring only
+		Draw::text (ctx, label, labelRect, labelFont,
+		            ghost || muted ? C::inkMuted : Theme::lerp (C::inkSoft, C::ink, hover));
 
 	auto arc = [&] (const CRect& rect, double from, double to, const CColor& color, CCoord width) {
 		auto p = Draw::path (ctx);
@@ -73,8 +76,25 @@ void KnobView::draw (CDrawContext* ctx)
 	if (zone.valid ())
 		arc (arcRect, zA, zB, C::zoneTrack, style.arcWidth);
 
+	// --- Regulator ticks just outside the ring (OUTPUT dial) -------------------------------------
+	for (size_t i = 0; i < ticks.size (); ++i)
+	{
+		namespace R = Theme::Regulator;
+		const bool major = static_cast<int> (i) == majorTick;
+		const double ang = K::startAngle + K::sweepAngle * ticks[i];
+		const CCoord r0 = style.arcRadius + style.arcWidth / 2 + R::tickGap;
+		auto p = Draw::path (ctx);
+		p->beginSubpath (Draw::polar (c, r0, ang));
+		p->addLine (Draw::polar (c, r0 + (major ? R::tickLenMajor : R::tickLen), ang));
+		ctx->setFrameColor (major ? C::ink : C::inkMuted);
+		ctx->setLineWidth (major ? 2 : 1.25);
+		ctx->drawGraphicsPath (p, CDrawContext::kPathStroked);
+	}
+
 	// --- Value: pastel halo (the "electric" glow) + solid line arc -------------------------------
-	if (v > 0.001f)
+	if (v > 0.001f && !ghost && muted) // muted: plain line, no glow
+		arc (arcRect, a0, aV, C::inkMuted, style.arcWidth);
+	else if (v > 0.001f && !ghost)
 	{
 		arc (arcRect, a0, aV, Theme::withAlpha (accent.fill, K::glowAlpha * glowBoost), style.glow1);
 		arc (arcRect, a0, aV, accent.line, style.arcWidth);
@@ -101,15 +121,12 @@ void KnobView::draw (CDrawContext* ctx)
 			arc (zr, zA, zB, C::zoneMark, style.zoneWidth);
 	}
 
-	// --- Body: raised paper disc with a drop shadow, ink rim -------------------------------------------
+	// --- Body: raised disc (radial top-left light) with a drop shadow, thin rim -------------------------------------------
 	const CCoord bodyR = style.diameter * K::bodyRatio / 2;
 	CRect bodyRect (c.x - bodyR, c.y - bodyR, c.x + bodyR, c.y + bodyR);
 	{
 		Draw::dropShadow (ctx, bodyRect, Theme::Shadow::smallDx, Theme::Shadow::smallDy, true);
-		auto p = Draw::path (ctx);
-		p->addEllipse (bodyRect);
-		ctx->setFillColor (C::paperHi);
-		ctx->drawGraphicsPath (p, CDrawContext::kPathFilled);
+		Draw::knobBody (ctx, bodyRect, C::paperHi);
 
 		CRect b = bodyRect;
 		b.inset (0.5, 0.5);
@@ -121,6 +138,7 @@ void KnobView::draw (CDrawContext* ctx)
 	}
 
 	// --- Pointer: ink line from the inside to near the rim ----------------------------------------
+	if (!ghost)
 	{
 		auto p = Draw::path (ctx);
 		p->beginSubpath (Draw::polar (c, bodyR * K::pointerFrom, aV));
@@ -133,10 +151,15 @@ void KnobView::draw (CDrawContext* ctx)
 
 	// --- Value + tech name ---------------------------------------------------------------------
 	const CCoord valueTop = r.top + style.labelHeight + style.gap + style.diameter + style.gap;
+	if (style.valueHeight <= 0) // dial style: the value lives in a visor next to it
+	{
+		setDirty (false);
+		return;
+	}
 	CRect valueRect (r.left, valueTop, r.right, valueTop + style.valueHeight);
-	const bool outside = zone.valid () && !zone.contains (v); // beyond the expert range
+	const bool outside = zone.valid () && (forcedOutside || !zone.contains (v)); // beyond the expert range
 	Draw::text (ctx, formatter ? formatter (v) : std::string (), valueRect, valueFont,
-	            outside ? C::zoneOutside : C::ink);
+	            ghost || muted ? C::inkMuted : outside ? C::zoneOutside : C::ink);
 	CRect techRect (r.left, valueRect.bottom, r.right, valueRect.bottom + style.techHeight);
 	Draw::text (ctx, techName, techRect, techFont, C::inkMuted);
 

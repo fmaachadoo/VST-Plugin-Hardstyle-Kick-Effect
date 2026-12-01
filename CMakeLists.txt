@@ -22,6 +22,7 @@ smtg_add_vst3plugin(UptempoKick
     source/plugids.h
     source/params.h
     source/presets.h
+    source/macros.h
     source/state.h
     source/entry.cpp
     source/processor.h
@@ -45,6 +46,8 @@ smtg_add_vst3plugin(UptempoKick
     source/ui/openurl.cpp
     source/ui/texture.h
     source/ui/texture.cpp
+    source/ui/vumeter.h
+    source/ui/vumeter.cpp
     source/dsp/halfband_coefs.h
     source/dsp/biquad.h
     source/dsp/envelopes.h
@@ -53,6 +56,7 @@ smtg_add_vst3plugin(UptempoKick
     source/dsp/ott.h
     source/dsp/limiter.h
     source/dsp/sanatorium.h
+    source/dsp/meter.h
     source/ui/editor.h
     source/ui/editor.cpp
 )

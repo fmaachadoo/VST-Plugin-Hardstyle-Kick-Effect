@@ -1,8 +1,9 @@
 #pragma once
 // Kick presets (header selector, param kPreset). Spec: docs/SANATORIUM_SPEC.md §3.2-3.4, §4.1.
 // MUST mirror lab/kicklab/presets.py.
-// A preset sets ALL sound params (IDs 0 .. kNumKickParams-1). Stored: only the values that differ
-// from the default (params.h), as plain values. Not listed = default.
+// A preset sets ALL sound params (IDs 0 .. kNumKickParams-1) + the CAPACITOR macro block (macros + anchors
+// = 50 %, CAPACITOR_SPEC §4.3) = isPresetParam(). Stored: only the values that differ from the default
+// (params.h), as plain values. Not listed = default.
 
 #include "params.h"
 
@@ -33,7 +34,8 @@ namespace PresetData {
 	    {kReso, 24},           {kPunchTime, 13.333333}, {kSubDecay, 15},   {kSubHold, 35},
 	    {kSubSlide, 20},       {kDensStart, 15},    {kDensEnd, 70},        {kDensRiseFrom, 20},
 	    {kDensRiseTo, 50},     {kTailFade, 12},     {kTrigSens, 52},
-	    {kLfo1Target, kTgtCrunch}, {kLfo1Rate, 6}, {kLfo1Depth, 100},      {kLfo1Fade, 36.5},
+	    {kLfo1Target, kTgtCrunch}, {kLfo1Rate, 6}, {kLfo1Shape, 1},        {kLfo1Depth, 100}, // Triangle
+	    {kLfo1Fade, 36.5},
 	    {kLfo2Target, kTgtTok},    {kLfo2Rate, 6}, {kLfo2Depth, 100},      {kLfo2Fade, 100},
 	};
 } // namespace PresetData
@@ -53,7 +55,7 @@ inline constexpr KickPreset kKickPresets[] = {
 inline constexpr int kNumKickPresets = int (std::size (kKickPresets));
 static_assert (kNumKickPresets == int (std::size (Options::presets)), "presets.h and Options::presets differ");
 
-// Normalized value of sound param `id` in preset `p` (default when the preset does not list it).
+// Normalized value of preset param `id` (isPresetParam) in preset `p` (default when the preset does not list it).
 inline double presetNorm (int p, uint32_t id)
 {
 	const KickPreset& kp = kKickPresets[std::clamp (p, 0, kNumKickPresets - 1)];
@@ -66,12 +68,12 @@ inline double presetNorm (int p, uint32_t id)
 // Max difference (normalized) that still counts as "same as the preset" (float rounding only).
 inline constexpr double kPresetTolerance = 1e-5;
 
-// True when every sound param equals preset `p`. get(id) -> current normalized value.
+// True when every preset param (sound + macros + anchors) equals preset `p`. get(id) -> current normalized value.
 template <typename Get>
 bool presetMatches (int p, Get&& get)
 {
-	for (uint32_t id = 0; id < kNumKickParams; ++id)
-		if (std::abs (get (id) - presetNorm (p, id)) > kPresetTolerance)
+	for (uint32_t id = 0; id < kNumParams; ++id)
+		if (isPresetParam (id) && std::abs (get (id) - presetNorm (p, id)) > kPresetTolerance)
 			return false;
 	return true;
 }

@@ -27,7 +27,7 @@ import math
 
 import numpy as np
 
-from . import engine, limiter, ott, presets
+from . import engine, limiter, macros, ott, presets
 from .spec import INDEX, PRESETS, ott_raws, to_plain
 
 FADE_MS = 10.0
@@ -145,8 +145,9 @@ def b_params_of(params):
 
 def render(x, params, fs=44100.0, bpm=200.0, smash_on=None, hyst_on=None, return_hits=False, return_b_hits=False):
     """Whole plugin: engine A -> sanatorium. smash_on / hyst_on = None -> from the SSSMASH / HYSTERIA params.
-    OTT 1-3 settings come from the 36 OTT params, engine B's sound from Hysteria Preset (SANATORIUM tab)."""
-    params = np.asarray(params, np.float64)
+    OTT 1-3 settings come from the 36 OTT params, engine B's sound from Hysteria Preset (SANATORIUM tab).
+    Engine A hears the CAPACITOR macros (effective values, macros.py), like the plugin's processor."""
+    params = macros.effective(np.asarray(params, np.float64))
     l, r, a_hits = engine.render(x, params, fs, bpm, return_hits=True)
     if smash_on is None:
         smash_on = 1.0 if params[INDEX["sssmash"]] >= 0.5 else 0.0

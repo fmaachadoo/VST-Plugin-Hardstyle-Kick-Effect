@@ -48,6 +48,15 @@ CASES = {
     "hyst_default_smash_asym": dict(hysteria="On", hysteria_preset="Default", sssmash="On", dist_type="Asym",
                                     quality="Off"),
     "hyst_preset_off": dict(hysteria_preset="Default"),  # off = Hysteria Preset does nothing
+    # CAPACITOR macros (CAPACITOR_SPEC Part 4): processor = macros.effective() before engine A
+    "macro_aggro0_body100": dict(aggro=0, body=100),
+    "macro_aggro100_body0_wob100": dict(aggro=100, body=0, wobble=100),
+    "macro_wob0_lfo_crunch": dict(wobble=0, lfo1_target="Crunch"),
+    # moved anchors (a = 0, 1, between), children outside the macro range (Punch 20 dB, Reso Q 24)
+    "macro_anchors_moved": dict(aggro=80, body=20, wobble=30, anc_drive=0.3, anc_punch=0.0, anc_crunch=1.0,
+                                anc_reso=0.7, anc_width=0.0, anc_lfo1_rate=0.9, anc_lfo1_depth=0.1,
+                                punch=20, reso=24),
+    "macro_smash_hyst": dict(sssmash="On", hysteria="On", aggro=90, body=70, wobble=65),
 }
 CEIL = limiter.CEIL + 1e-6  # float32 output rounding
 

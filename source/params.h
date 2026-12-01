@@ -31,12 +31,22 @@ enum ParamIds : uint32_t
 	// SSSMASH! OTT 1, 2, 3: 12 knobs each (order inside a stage = Dsp::Ott::Key). See ottParam().
 	kOttFirst,
 	kOttEnd = kOttFirst + 36,
+	// CAPACITOR macros (CAPACITOR_SPEC §4.4). Appended -> old projects still load (= defaults 50 %).
+	// Macro position m: automatable. Anchor position a (one per child, macros.h): hidden, not automatable.
+	kAggro = kOttEnd, kBody, kWobble,
+	kAncDrive, kAncPunch, kAncCrunch, kAncSub, kAncReso, kAncMud, kAncDensity, kAncWidth, kAncLfo1Rate, kAncLfo1Depth,
 
-	kNumParams = kOttEnd
+	kNumParams
 };
 
 // Params 0 .. kNumKickParams-1 = the KICK + MOD sound (what RESET and kick presets set).
 inline constexpr uint32_t kNumKickParams = kSssmash;
+// CAPACITOR macros + anchors. Presets / RESET also set these (all 50 %, CAPACITOR_SPEC §4.3).
+inline constexpr uint32_t kMacroFirst = kAggro;
+inline constexpr bool isMacroBlock (uint32_t id) { return id >= kMacroFirst && id < kNumParams; }
+inline constexpr bool isAnchor (uint32_t id) { return id >= kAncDrive && id < kNumParams; }
+// Everything a kick preset sets: the KICK + MOD sound + the macro block.
+inline constexpr bool isPresetParam (uint32_t id) { return id < kNumKickParams || isMacroBlock (id); }
 
 // SSSMASH! OTT params: value = OTT's own normalized value (0..1), same curves as the real OTT.
 inline constexpr int kOttStages = 3;
@@ -142,7 +152,7 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 
 	{kLfo1Target, "LFO1 Target", "TARGET", "", "", UK_LISTRANGE (Options::lfoTargets), 3, UK_LIST (Options::lfoTargets)},
 	{kLfo1Rate,   "LFO1 Rate",   "RATE",   "", "", UK_LISTRANGE (Options::lfoRates), 3,   UK_LIST (Options::lfoRates)},
-	{kLfo1Shape,  "LFO1 Shape",  "SHAPE",  "", "", UK_LISTRANGE (Options::lfoShapes), 1,  UK_LIST (Options::lfoShapes)},
+	{kLfo1Shape,  "LFO1 Shape",  "SHAPE",  "", "", UK_LISTRANGE (Options::lfoShapes), 0,  UK_LIST (Options::lfoShapes)}, // Sine (Triangle until v0.13.0)
 	{kLfo1Depth,  "LFO1 Depth",  "DEPTH",  "Amount",        "%", 0, 100, 15, Scale::Lin, 0, nullptr, 0},
 	{kLfo1Fade,   "LFO1 Fade",   "FADE IN","% of kick",     "%", 0, 100, 30, Scale::Lin, 0, nullptr, 0},
 	{kLfo2Target, "LFO2 Target", "TARGET", "", "", UK_LISTRANGE (Options::lfoTargets), 7, UK_LIST (Options::lfoTargets)},
@@ -164,6 +174,22 @@ inline constexpr ParamSpec kSpecs[kNumParams] = {
 	UK_OTT (1, 1.0, 0.5, 0.5,   0.5, 0.5, 0.5,      0.5, 0.5,   0.5, 0.5, 0.5, 0.33),
 	UK_OTT (2, 1.0, 0.5, 0.5,   0.5, 0.5, 0.5,      0.0, 0.51,  0.5, 0.5, 0.5, 0.15),
 	UK_OTT (3, 1.0, 0.5, 0.645, 0.5, 0.5, 0.896739, 1.0, 0.515, 0.5, 0.5, 0.5, 0.155),
+
+	// CAPACITOR macros (CAPACITOR_SPEC §4.1). No expert zone (§4.1: macros have no ring).
+	{kAggro,  "Aggro",  "AGGRO",  "Drive \xC2\xB7 Punch \xC2\xB7 Crunch",         "%", 0, 100, 50, Scale::Lin, 0, nullptr, 0},
+	{kBody,   "Body",   "BODY",   "Sub \xC2\xB7 Reso \xC2\xB7 Mud \xC2\xB7 Dens \xC2\xB7 Width", "%", 0, 100, 50, Scale::Lin, 0, nullptr, 0},
+	{kWobble, "Wobble", "WOBBLE", "LFO 1 Rate \xC2\xB7 Depth",                      "%", 0, 100, 50, Scale::Lin, 0, nullptr, 0},
+	// Anchor positions (hidden): normalized = plain = a.
+	{kAncDrive,     "Anchor Drive",      "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncPunch,     "Anchor Punch",      "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncCrunch,    "Anchor Crunch",     "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncSub,       "Anchor Sub",        "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncReso,      "Anchor Reso",       "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncMud,       "Anchor Mud Cut",    "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncDensity,   "Anchor Density",    "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncWidth,     "Anchor Width",      "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncLfo1Rate,  "Anchor LFO1 Rate",  "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
+	{kAncLfo1Depth, "Anchor LFO1 Depth", "", "", "", 0, 1, 0.5, Scale::Lin, 3, nullptr, 0},
 };
 // clang-format on
 #undef UK_LIST
